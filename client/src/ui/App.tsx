@@ -57,7 +57,7 @@ export function App({ controller }: { controller: Controller }) {
         <>
           <header className="topbar">
             <div className="topbar-left">
-              <span className="wordmark">La <em>Grande</em></span>
+              <span className="wordmark">LA <em>GRANDE</em></span>
               <span className="deal-count">
                 Deal <b>{Math.min(view.deals_played + (view.phase === "finished" ? 0 : 1), 32)}</b> / 32
                 <span className="sep">·</span>
@@ -75,7 +75,7 @@ export function App({ controller }: { controller: Controller }) {
               ) : null}
             </div>
             <nav className="topbar-right">
-              <button className="chip" onClick={() => controller.hint()} disabled={snap.busy || snap.state?.current_player !== 0} title="Hint (H)">
+              <button className="chip hot" onClick={() => controller.hint()} disabled={snap.busy || snap.state?.current_player !== 0} title="Hint (H)">
                 Hint
               </button>
               <button className="chip" onClick={() => open("scores")} title="Score sheet (S)">Scores</button>
@@ -93,7 +93,7 @@ export function App({ controller }: { controller: Controller }) {
           {snap.choosing && <ContractPicker snap={snap} onChoose={(c) => controller.chooseContract(c)} />}
 
           {snap.mustPass && (
-            <div className="pass-dock">
+            <div className="pass-dock panel">
               <span>No card fits a row</span>
               <button className="btn primary" onClick={() => controller.pass()}>Pass <kbd>P</kbd></button>
             </div>

@@ -220,6 +220,7 @@ export class Controller {
     this.continueResolve?.();
     this.continueResolve = null;
     this.table.clear();
+    this.table.menu();
     this.set({ screen: "menu", state: null, dealResult: null, matchEnd: null, choosing: false, mustPass: false, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
   }
 
@@ -307,7 +308,8 @@ export class Controller {
         m.playable = null;
         m.toPlay = (ev.seat + 1) % 4;
         this.model = m;
-        play("play");
+        // Each card of a trick lands a little higher in pitch.
+        play("play", { rate: 1 + 0.07 * (m.contract === "jacks_ladder" ? 0 : m.trick.length - 1) });
         await this.table.render(m);
         return;
       }
@@ -339,6 +341,7 @@ export class Controller {
         m.toPlay = t.winner;
         this.model = m;
         play(t.points >= 60 ? "penalty_big" : t.points > 0 ? "penalty" : "collect");
+        this.table.impact(t.points);
         await this.table.render(m);
         return;
       }
@@ -449,7 +452,7 @@ export class Controller {
       return;
     }
     if (!playable) {
-      this.table.shake(card);
+      this.table.shakeCard(card);
       this.toast(this.whyIllegal(card));
       return;
     }

@@ -33,22 +33,34 @@ To use another trained model, set its path in `LAGRANDE_MODEL` before running:
 For a production build, run `npm run build`. The static site lands in `dist/`;
 host it anywhere that serves files (it uses relative paths).
 
-## The design: Midnight observatory
+## The design: night arcade observatory
 
-The table is a night-sky star chart. A brass astrolabe sits in the middle and
-its needle (the alidade) swings to whoever is to play. Each player is a
-constellation of eight stars, one lit per trick won, or per card laid in Jack's
-Ladder. Cards are engraved plates in gold on ink blue: the Ace is a ringed
-planet, the King a sun, the Queen a crescent moon, the Jack a comet. A finished
-trick spirals into the winner's patch of sky and stays there, small and face up,
-until the next trick replaces it.
+The look borrows the *principles* of lo-fi arcade card games (a tight neon
+palette on a near-black night, chunky pixel type, hard shadows, a CRT veil and
+lots of "juice") but all the art and the theme are La Grande's own.
 
-Collected cards are face down, as at a real table: only the last trick can be
-seen, and nobody's points show until the deal ends. When someone takes all 32
-cards in La Grande, shooting stars fall over their constellation.
-
-Type is Cormorant Garamond with DM Mono for the numbers. Sounds are glass
-bells, gongs and air, synthesized with a small reverb by `scripts/gen_sounds.py`.
+- **Sky.** A small GLSL shader (`table/fx.ts`) paints a slow vortex of nebula
+  at 320 × 200 and is scaled up with hard pixels. Its colours follow the deal:
+  violet and teal for trick games, crimson for La Grande, sea-green for Jack's
+  Ladder. Penalties flash it red; a sweep flashes it gold.
+- **CRT.** A filter curves the picture slightly and fringes the colours; the
+  fringing spikes on big moments. Scanlines and a vignette are a CSS veil over
+  canvas and UI alike.
+- **Cards** (`table/cardArt.ts`, `table/pixel.ts`) are hand-authored pixel art
+  at 70 × 98: cheap-paper faces, a four-colour deck (indigo spades, crimson
+  hearts, amber diamonds, teal clubs), a faint print misregistration, and for
+  the aces and court cards a window onto the night sky: a ringed planet, a
+  crowned sun, a crescent moon, a comet. Rank glyphs are bitmaps too.
+- **Table.** A pixel astrolabe whose needle swings to whoever plays; each
+  player is a constellation of eight stars, one lit per trick won (or per card
+  laid in Jack's Ladder). Only the last trick is visible, small, in its winner's
+  sky.
+- **Juice.** Cards sway while idle, lift and tilt toward the pointer, land with
+  a punch and a puff of pixel dust. Tricks with points shake the screen with a
+  decaying sine; score totals count up with momentum and pop. Each card of a
+  trick sounds a little higher than the last.
+- **Type.** Jersey 10 for titles and numbers, Pixelify Sans for the interface.
+  Panels and buttons are solid blocks with ink outlines and a drop ledge.
 
 ## Opponents
 
@@ -77,9 +89,11 @@ client/
     │   └── cards.ts           card helpers, sorting, penalty cards, short rule texts
     ├── table/
     │   ├── Table.ts           PixiJS scene: every card is tweened (GSAP) to where the model says
-    │   └── cardArt.ts         the observatory card faces and star-chart back, drawn with Canvas 2D
+    │   ├── cardArt.ts         the pixel-art deck, authored bitmap by bitmap
+    │   ├── pixel.ts           palette, glyph bitmaps, pixel texture helpers
+    │   └── fx.ts              nebula shader and CRT filter
     ├── audio/sound.ts         Howler.js sound effects
-    └── ui/                    React: menu, game picker (icons.tsx: game sigils), results, score sheet, rules, settings
+    └── ui/                    React: menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
 ```
 
 **One protocol.** The engine speaks JSON: `{"cmd":"act","action":{…}}` in,

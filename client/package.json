@@ -12,8 +12,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource/cormorant-garamond": "^5.3.0",
-    "@fontsource/dm-mono": "^5.3.0",
+    "@fontsource/jersey-10": "^5.3.0",
+    "@fontsource/pixelify-sans": "^5.3.0",
     "gsap": "^3.15.1",
     "howler": "^2.2.4",
     "pixi.js": "^8.23.0",

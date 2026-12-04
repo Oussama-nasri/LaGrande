@@ -1,16 +1,20 @@
-// The table: a night-sky star chart drawn with PixiJS. A brass astrolabe sits
-// in the middle and its needle points at whoever is to play; each player is a
-// constellation whose stars light up as they win tricks.
+// The table: a night-arcade observatory drawn with PixiJS. A living nebula
+// swirls behind everything, a pixel astrolabe in the middle points its needle
+// at whoever is to play, and each player is a constellation whose stars light
+// up as they win tricks. The whole scene goes through a CRT pass.
 //
 // Rendering is declarative: `render(model)` works out where every card should
-// be and tweens each sprite there with GSAP along curved paths, so the table
-// can never drift from the engine's state.
-import { Application, CanvasSource, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
+// be and tweens each sprite there with GSAP, so the table can never drift from
+// the engine's state. The "juice" (idle sway, hover tilt, landing punch, screen
+// shake, colour flashes) sits on top and never moves a card's resting place.
+import { Application, Container, Graphics, Sprite, Text, Texture, type FederatedPointerEvent, type TextStyleOptions } from "pixi.js";
 import gsap from "gsap";
-import type { Card, Seat } from "../engine/protocol";
+import type { Card, Contract, Seat } from "../engine/protocol";
 import type { TableModel } from "../game/model";
-import { LADDER_ORDER, SUITS, rankOf, sortHand, suitOf, type SuitLetter } from "../game/cards";
-import { CARD_H, CARD_W, GOLD, GOLD_HI, cardTextures, drawSuit, sparkle, type CardTextures } from "./cardArt";
+import { LADDER_ORDER, SUITS, rankOf, sortHand, suitOf } from "../game/cards";
+import { CARD_H, CARD_W, cardTextures, suitCanvas, type CardTextures } from "./cardArt";
+import { CrtFilter, NebulaSky, type Mood } from "./fx";
+import { P, Pix, hex, pixelTextureFrom, pixelate, type Bitmap } from "./pixel";
 
 /** Design resolution; the whole table is scaled to fit the window. */
 export const DESIGN_W = 1280;
@@ -27,13 +31,15 @@ interface Target {
   z: number;
   playable?: boolean;
   dim?: boolean;
+  /** How much the card sways while idle (0 = still). */
+  sway: number;
 }
 
-const HAND_SCALE = 0.52;
+const HAND_SCALE = 0.54;
 const BACK_SCALE = 0.3;
-const TRICK_SCALE = 0.44;
+const TRICK_SCALE = 0.46;
 const LADDER_SCALE = 0.28;
-const LAST_SCALE = 0.2;
+const LAST_SCALE = 0.21;
 
 const CENTER: Point = { x: 640, y: 392 };
 /** Positions by relative seat: 0 = you (bottom), 1 = left, 2 = top, 3 = right. */
@@ -60,27 +66,40 @@ const CONSTELLATION_LINES: [number, number][][] = [
   [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [3, 7], [7, 0]],
 ];
 
+const STAR: Bitmap = ["...X...", "...X...", "..XXX..", "XXXXXXX", "..XXX..", "...X...", "...X..."];
+
+/** Chunky type with a hard drop shadow, never a soft glow. */
+function pixelText(text: string, opts: TextStyleOptions & { shadow?: number }): Text {
+  const { shadow = 3, ...style } = opts;
+  return new Text({
+    text,
+    style: {
+      ...style,
+      dropShadow: shadow ? { color: "#05030c", alpha: 0.9, blur: 0, distance: shadow, angle: Math.PI / 2 } : undefined,
+    },
+    resolution: 2,
+  });
+}
+
 function hash(s: string): number {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return ((h >>> 0) % 1000) / 1000;
 }
 
-function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void, res = 1): Texture {
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.ceil(w * res);
-  canvas.height = Math.ceil(h * res);
-  const ctx = canvas.getContext("2d")!;
-  ctx.scale(res, res);
-  draw(ctx);
-  return new Texture({ source: new CanvasSource({ resource: canvas, resolution: res }) });
-}
-
 class CardSprite extends Container {
+  /** Holds the art; the juice moves this, render tweens move the card itself. */
+  readonly body = new Container();
   readonly face: Sprite;
   readonly shadow: Sprite;
   private _flip = 0;
   private faceTexture: Texture | null;
+  readonly phase: number;
+  hover = 0;
+  punch = 0;
+  sway = 0;
+  tiltX = 0;
+  tiltY = 0;
 
   constructor(
     readonly key: string,
@@ -89,14 +108,15 @@ class CardSprite extends Container {
     shadowTexture: Texture,
   ) {
     super();
+    this.phase = hash(key) * Math.PI * 2;
     this.faceTexture = card ? textures.face.get(card)! : null;
     this.shadow = new Sprite(shadowTexture);
     this.shadow.anchor.set(0.5);
-    this.shadow.position.set(3, 8);
-    this.shadow.alpha = 0.6;
+    this.shadow.position.set(10, 16);
     this.face = new Sprite(textures.back);
     this.face.anchor.set(0.5);
-    this.addChild(this.shadow, this.face);
+    this.body.addChild(this.face);
+    this.addChild(this.shadow, this.body);
     this.flip = 1;
   }
 
@@ -111,6 +131,23 @@ class CardSprite extends Container {
     this.shadow.scale.x = sx;
     this.face.texture = v < 0.5 && this.faceTexture ? this.faceTexture : this.textures.back;
   }
+
+  /** Called every frame: idle sway, hover lift and tilt, landing punch. */
+  tick(t: number) {
+    const s = this.sway;
+    this.body.rotation = Math.sin(t * 1.5 + this.phase) * 0.03 * s;
+    this.body.y = Math.sin(t * 1.1 + this.phase) * 5 * s - this.hover * 46;
+    const k = 1 + this.hover * 0.12 + this.punch;
+    this.body.scale.set(k);
+    this.body.skew.set(this.tiltY * 0.09 * this.hover, this.tiltX * 0.09 * this.hover);
+    // The shadow stays on the table, so a lifted card throws it further.
+    this.shadow.position.set(10 + this.hover * 10, 16 + this.hover * 30);
+    this.shadow.alpha = 0.55 - this.hover * 0.2;
+  }
+
+  kick(amount = 0.22) {
+    gsap.fromTo(this, { punch: amount }, { punch: 0, duration: 0.55, ease: "elastic.out(1, 0.35)" });
+  }
 }
 
 /** A player's constellation, name and score. */
@@ -123,13 +160,16 @@ class Constellation extends Container {
   private tagText: Text;
   private haloTween: gsap.core.Tween | null = null;
   private lit = 0;
+  private shown = { total: 0 };
+  private total = 0;
 
   constructor(private rel: number, starTexture: Texture, haloTexture: Texture) {
     super();
     this.halo = new Sprite(haloTexture);
     this.halo.anchor.set(0.5);
     this.halo.alpha = 0;
-    this.halo.y = -4;
+    this.halo.y = -20;
+    this.halo.scale.set(0.8, 0.7);
     this.addChild(this.halo, this.lines);
     for (const [x, y] of CONSTELLATIONS[rel]) {
       const s = new Sprite(starTexture);
@@ -138,52 +178,63 @@ class Constellation extends Container {
       this.stars.push(s);
       this.addChild(s);
     }
-    this.nameText = new Text({
-      text: "",
-      style: { fontFamily: "Cormorant Garamond", fontStyle: "italic", fontWeight: "600", fontSize: 24, fill: "#f6ecd2" },
-    });
+    this.nameText = pixelText("", { fontFamily: "Jersey 10", fontSize: 34, fill: P.paper, letterSpacing: 1 });
     this.nameText.anchor.set(0.5);
     this.nameText.y = 16;
-    this.totalText = new Text({
-      text: "",
-      style: { fontFamily: "DM Mono", fontSize: 12, fill: GOLD, letterSpacing: 1.5 },
-    });
+    this.totalText = pixelText("", { fontFamily: "Pixelify Sans", fontWeight: "600", fontSize: 15, fill: P.gold, letterSpacing: 1, shadow: 2 });
     this.totalText.anchor.set(0.5);
-    this.totalText.y = 38;
-    this.tagText = new Text({
-      text: "",
-      style: { fontFamily: "DM Mono", fontSize: 10, fontWeight: "500", fill: GOLD_HI, letterSpacing: 2.5 },
-    });
+    this.totalText.y = 40;
+    this.tagText = pixelText("", { fontFamily: "Pixelify Sans", fontWeight: "700", fontSize: 12, fill: P.cyan, letterSpacing: 1.5, shadow: 2 });
     this.tagText.anchor.set(0.5);
-    this.tagText.y = -56;
+    this.tagText.y = -58;
     this.addChild(this.nameText, this.totalText, this.tagText);
   }
 
   update(name: string, total: number, lit: number, tags: string[], active: boolean) {
     this.nameText.text = name;
-    this.totalText.text = `${total} PTS`;
-    this.tagText.text = tags.join("  ✦  ");
+    this.tagText.text = tags.join("  ·  ");
+    if (total !== this.total) {
+      const up = total > this.total;
+      this.total = total;
+      // Count with momentum (speed up, then slow down), then pop.
+      gsap.to(this.shown, {
+        total,
+        duration: 0.9,
+        ease: "power3.inOut",
+        onUpdate: () => (this.totalText.text = `${Math.round(this.shown.total)} PTS`),
+        onComplete: () => {
+          this.totalText.style.fill = up ? "#ff5470" : P.mint;
+          gsap.fromTo(this.totalText.scale, { x: 1.6, y: 1.6 }, { x: 1, y: 1, duration: 0.6, ease: "elastic.out(1, 0.4)" });
+          gsap.delayedCall(0.8, () => (this.totalText.style.fill = P.gold));
+        },
+      });
+    } else {
+      this.totalText.text = `${total} PTS`;
+    }
     const pts = CONSTELLATIONS[this.rel];
     this.lines.clear();
     for (const [a, b] of CONSTELLATION_LINES[this.rel]) {
       const on = a < lit && b < lit;
-      this.lines
-        .moveTo(pts[a][0], pts[a][1] - 18)
-        .lineTo(pts[b][0], pts[b][1] - 18)
-        .stroke({ width: on ? 1.2 : 0.7, color: on ? 0xf3dca0 : 0x8a7a5a, alpha: on ? 0.85 : active ? 0.5 : 0.28 });
+      // Dotted pixel lines between stars.
+      const [x0, y0] = pts[a], [x1, y1] = pts[b];
+      const n = Math.max(2, Math.floor(Math.hypot(x1 - x0, y1 - y0) / 5));
+      for (let i = 1; i < n; i++) {
+        const x = Math.round(x0 + ((x1 - x0) * i) / n), y = Math.round(y0 - 18 + ((y1 - y0) * i) / n);
+        this.lines.rect(x - 1, y - 1, 2, 2).fill({ color: on ? hex(P.goldPale) : 0x6c63a8, alpha: on ? 0.95 : active ? 0.7 : 0.45 });
+      }
     }
     this.stars.forEach((s, i) => {
       const on = i < lit;
-      const scale = on ? 0.62 : 0.3;
+      const scale = on ? 1 : 0.55;
       if (on && i >= this.lit) {
         // A newly lit star flares, then settles.
-        gsap.fromTo(s.scale, { x: 1.6, y: 1.6 }, { x: scale, y: scale, duration: 0.8, ease: "elastic.out(1, 0.4)" });
-        gsap.fromTo(s, { alpha: 0.2 }, { alpha: 1, duration: 0.4 });
+        gsap.fromTo(s.scale, { x: 2.4, y: 2.4 }, { x: scale, y: scale, duration: 0.7, ease: "elastic.out(1, 0.4)" });
+        gsap.fromTo(s, { rotation: -0.8 }, { rotation: 0, duration: 0.5, ease: "back.out(2)" });
       } else {
         s.scale.set(scale);
-        s.alpha = on ? 1 : active ? 0.6 : 0.4;
       }
-      s.tint = on ? 0xffffff : 0xb9a77d;
+      s.alpha = on ? 1 : active ? 0.7 : 0.45;
+      s.tint = on ? 0xffffff : 0x8f86d0;
     });
     this.lit = lit;
     this.setActive(active);
@@ -191,12 +242,13 @@ class Constellation extends Container {
 
   private setActive(active: boolean) {
     if (active && !this.haloTween) {
-      this.halo.alpha = 0.3;
-      this.haloTween = gsap.to(this.halo, { alpha: 0.85, duration: 0.9, yoyo: true, repeat: -1, ease: "sine.inOut" });
+      this.halo.alpha = 0.25;
+      this.haloTween = gsap.to(this.halo, { alpha: 0.55, duration: 0.7, yoyo: true, repeat: -1, ease: "steps(4)" });
+      gsap.fromTo(this.nameText.scale, { x: 1.25, y: 1.25 }, { x: 1, y: 1, duration: 0.5, ease: "back.out(3)" });
     } else if (!active && this.haloTween) {
       this.haloTween.kill();
       this.haloTween = null;
-      gsap.to(this.halo, { alpha: 0, duration: 0.3 });
+      gsap.to(this.halo, { alpha: 0, duration: 0.25 });
     }
   }
 }
@@ -207,8 +259,9 @@ export interface TableHandlers {
 
 export class Table {
   readonly app = new Application();
+  private sky!: NebulaSky;
+  private crt!: CrtFilter;
   private root = new Container();
-  private skyLayer = new Container();
   private twinkleLayer = new Container();
   private astrolabe = new Container();
   private rete!: Sprite;
@@ -222,10 +275,15 @@ export class Table {
   private textures!: CardTextures;
   private shadowTexture!: Texture;
   private starTexture!: Texture;
+  private streakTexture!: Texture;
   private model: TableModel | null = null;
   private handlers: TableHandlers = { onCardTap: () => {} };
   private currentTargets = new Map<string, Target>();
   private alidadeAngle = Math.PI / 2;
+  private base = { x: 0, y: 0 };
+  private shakeState = { amp: 0, t: 0 };
+  private clock = 0;
+  private mood: Mood = "menu";
   /** Animation time multiplier: 1 normal, lower is faster. */
   speed = 1;
   /** Set by the controller just before rendering a ladder card. */
@@ -234,37 +292,50 @@ export class Table {
   async init(host: HTMLElement) {
     await this.app.init({
       resizeTo: host,
-      background: "#050816",
-      antialias: true,
+      background: P.night,
+      antialias: false,
       autoDensity: true,
+      preference: "webgl",
       resolution: Math.min(window.devicePixelRatio || 1, 2),
     });
     host.appendChild(this.app.canvas);
     this.textures = cardTextures();
     this.shadowTexture = makeShadowTexture();
-    this.starTexture = canvasTexture(32, 32, (ctx) => {
-      const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
-      g.addColorStop(0, "rgba(255,246,220,1)");
-      g.addColorStop(0.25, "rgba(243,220,160,0.6)");
-      g.addColorStop(1, "rgba(243,220,160,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 32, 32);
-      sparkle(ctx, 16, 16, 13, "#fff6dc");
-    }, 2);
-    const halo = canvasTexture(220, 120, (ctx) => {
-      const g = ctx.createRadialGradient(110, 60, 4, 110, 60, 100);
-      g.addColorStop(0, "rgba(243,220,160,0.35)");
-      g.addColorStop(1, "rgba(243,220,160,0)");
+    const star = Pix.make(7, 7);
+    star.bitmap(STAR, 0, 0, P.goldPale);
+    star.px(3, 3, P.white);
+    this.starTexture = pixelTextureFrom(star.canvas, 21);
+    this.streakTexture = pixelate(180, 12, 3, (ctx) => {
+      const g = ctx.createLinearGradient(0, 0, 180, 0);
+      g.addColorStop(0, "rgba(255,240,200,0)");
+      g.addColorStop(1, "rgba(255,250,230,1)");
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.ellipse(110, 60, 108, 58, 0, 0, Math.PI * 2);
+      ctx.moveTo(0, 6);
+      ctx.lineTo(170, 3);
+      ctx.arc(172, 6, 3, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(0, 6);
       ctx.fill();
     });
+    const halo = pixelate(240, 130, 4, (ctx) => {
+      const g = ctx.createRadialGradient(120, 65, 4, 120, 65, 110);
+      g.addColorStop(0, "rgba(255,194,61,0.42)");
+      g.addColorStop(0.6, "rgba(255,194,61,0.12)");
+      g.addColorStop(1, "rgba(255,194,61,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(120, 65, 118, 63, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }, 0.05);
+
+    this.sky = new NebulaSky(this.app.renderer);
+    this.crt = new CrtFilter();
+    this.app.stage.filters = [this.crt];
+    this.app.stage.filterArea = this.app.screen;
 
     this.cardLayer.sortableChildren = true;
-    this.root.addChild(this.skyLayer, this.twinkleLayer, this.astrolabe, this.ladderGuide, this.plateLayer, this.cardLayer, this.fxLayer);
-    this.app.stage.addChild(this.root);
-    this.skyLayer.addChild(makeSky());
+    this.root.addChild(this.twinkleLayer, this.astrolabe, this.ladderGuide, this.plateLayer, this.cardLayer, this.fxLayer);
+    this.app.stage.addChild(this.sky.sprite, this.root);
     this.buildTwinkles();
     this.buildAstrolabe();
     this.buildLadderGuide();
@@ -275,12 +346,27 @@ export class Table {
       this.plates.push(plate);
       this.plateLayer.addChild(plate);
     }
-    this.app.ticker.add((t) => {
-      this.rete.rotation += 0.00012 * t.deltaMS;
-    });
+    this.app.ticker.add((t) => this.frame(t.deltaMS));
     this.scheduleShootingStar();
     this.app.renderer.on("resize", () => this.layout());
     this.layout();
+  }
+
+  private frame(deltaMS: number) {
+    this.clock += deltaMS / 1000;
+    this.sky.update(deltaMS);
+    this.rete.rotation += 0.00012 * deltaMS;
+    for (const s of this.sprites.values()) s.tick(this.clock);
+    // Screen shake: a decaying sine, which feels physical, not jittery.
+    const sh = this.shakeState;
+    let ox = 0, oy = 0;
+    if (sh.amp > 0.05) {
+      sh.t += deltaMS / 1000;
+      ox = Math.sin(sh.t * 55) * sh.amp;
+      oy = Math.cos(sh.t * 43) * sh.amp * 0.6;
+      sh.amp *= Math.pow(0.0025, deltaMS / 1000);
+    }
+    this.root.position.set(this.base.x + ox * this.root.scale.x, this.base.y + oy * this.root.scale.y);
   }
 
   setHandlers(h: TableHandlers) {
@@ -297,7 +383,9 @@ export class Table {
     const top = 58; // the HTML top bar
     const s = Math.min(width / DESIGN_W, (height - top) / DESIGN_H);
     this.root.scale.set(s);
-    this.root.position.set((width - DESIGN_W * s) / 2, top + (height - top - DESIGN_H * s) / 2);
+    this.base = { x: (width - DESIGN_W * s) / 2, y: top + (height - top - DESIGN_H * s) / 2 };
+    this.root.position.copyFrom(this.base);
+    this.sky.cover(width, height);
   }
 
   seatAnchor(seat: Seat): Point {
@@ -307,21 +395,21 @@ export class Table {
   // ---------- scenery ----------
 
   private buildTwinkles() {
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < 34; i++) {
       const s = new Sprite(this.starTexture);
       s.anchor.set(0.5);
       const r = Math.random;
-      // Keep the twinkles off the playing area in the middle.
       let x = 0, y = 0;
       do {
         x = -200 + r() * (DESIGN_W + 400);
         y = -120 + r() * (DESIGN_H + 240);
       } while (Math.hypot((x - CENTER.x) / 1.6, y - CENTER.y) < 240);
       s.position.set(x, y);
-      s.scale.set(0.15 + r() * 0.35);
-      s.alpha = 0.2;
+      s.scale.set(r() < 0.8 ? 0.5 : 1);
+      s.alpha = 0;
       this.twinkleLayer.addChild(s);
-      gsap.to(s, { alpha: 0.6 + r() * 0.4, duration: 1.2 + r() * 2.5, yoyo: true, repeat: -1, delay: r() * 3, ease: "sine.inOut" });
+      // Stepped blinking, like an old sprite animation.
+      gsap.to(s, { alpha: 0.5 + r() * 0.5, duration: 1 + r() * 2.5, yoyo: true, repeat: -1, delay: r() * 3, ease: "steps(3)" });
     }
   }
 
@@ -334,15 +422,9 @@ export class Table {
   }
 
   private shootingStar(from?: Point, to?: Point, bright = false) {
-    const streak = new Graphics();
-    const len = bright ? 160 : 110;
-    for (let i = 0; i < 12; i++) {
-      streak.moveTo(-len * (i / 12), 0).lineTo(-len * ((i + 1) / 12), 0).stroke({
-        width: (bright ? 3 : 2) * (1 - i / 12),
-        color: 0xfff3d0,
-        alpha: 1 - i / 12,
-      });
-    }
+    const streak = new Sprite(this.streakTexture);
+    streak.anchor.set(1, 0.5);
+    if (bright) streak.scale.set(1.4);
     const a = from ?? { x: 100 + Math.random() * 900, y: -40 + Math.random() * 120 };
     const b = to ?? { x: a.x + 260 + Math.random() * 200, y: a.y + 140 + Math.random() * 100 };
     streak.position.copyFrom(a);
@@ -351,134 +433,111 @@ export class Table {
     this.twinkleLayer.addChild(streak);
     gsap
       .timeline()
-      .to(streak, { alpha: 1, duration: 0.15 })
-      .to(streak, { x: b.x, y: b.y, duration: bright ? 1.1 : 0.9, ease: "power1.in" }, 0)
-      .to(streak, { alpha: 0, duration: 0.3 }, bright ? 0.8 : 0.6)
+      .to(streak, { alpha: 1, duration: 0.1 })
+      .to(streak, { x: b.x, y: b.y, duration: bright ? 0.9 : 0.8, ease: "power1.in" }, 0)
+      .to(streak, { alpha: 0, duration: 0.25 }, bright ? 0.7 : 0.55)
       .call(() => streak.destroy());
   }
 
   private buildAstrolabe() {
     const R = 182;
     const limb = new Sprite(
-      canvasTexture(R * 2 + 20, R * 2 + 20, (ctx) => {
+      pixelate(R * 2 + 20, R * 2 + 20, 3, (ctx) => {
         const c = R + 10;
         ctx.translate(c, c);
-        // Mater and limb.
-        const g = ctx.createRadialGradient(0, 0, 20, 0, 0, R);
-        g.addColorStop(0, "rgba(40,52,110,0.30)");
-        g.addColorStop(1, "rgba(12,18,48,0.10)");
-        ctx.fillStyle = g;
+        ctx.fillStyle = "rgba(20,14,60,0.55)";
         ctx.beginPath();
         ctx.arc(0, 0, R, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = GOLD;
-        ctx.lineWidth = 2;
-        for (const r of [R, R - 22]) {
-          ctx.beginPath();
-          ctx.arc(0, 0, r, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-        ctx.lineWidth = 0.8;
+        ctx.strokeStyle = P.gold;
+        ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.arc(0, 0, R - 6, 0, Math.PI * 2);
+        ctx.arc(0, 0, R - 2, 0, Math.PI * 2);
         ctx.stroke();
-        for (let i = 0; i < 360; i += 2) {
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, R - 24, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = P.goldDeep;
+        for (let i = 0; i < 360; i += 6) {
           const a = (i * Math.PI) / 180;
-          const len = i % 30 === 0 ? 16 : i % 10 === 0 ? 10 : 5;
-          ctx.lineWidth = i % 30 === 0 ? 1.4 : 0.6;
+          const len = i % 30 === 0 ? 14 : 7;
+          ctx.lineWidth = i % 30 === 0 ? 3 : 2;
           ctx.beginPath();
-          ctx.moveTo(Math.cos(a) * (R - 22), Math.sin(a) * (R - 22));
-          ctx.lineTo(Math.cos(a) * (R - 22 + len), Math.sin(a) * (R - 22 + len));
+          ctx.moveTo(Math.cos(a) * (R - 24), Math.sin(a) * (R - 24));
+          ctx.lineTo(Math.cos(a) * (R - 24 + len), Math.sin(a) * (R - 24 + len));
           ctx.stroke();
         }
-        ctx.fillStyle = GOLD;
-        ctx.font = `500 9px "DM Mono", monospace`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        for (let i = 0; i < 12; i++) {
-          const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
-          ctx.save();
-          ctx.translate(Math.cos(a) * (R - 11), Math.sin(a) * (R - 11));
-          ctx.rotate(a + Math.PI / 2);
-          ctx.fillText(String(i * 30).padStart(3, "0"), 0, 0);
-          ctx.restore();
-        }
-        // Tympan: almucantars and the horizon.
-        ctx.strokeStyle = "rgba(216,180,106,0.25)";
-        ctx.lineWidth = 0.7;
-        for (let k = 1; k <= 6; k++) {
+        ctx.strokeStyle = "rgba(143,136,201,0.55)";
+        ctx.lineWidth = 3;
+        for (let k = 1; k <= 5; k++) {
           ctx.beginPath();
-          ctx.arc(0, 18 + k * 6, 26 * k, 0, Math.PI * 2);
+          ctx.arc(0, 18 + k * 6, 28 * k, 0, Math.PI * 2);
           ctx.stroke();
         }
         ctx.beginPath();
-        ctx.moveTo(-(R - 22), 0);
-        ctx.lineTo(R - 22, 0);
-        ctx.moveTo(0, -(R - 22));
-        ctx.lineTo(0, R - 22);
+        ctx.moveTo(-(R - 24), 0);
+        ctx.lineTo(R - 24, 0);
+        ctx.moveTo(0, -(R - 24));
+        ctx.lineTo(0, R - 24);
         ctx.stroke();
-      }, 2),
+      }, 0.3),
     );
     limb.anchor.set(0.5);
     this.rete = new Sprite(
-      canvasTexture(R * 2, R * 2, (ctx) => {
+      pixelate(R * 2, R * 2, 3, (ctx) => {
         ctx.translate(R, R);
-        ctx.strokeStyle = "rgba(243,220,160,0.55)";
-        ctx.lineWidth = 1.2;
-        // Ecliptic ring, off centre.
+        ctx.strokeStyle = P.cyan;
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(0, -34, 112, 0, Math.PI * 2);
+        ctx.arc(0, -34, 110, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(0, -34, 100, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.strokeStyle = "rgba(79,224,255,0.6)";
         ctx.beginPath();
         ctx.arc(0, 0, 60, 0, Math.PI * 2);
         ctx.stroke();
-        // Star pointers, the rete's flames.
         const pointers: [number, number][] = [[0.3, 128], [1.4, 150], [2.2, 118], [3.3, 146], [4.1, 132], [5.2, 152], [5.8, 104]];
+        ctx.strokeStyle = P.cyan;
         for (const [a, r] of pointers) {
           const x = Math.cos(a) * r, y = Math.sin(a) * r;
           ctx.beginPath();
           ctx.moveTo(Math.cos(a) * 62, Math.sin(a) * 62);
           ctx.quadraticCurveTo(Math.cos(a + 0.2) * r * 0.8, Math.sin(a + 0.2) * r * 0.8, x, y);
           ctx.stroke();
-          sparkle(ctx, x, y, 5, "rgba(255,240,200,0.9)");
+          ctx.fillStyle = P.white;
+          ctx.fillRect(x - 4, y - 4, 8, 8);
         }
-      }, 2),
+      }),
     );
     this.rete.anchor.set(0.5);
-    this.rete.alpha = 0.8;
+    this.rete.alpha = 0.75;
     this.alidade = new Sprite(
-      canvasTexture(360, 30, (ctx) => {
-        ctx.translate(180, 15);
-        const g = ctx.createLinearGradient(-170, 0, 170, 0);
-        g.addColorStop(0, "rgba(216,180,106,0.15)");
-        g.addColorStop(0.5, "rgba(243,220,160,0.75)");
-        g.addColorStop(1, "rgba(255,236,190,1)");
-        ctx.fillStyle = g;
+      pixelate(360, 33, 3, (ctx) => {
+        ctx.translate(180, 16);
+        ctx.fillStyle = P.goldDeep;
         ctx.beginPath();
         ctx.moveTo(-150, 0);
-        ctx.lineTo(-10, -4);
-        ctx.lineTo(150, -1.5);
-        ctx.lineTo(172, 0);
-        ctx.lineTo(150, 1.5);
-        ctx.lineTo(-10, 4);
+        ctx.lineTo(-10, -6);
+        ctx.lineTo(150, -3);
+        ctx.lineTo(174, 0);
+        ctx.lineTo(150, 3);
+        ctx.lineTo(-10, 6);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = "#0a1030";
+        ctx.fillStyle = P.gold;
+        ctx.fillRect(-10, -3, 170, 3);
+        ctx.fillStyle = P.ink;
         ctx.beginPath();
-        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+        ctx.arc(0, 0, 11, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = GOLD_HI;
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-        sparkle(ctx, 0, 0, 5);
-      }, 2),
+        ctx.fillStyle = P.gold;
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }),
     );
     this.alidade.anchor.set(0.5);
     this.alidade.rotation = this.alidadeAngle;
-    this.alidade.alpha = 0.85;
     this.astrolabe.addChild(limb, this.rete, this.alidade);
     this.astrolabe.position.copyFrom(CENTER);
     // Hidden behind the menu; it fades in with the first deal.
@@ -489,41 +548,50 @@ export class Table {
     if (seat === null) return;
     const a = HAND_ANCHOR[this.rel(seat)];
     let target = Math.atan2(a.y - CENTER.y, a.x - CENTER.x);
-    // Shortest way round.
     while (target - this.alidadeAngle > Math.PI) target -= Math.PI * 2;
     while (target - this.alidadeAngle < -Math.PI) target += Math.PI * 2;
+    if (Math.abs(target - this.alidadeAngle) < 0.01) return;
     this.alidadeAngle = target;
-    gsap.to(this.alidade, { rotation: target, duration: 0.7 * this.speed, ease: "back.out(1.6)" });
+    gsap.to(this.alidade, { rotation: target, duration: 0.6 * this.speed, ease: "back.out(2.2)" });
   }
 
   private buildLadderGuide() {
-    const g = new Graphics();
-    const x0 = CENTER.x - 3.5 * LADDER_DX;
+    const w = 8 * LADDER_DX + 140, h = 4 * LADDER_DY + 60;
+    const x0 = 100, y0 = 40;
+    const guide = new Sprite(
+      pixelate(w, h, 3, (ctx) => {
+        SUITS.forEach((_, i) => {
+          const y = y0 + i * LADDER_DY;
+          ctx.fillStyle = "rgba(143,136,201,0.6)";
+          ctx.fillRect(x0 - 16, y - 1.5, 7 * LADDER_DX + 32, 3);
+          for (let j = 0; j < 8; j++) {
+            const x = x0 + j * LADDER_DX;
+            if (j === 4) {
+              const cw = CARD_W * LADDER_SCALE, ch = CARD_H * LADDER_SCALE;
+              ctx.strokeStyle = P.gold;
+              ctx.lineWidth = 3;
+              ctx.setLineDash([9, 6]);
+              ctx.strokeRect(x - cw / 2, y - ch / 2, cw, ch);
+              ctx.setLineDash([]);
+            } else {
+              ctx.fillStyle = P.goldPale;
+              ctx.fillRect(x - 4, y - 4, 8, 8);
+            }
+          }
+        });
+      }, 0.3),
+    );
+    guide.position.set(CENTER.x - 3.5 * LADDER_DX - x0, CENTER.y - 1.5 * LADDER_DY - y0);
+    this.ladderGuide.addChild(guide);
     SUITS.forEach((suit, i) => {
-      const y = CENTER.y + (i - 1.5) * LADDER_DY;
-      g.moveTo(x0 - 10, y).lineTo(x0 + 7 * LADDER_DX + 10, y).stroke({ width: 0.8, color: 0xd8b46a, alpha: 0.3 });
-      for (let j = 0; j < 8; j++) {
-        const x = x0 + j * LADDER_DX;
-        if (j === 4) {
-          const w = CARD_W * LADDER_SCALE, h = CARD_H * LADDER_SCALE;
-          g.roundRect(x - w / 2, y - h / 2, w, h, 5).stroke({ width: 1.2, color: 0xf3dca0, alpha: 0.55 });
-        } else {
-          g.circle(x, y, 2.2).fill({ color: 0xf3dca0, alpha: 0.5 });
-        }
-      }
-      const glyph = new Sprite(suitTexture(suit));
+      const glyph = new Sprite(pixelTextureFrom(suitCanvas(suit), 36));
       glyph.anchor.set(0.5);
-      glyph.position.set(x0 - 46, y);
-      glyph.scale.set(0.5);
+      glyph.position.set(CENTER.x - 3.5 * LADDER_DX - 54, CENTER.y + (i - 1.5) * LADDER_DY);
       this.ladderGuide.addChild(glyph);
     });
-    const label = new Text({
-      text: "JACKS OPEN THE ROWS",
-      style: { fontFamily: "DM Mono", fontSize: 10, fill: GOLD, letterSpacing: 3 },
-    });
+    const label = pixelText("JACKS OPEN THE ROWS", { fontFamily: "Pixelify Sans", fontWeight: "700", fontSize: 13, fill: P.gold, letterSpacing: 2, shadow: 2 });
     label.anchor.set(0.5);
-    label.position.set(CENTER.x + 0.5 * LADDER_DX, CENTER.y - 2 * LADDER_DY - 8);
-    this.ladderGuide.addChildAt(g, 0);
+    label.position.set(CENTER.x + 0.5 * LADDER_DX, CENTER.y - 2 * LADDER_DY - 10);
     this.ladderGuide.addChild(label);
     this.ladderGuide.alpha = 0;
   }
@@ -534,7 +602,7 @@ export class Table {
     const ladder = model.contract === "jacks_ladder";
     const hand = sortHand(model.hand, ladder);
     const n = hand.length;
-    const spacing = Math.min(66, 560 / Math.max(n, 1));
+    const spacing = Math.min(70, 580 / Math.max(n, 1));
     const out = new Map<Card, Target>();
     const anchor = HAND_ANCHOR[0];
     hand.forEach((card, i) => {
@@ -543,12 +611,13 @@ export class Table {
       out.set(card, {
         x: anchor.x + (i - (n - 1) / 2) * spacing,
         y: anchor.y + t * t * 34,
-        rotation: t * 0.2,
+        rotation: t * 0.22,
         scale: HAND_SCALE,
         faceUp: true,
         z: 200 + i,
         playable,
         dim: model.playable !== null && !playable,
+        sway: 1,
       });
     });
     return out;
@@ -576,7 +645,7 @@ export class Table {
         x += bow;
         rot -= t * 0.18;
       }
-      out.push({ x, y, rotation: rot, scale: BACK_SCALE, faceUp: false, z: 100 + i });
+      out.push({ x, y, rotation: rot, scale: BACK_SCALE, faceUp: false, z: 100 + i, sway: 0.35 });
     }
     return out;
   }
@@ -596,16 +665,16 @@ export class Table {
     }
     model.trick.forEach(({ seat, card }, i) => {
       const p = TRICK_POS[this.rel(seat)];
-      out.set(card, { x: p.x, y: p.y, rotation: (hash(card) - 0.5) * 0.24, scale: TRICK_SCALE, faceUp: true, z: 300 + i });
+      out.set(card, { x: p.x, y: p.y, rotation: (hash(card) - 0.5) * 0.26, scale: TRICK_SCALE, faceUp: true, z: 300 + i, sway: 0.6 });
     });
     model.ladder.forEach((card) => {
-      out.set(card, { ...this.ladderPosition(card), rotation: 0, scale: LADDER_SCALE, faceUp: true, z: 50 + LADDER_ORDER.indexOf(rankOf(card)) });
+      out.set(card, { ...this.ladderPosition(card), rotation: 0, scale: LADDER_SCALE, faceUp: true, z: 50 + LADDER_ORDER.indexOf(rankOf(card)), sway: 0 });
     });
     // The last trick: small and face up in the winner's sky. Older ones are gone.
     if (model.lastTrick) {
       const p = SKY_POS[this.rel(model.lastTrick.winner)];
       model.lastTrick.cards.forEach((card, i) => {
-        out.set(card, { x: p.x + (i - 1.5) * 26, y: p.y, rotation: (i - 1.5) * 0.08, scale: LAST_SCALE, faceUp: true, z: 30 + i });
+        out.set(card, { x: p.x + (i - 1.5) * 27, y: p.y, rotation: (i - 1.5) * 0.08, scale: LAST_SCALE, faceUp: true, z: 30 + i, sway: 0.25 });
       });
     }
     return out;
@@ -632,11 +701,20 @@ export class Table {
       });
       s.face.on("pointerover", () => {
         const t = this.currentTargets.get(key);
-        if (t?.playable) gsap.to(s, { y: t.y - 24, duration: 0.14, ease: "power2.out" });
+        if (!t || !this.model?.hand.includes(card)) return;
+        gsap.to(s, { hover: t.playable ? 1 : 0.25, duration: 0.35, ease: "back.out(2.5)" });
+        s.zIndex = 500;
+      });
+      s.face.on("pointermove", (e: FederatedPointerEvent) => {
+        if (s.hover <= 0) return;
+        const local = e.getLocalPosition(s.face);
+        s.tiltX = Math.max(-1, Math.min(1, local.x / (CARD_W / 2)));
+        s.tiltY = Math.max(-1, Math.min(1, local.y / (CARD_H / 2)));
       });
       s.face.on("pointerout", () => {
         const t = this.currentTargets.get(key);
-        if (t && this.model?.hand.includes(card)) gsap.to(s, { y: t.y, duration: 0.18 });
+        gsap.to(s, { hover: 0, tiltX: 0, tiltY: 0, duration: 0.45, ease: "elastic.out(1, 0.5)" });
+        if (t) s.zIndex = t.z;
       });
     }
     this.cardLayer.addChild(s);
@@ -644,7 +722,7 @@ export class Table {
     return s;
   }
 
-  /** Moves a sprite along a gentle arc, as if drifting on an orbit. */
+  /** Moves a sprite along a gentle arc. */
   private orbit(tl: gsap.core.Timeline, s: Container, to: Point, duration: number, at: number, bend = 0.22) {
     const from = { x: s.x, y: s.y };
     let cx = 0, cy = 0;
@@ -652,13 +730,12 @@ export class Table {
     tl.to(p, {
       t: 1,
       duration,
-      ease: "power2.inOut",
+      ease: "power3.out",
       onStart: () => {
         from.x = s.x;
         from.y = s.y;
         const dx = to.x - from.x, dy = to.y - from.y;
         const dist = Math.hypot(dx, dy) || 1;
-        // Bend away from the centre of the table.
         const mx = (from.x + to.x) / 2, my = (from.y + to.y) / 2;
         let nx = -dy / dist, ny = dx / dist;
         if ((mx - CENTER.x) * nx + (my - CENTER.y) * ny < 0) {
@@ -680,7 +757,7 @@ export class Table {
   private spiral(tl: gsap.core.Timeline, s: Container, to: Point, duration: number, at: number) {
     const p = { t: 0 };
     let a0 = 0, r0 = 0, a1 = 0;
-    const a1raw = Math.atan2((to.y - CENTER.y), (to.x - CENTER.x) / 1.25);
+    const a1raw = Math.atan2(to.y - CENTER.y, (to.x - CENTER.x) / 1.25);
     const r1 = Math.hypot((to.x - CENTER.x) / 1.25, to.y - CENTER.y);
     tl.to(p, {
       t: 1,
@@ -689,7 +766,6 @@ export class Table {
       onStart: () => {
         a0 = Math.atan2(s.y - CENTER.y, (s.x - CENTER.x) / 1.25);
         r0 = Math.hypot((s.x - CENTER.x) / 1.25, s.y - CENTER.y);
-        // Always turn the same way, at least half a revolution.
         a1 = a1raw;
         while (a1 < a0 + Math.PI * 0.6) a1 += Math.PI * 2;
         while (a1 > a0 + Math.PI * 2.6) a1 -= Math.PI * 2;
@@ -717,8 +793,8 @@ export class Table {
       const gather = gsap.timeline();
       for (const s of this.sprites.values()) {
         const d = Math.random() * 0.15 * sp;
-        gather.to(s, { x: CENTER.x, y: CENTER.y, alpha: 0, rotation: 0, duration: 0.45 * sp, ease: "power2.in" }, d);
-        gather.to(s.scale, { x: 0.05, y: 0.05, duration: 0.45 * sp, ease: "power2.in" }, d);
+        gather.to(s, { x: CENTER.x, y: CENTER.y, alpha: 0, rotation: 0, duration: 0.4 * sp, ease: "back.in(1.6)" }, d);
+        gather.to(s.scale, { x: 0.05, y: 0.05, duration: 0.4 * sp, ease: "back.in(1.6)" }, d);
       }
       await finished(gather);
       for (const s of this.sprites.values()) s.destroy({ children: true });
@@ -747,17 +823,17 @@ export class Table {
       order.forEach((key, i) => dealDelay.set(key, i * 0.034 * sp));
     }
 
-    // Cards leaving: an older last trick fades into stardust.
+    // Cards leaving: an older last trick bursts into pixel dust.
     for (const [key, s] of this.sprites) {
       if (targets.has(key)) continue;
       this.sprites.delete(key);
       if (prev && !key.startsWith("back:") && prev.lastTrick?.cards.includes(key)) {
         s.zIndex = 10;
-        tl.to(s, { alpha: 0, rotation: s.rotation + 0.6, duration: 0.5 * sp, ease: "power2.in" }, 0);
-        tl.to(s.scale, { x: 0.02, y: 0.02, duration: 0.5 * sp, ease: "power2.in" }, 0);
+        tl.to(s, { alpha: 0, rotation: s.rotation + 0.6, duration: 0.4 * sp, ease: "back.in(2)" }, 0);
+        tl.to(s.scale, { x: 0.02, y: 0.02, duration: 0.4 * sp, ease: "back.in(2)" }, 0);
         const p = { x: s.x, y: s.y };
-        tl.call(() => this.dust(p), [], 0.4 * sp);
-        tl.call(() => s.destroy({ children: true }), [], 0.5 * sp);
+        tl.call(() => this.dust(p, 6), [], 0.35 * sp);
+        tl.call(() => s.destroy({ children: true }), [], 0.4 * sp);
       } else {
         s.destroy({ children: true });
       }
@@ -777,12 +853,15 @@ export class Table {
         if (opts.deal) s.alpha = 0;
       }
       const sprite = s;
-      sprite.zIndex = t.z;
+      if (sprite.hover === 0) sprite.zIndex = t.z;
+      sprite.sway = t.sway;
       const delay = dealDelay.get(key) ?? 0;
       const wasInTrick = prev?.trick.some((x) => x.card === key) ?? false;
       const toSky = wasInTrick && !!model.lastTrick?.cards.includes(key) && model.trick.length === 0;
-      const dur = (toSky ? 0.8 : isNew ? 0.48 : 0.32) * sp;
-      if (opts.deal) tl.to(sprite, { alpha: 1, duration: 0.12 }, delay);
+      const toTrick = !wasInTrick && model.trick.some((x) => x.card === key);
+      const toLadder = !prev?.ladder.includes(key) && model.ladder.includes(key);
+      const dur = (toSky ? 0.8 : isNew ? 0.5 : 0.34) * sp;
+      if (opts.deal) tl.to(sprite, { alpha: 1, duration: 0.1 }, delay);
       if (toSky) {
         sprite.zIndex = 400;
         this.spiral(tl, sprite, t, dur, delay);
@@ -792,23 +871,39 @@ export class Table {
       } else if (isNew || Math.hypot(sprite.x - t.x, sprite.y - t.y) > 30) {
         this.orbit(tl, sprite, t, dur, delay, opts.deal ? 0.35 : 0.2);
       } else {
-        tl.to(sprite, { x: t.x, y: t.y, duration: dur, ease: "power2.out" }, delay);
+        tl.to(sprite, { x: t.x, y: t.y, duration: dur, ease: "back.out(1.6)" }, delay);
       }
-      tl.to(sprite, { rotation: t.rotation, duration: dur, ease: "power2.out" }, delay);
-      tl.to(sprite.scale, { x: t.scale, y: t.scale, duration: dur, ease: "power2.out" }, delay);
+      tl.to(sprite, { rotation: t.rotation, duration: dur, ease: "back.out(1.4)" }, delay);
+      tl.to(sprite.scale, { x: t.scale, y: t.scale, duration: dur, ease: "back.out(1.8)" }, delay);
       const flip = t.faceUp ? 0 : 1;
-      if (sprite.flip !== flip) tl.to(sprite, { flip, duration: Math.min(dur, 0.4 * sp), ease: "none" }, delay + (opts.deal ? dur * 0.55 : 0));
-      sprite.face.tint = t.dim ? 0x6f7290 : 0xffffff;
+      if (sprite.flip !== flip) tl.to(sprite, { flip, duration: Math.min(dur, 0.36 * sp), ease: "none" }, delay + (opts.deal ? dur * 0.55 : 0));
+      // Landing: a little punch and a puff of pixel dust.
+      if (toTrick || toLadder) {
+        tl.call(() => {
+          if (sprite.destroyed) return;
+          sprite.kick();
+          this.dust({ x: t.x, y: t.y + (toLadder ? 0 : 40) }, 5);
+        }, [], delay + dur * 0.85);
+      }
+      sprite.face.tint = t.dim ? 0x77708f : 0xffffff;
       sprite.face.cursor = t.playable ? "pointer" : "default";
     }
 
     this.renderPlates(model);
     this.pointAt(model.toPlay);
+    this.setMood(model.contract);
     const ladder = model.contract === "jacks_ladder";
-    gsap.to(this.ladderGuide, { alpha: ladder ? 1 : 0, duration: 0.5 });
-    gsap.to(this.astrolabe, { alpha: ladder ? 0.25 : 0.9, duration: 0.5, overwrite: true });
+    gsap.to(this.ladderGuide, { alpha: ladder ? 1 : 0, duration: 0.4 });
+    gsap.to(this.astrolabe, { alpha: ladder ? 0.2 : 1, duration: 0.5, overwrite: true });
 
     await finished(tl);
+  }
+
+  private setMood(contract: Contract | null) {
+    const mood: Mood = contract === "la_grande" ? "grande" : contract === "jacks_ladder" ? "ladder" : "calm";
+    if (mood === this.mood) return;
+    this.mood = mood;
+    this.sky.setMood(mood);
   }
 
   private renderPlates(model: TableModel) {
@@ -818,10 +913,9 @@ export class Table {
       plate.visible = true;
       const out = model.finished.indexOf(seat);
       const tags: string[] = [];
-      if (out >= 0) tags.push(out === 0 ? "OUT · FIRST" : "OUT · SECOND");
-      if (model.master === seat) tags.push("MASTER ×2");
+      if (out >= 0) tags.push(out === 0 ? "OUT 1ST" : "OUT 2ND");
+      if (model.master === seat) tags.push("MASTER x2");
       if (model.dealer === seat && out < 0 && model.phase !== "playing") tags.push("DEALER");
-      // Trick games: one star per trick won. Ladder: one per card laid.
       const lit = ladder ? 8 - model.handSizes[seat] : model.tricksWon[seat];
       plate.update(
         model.names[seat],
@@ -835,69 +929,86 @@ export class Table {
 
   // ---------- effects ----------
 
-  private dust(p: Point) {
-    for (let i = 0; i < 7; i++) {
-      const s = new Sprite(this.starTexture);
-      s.anchor.set(0.5);
+  private dust(p: Point, n = 7) {
+    for (let i = 0; i < n; i++) {
+      const s = new Graphics().rect(-3, -3, 6, 6).fill(Math.random() < 0.5 ? hex(P.goldPale) : hex(P.cyan));
       s.position.set(p.x, p.y);
-      s.scale.set(0.25 + Math.random() * 0.25);
       this.fxLayer.addChild(s);
-      const a = Math.random() * Math.PI * 2, d = 20 + Math.random() * 30;
+      const a = Math.random() * Math.PI * 2, d = 24 + Math.random() * 40;
       gsap.to(s, {
         x: p.x + Math.cos(a) * d,
-        y: p.y + Math.sin(a) * d,
+        y: p.y + Math.sin(a) * d - 10,
         alpha: 0,
-        duration: 0.7 + Math.random() * 0.4,
-        ease: "power2.out",
+        duration: 0.6 + Math.random() * 0.4,
+        ease: "power3.out",
         onComplete: () => s.destroy(),
       });
+      gsap.to(s.scale, { x: 0.3, y: 0.3, duration: 0.8, ease: "steps(3)" });
     }
   }
 
-  /** Brief text rising from a seat: "Pass", "Out!". */
-  floatText(seat: Seat, text: string, color = "#f3dca0", size = 30) {
+  /** Shakes the whole table: a decaying sine. */
+  shake(amplitude: number) {
+    this.shakeState.amp = Math.max(this.shakeState.amp, amplitude);
+    this.shakeState.t = 0;
+  }
+
+  /** Feedback when a trick lands with points in it (bigger for K♥ / 8♣). */
+  impact(points: number) {
+    if (points >= 60) {
+      this.shake(14);
+      this.crt.spike(5);
+      this.sky.flash("#e8364f", 0.5);
+    } else if (points >= 20) {
+      this.shake(7);
+      this.crt.spike(2.5);
+      this.sky.flash("#e8364f", 0.25);
+    } else if (points > 0) {
+      this.shake(3);
+      this.crt.spike(1.4);
+    }
+  }
+
+  /** Brief text bursting from a seat: "Pass", "Out!". */
+  floatText(seat: Seat, text: string, color: string = P.goldPale, size = 40) {
     const p = PLATE_POS[this.rel(seat)];
-    const t = new Text({
-      text,
-      style: {
-        fontFamily: "Cormorant Garamond",
-        fontStyle: "italic",
-        fontWeight: "700",
-        fontSize: size,
-        fill: color,
-        stroke: { color: "#050816", width: 5 },
-      },
-    });
+    const t = pixelText(text, { fontFamily: "Jersey 10", fontSize: size, fill: color, letterSpacing: 1, shadow: 4 });
     t.anchor.set(0.5);
     const rel = this.rel(seat);
-    t.position.set(p.x + (rel === 1 ? 50 : rel === 3 ? -50 : 0), p.y - 70);
-    t.alpha = 0;
+    t.position.set(p.x + (rel === 1 ? 50 : rel === 3 ? -50 : 0), p.y - 76);
+    t.scale.set(0.2);
+    t.rotation = (Math.random() - 0.5) * 0.3;
     this.fxLayer.addChild(t);
     gsap
       .timeline()
-      .to(t, { alpha: 1, y: t.y - 14, duration: 0.25 * this.speed })
-      .to(t, { alpha: 0, y: t.y - 50, duration: 0.6 * this.speed, delay: 0.7 * this.speed })
+      .to(t.scale, { x: 1, y: 1, duration: 0.45 * this.speed, ease: "elastic.out(1.1, 0.45)" })
+      .to(t, { rotation: 0, duration: 0.3 * this.speed }, 0)
+      .to(t, { alpha: 0, y: t.y - 30, duration: 0.4 * this.speed, delay: 0.6 * this.speed, ease: "steps(4)" })
       .call(() => t.destroy());
   }
 
-  /** A shower of shooting stars over a seat: someone took all 32 cards. */
+  /** Someone took all 32 cards: shooting stars, a gold flash, the screen jolts. */
   celebrate(seat: Seat) {
     const p = PLATE_POS[this.rel(seat)];
-    for (let i = 0; i < 6; i++) {
+    this.sky.flash("#ffc23d", 0.55);
+    this.crt.spike(6);
+    this.shake(16);
+    for (let i = 0; i < 8; i++) {
       setTimeout(() => {
         const from = { x: p.x - 300 + Math.random() * 200, y: p.y - 260 - Math.random() * 80 };
         this.shootingStar(from, { x: p.x + (Math.random() - 0.5) * 60, y: p.y - 20 }, true);
-      }, i * 140);
+      }, i * 110);
     }
-    setTimeout(() => this.dust(p), 900);
+    setTimeout(() => this.dust(p, 18), 900);
   }
 
   /** A short shake on a card the human may not play. */
-  shake(card: Card) {
+  shakeCard(card: Card) {
     const s = this.sprites.get(card);
     const t = this.currentTargets.get(card);
     if (!s || !t) return;
-    gsap.fromTo(s, { x: t.x - 7 }, { x: t.x, duration: 0.45, ease: "elastic.out(1.2, 0.3)" });
+    gsap.fromTo(s, { x: t.x - 10 }, { x: t.x, duration: 0.5, ease: "elastic.out(1.4, 0.25)" });
+    this.crt.spike(1.5);
   }
 
   /** Lifts a card to suggest it (hint). */
@@ -905,8 +1016,15 @@ export class Table {
     const s = this.sprites.get(card);
     const t = this.currentTargets.get(card);
     if (!s || !t) return;
-    gsap.timeline().to(s, { y: t.y - 36, duration: 0.2 }).to(s, { y: t.y - 22, duration: 0.6, yoyo: true, repeat: 2 });
-    this.dust({ x: t.x, y: t.y - 70 });
+    gsap.timeline().to(s, { hover: 0.8, duration: 0.25, ease: "back.out(3)" }).to(s, { hover: 0.4, duration: 0.35, yoyo: true, repeat: 3, ease: "sine.inOut" }).to(s, { hover: 0, duration: 0.3 });
+    s.kick(0.15);
+    this.dust({ x: t.x, y: t.y - 90 }, 8);
+  }
+
+  /** The menu has its own sky colours. */
+  menu() {
+    this.mood = "menu";
+    this.sky.setMood("menu");
   }
 
   clear() {
@@ -943,108 +1061,11 @@ function finished(tl: gsap.core.Timeline): Promise<void> {
   });
 }
 
-const suitTextures = new Map<SuitLetter, Texture>();
-function suitTexture(suit: SuitLetter): Texture {
-  let t = suitTextures.get(suit);
-  if (!t) {
-    t = canvasTexture(64, 64, (ctx) => drawSuit(ctx, suit, 32, 32, 56, { engraved: true }), 2);
-    suitTextures.set(suit, t);
-  }
-  return t;
-}
-
+/** A hard, offset shadow: a flat dark card shape, no blur. */
 function makeShadowTexture(): Texture {
-  const pad = 24;
-  return canvasTexture(CARD_W + pad * 2, CARD_H + pad * 2, (ctx) => {
-    ctx.shadowColor = "rgba(0,0,8,0.95)";
-    ctx.shadowBlur = 18;
-    ctx.fillStyle = "rgba(0,0,8,0.7)";
-    ctx.beginPath();
-    ctx.roundRect(pad, pad, CARD_W, CARD_H, 14);
-    ctx.fill();
-  });
-}
-
-/** The night sky: nebulae, a field of stars and faint chart lines. */
-function makeSky(): Sprite {
-  const W = 2600, H = 1640;
-  const tex = canvasTexture(W, H, (ctx) => {
-    const cx = W / 2, cy = H / 2;
-    const g = ctx.createRadialGradient(cx, cy - 60, 60, cx, cy, 1300);
-    g.addColorStop(0, "#16204f");
-    g.addColorStop(0.4, "#0c1434");
-    g.addColorStop(1, "#04060f");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-
-    // Nebulae: soft clouds of violet and teal.
-    const clouds: [number, number, number, string][] = [
-      [cx - 520, cy - 260, 380, "rgba(120,70,170,0.16)"],
-      [cx + 560, cy + 220, 420, "rgba(40,140,150,0.13)"],
-      [cx + 300, cy - 380, 300, "rgba(180,90,120,0.10)"],
-      [cx - 420, cy + 330, 320, "rgba(60,90,190,0.14)"],
-    ];
-    for (const [x, y, r, c] of clouds) {
-      const n = ctx.createRadialGradient(x, y, 10, x, y, r);
-      n.addColorStop(0, c);
-      n.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = n;
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    // The Milky Way: a diagonal band of fine dust.
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(-0.42);
-    for (let i = 0; i < 5000; i++) {
-      const x = (Math.random() - 0.5) * W * 1.4;
-      const y = (Math.random() + Math.random() + Math.random() - 1.5) * 150;
-      ctx.fillStyle = `rgba(220,215,255,${Math.random() * 0.12})`;
-      ctx.fillRect(x, y, 1.4, 1.4);
-    }
-    ctx.restore();
-    // Stars.
-    for (let i = 0; i < 1800; i++) {
-      const x = Math.random() * W, y = Math.random() * H;
-      const m = Math.random();
-      const size = m < 0.92 ? 1 : m < 0.985 ? 1.8 : 2.6;
-      const warm = Math.random() < 0.3;
-      ctx.fillStyle = warm ? `rgba(255,230,190,${0.3 + Math.random() * 0.6})` : `rgba(210,220,255,${0.25 + Math.random() * 0.6})`;
-      ctx.beginPath();
-      ctx.arc(x, y, size / 2, 0, Math.PI * 2);
-      ctx.fill();
-      if (size > 2) {
-        const h = ctx.createRadialGradient(x, y, 0, x, y, 9);
-        h.addColorStop(0, "rgba(255,240,210,0.35)");
-        h.addColorStop(1, "rgba(255,240,210,0)");
-        ctx.fillStyle = h;
-        ctx.fillRect(x - 9, y - 9, 18, 18);
-      }
-    }
-    // Chart lines: declination circles and hour lines around the centre.
-    ctx.strokeStyle = "rgba(216,180,106,0.07)";
-    ctx.lineWidth = 1;
-    for (let r = 260; r < 1500; r += 130) {
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, r * 1.3, r, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * Math.PI * 2;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * 240 * 1.3, cy + Math.sin(a) * 240);
-      ctx.lineTo(cx + Math.cos(a) * 1600 * 1.3, cy + Math.sin(a) * 1600);
-      ctx.stroke();
-    }
-    // A dashed ecliptic sweeping across.
-    ctx.setLineDash([6, 10]);
-    ctx.strokeStyle = "rgba(216,180,106,0.12)";
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + 40, 1100, 380, -0.18, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  });
-  const s = new Sprite(tex);
-  s.anchor.set(0.5);
-  s.position.set(DESIGN_W / 2, DESIGN_H / 2);
-  return s;
+  const p = Pix.make(70, 98);
+  p.ctx.fillStyle = "rgba(5,3,14,0.75)";
+  p.ctx.fillRect(1, 0, 68, 98);
+  p.ctx.fillRect(0, 1, 70, 96);
+  return pixelTextureFrom(p.canvas, CARD_W);
 }

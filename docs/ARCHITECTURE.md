@@ -141,8 +141,8 @@ now, Ray-distributed later) compares versions before one is promoted.
 - **WASM build of the core** (`crates/wasm`) runs in a Web Worker: the full
   engine and bots play offline in the browser, and a thinking bot never freezes
   an animation. The worker speaks the same JSON as the future server.
-- **Card art and sounds are original:** faces drawn with Canvas 2D in a
-  "midnight observatory" style (`cardArt.ts`), sounds synthesized by `scripts/gen_sounds.py`.
+- **Card art and sounds are original:** faces drawn as pixel art in a
+  "night arcade observatory" style (`cardArt.ts`), sounds synthesized by `scripts/gen_sounds.py`.
 - **Capacitor** wraps the client as iOS/Android apps later.
 
 ## Roadmap

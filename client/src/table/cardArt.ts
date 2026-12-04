@@ -1,573 +1,276 @@
-// Original "Midnight Observatory" card art, drawn once with Canvas 2D:
-// ink-blue faces engraved in gold, number pips joined like constellations,
-// court cards as celestial bodies (King = sun, Queen = moon, Jack = comet,
-// Ace = ringed planet) and a star-chart back.
-import { CanvasSource, Texture } from "pixi.js";
-import type { Card } from "../engine/protocol";
-import { rankOf, suitOf, isRed, SUITS, type SuitLetter } from "../game/cards";
+// The deck, as pixel art: cheap-paper faces with flat four-colour suits, and
+// for the aces and court cards a little window onto the night sky (planet,
+// sun, moon, comet). Drawn pixel by pixel at 70 × 98 and shown at 200 × 280
+// with hard edges. A faint print misregistration is baked in on purpose.
+import type { Texture } from "pixi.js";
+import { rankOf, suitOf, type SuitLetter } from "../game/cards";
+import { CROWN, P, Pix, RANK, SPARK_3, SPARK_5, SUIT_BIG, SUIT_SMALL, flipV, pixelTextureFrom, rng, type Bitmap } from "./pixel";
 
-/** Logical card size. Textures are drawn at a higher resolution for sharpness. */
+/** Size of a card on the table, in design units. */
 export const CARD_W = 200;
 export const CARD_H = 280;
-const RES = 2;
+/** Size of the pixel art. */
+const W = 70;
+const H = 98;
 
-export const GOLD = "#d8b46a";
-export const GOLD_HI = "#f3dca0";
-export const GOLD_LO = "#8a6d35";
-/** Suit inks on the dark faces. */
-export const WARM = "#ff8466";
-export const PALE = "#efe2bd";
-const FACE_TOP = "#18245a";
-const FACE_BOTTOM = "#0b1233";
+/** Suit ink on paper (four colours, so suits read at a glance). */
+export const SUIT_INK: Record<SuitLetter, string> = { S: P.indigo, H: P.crimson, D: P.amber, C: P.teal };
+/** Suit colour on the night sky: brighter versions. */
+export const SUIT_GLOW: Record<SuitLetter, string> = { S: "#9b8cff", H: "#ff5470", D: "#ffa43a", C: "#3fe3bf" };
+/** The faint second impression of a misaligned print run. */
+const SUIT_GHOST: Record<SuitLetter, string> = { S: "#c9c1e6", H: "#f6b9bd", D: "#f8cf9f", C: "#a9d9cc" };
 
-const DISPLAY = `"Cormorant Garamond", Georgia, serif`;
-const MONO = `"DM Mono", ui-monospace, monospace`;
+const RANKS = ["A", "K", "Q", "J", "10", "9", "8", "7"];
+const SUITS: SuitLetter[] = ["S", "H", "D", "C"];
 
-export const suitInk = (s: SuitLetter) => (isRed(s) ? WARM : PALE);
+/** Is (x, y) inside the card's rounded rectangle? */
+function inside(x: number, y: number): boolean {
+  if (x < 0 || y < 0 || x >= W || y >= H) return false;
+  const r = 3;
+  const cx = x < r ? r : x >= W - r ? W - r - 1 : x;
+  const cy = y < r ? r : y >= H - r ? H - r - 1 : y;
+  const dx = x - cx, dy = y - cy;
+  return dx * dx + dy * dy <= r * r + 1;
+}
 
-// Suit shapes in a 100×100 box.
-const SUIT_PATHS: Record<SuitLetter, () => Path2D> = {
-  H: () => new Path2D("M50 90 C22 66 4 50 9 29 C14 10 39 7 50 28 C61 7 86 10 91 29 C96 50 78 66 50 90 Z"),
-  D: () => new Path2D("M50 3 Q64 30 86 50 Q64 70 50 97 Q36 70 14 50 Q36 30 50 3 Z"),
-  S: () =>
-    new Path2D(
-      "M50 4 C62 25 93 39 90 62 C88 78 67 82 55 70 C57 82 61 90 69 96 L31 96 C39 90 43 82 45 70 C33 82 12 78 10 62 C7 39 38 25 50 4 Z",
-    ),
-  C: () => {
-    const p = new Path2D();
-    p.arc(50, 27, 18.5, 0, Math.PI * 2);
-    p.moveTo(46.5, 58);
-    p.arc(28, 58, 18.5, 0, Math.PI * 2);
-    p.moveTo(90.5, 58);
-    p.arc(72, 58, 18.5, 0, Math.PI * 2);
-    p.moveTo(43, 40);
-    p.rect(42, 38, 16, 26);
-    p.moveTo(46, 60);
-    p.bezierCurveTo(46, 78, 40, 90, 31, 96);
-    p.lineTo(69, 96);
-    p.bezierCurveTo(60, 90, 54, 78, 54, 60);
-    p.closePath();
-    return p;
-  },
-};
-const suitPathCache = new Map<SuitLetter, Path2D>();
-export function suitPath(s: SuitLetter): Path2D {
-  let p = suitPathCache.get(s);
-  if (!p) suitPathCache.set(s, (p = SUIT_PATHS[s]()));
+function blank(seed: number, fill: string, shade: string, speck: string | null): Pix {
+  const p = Pix.make(W, H);
+  const rand = rng(seed);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (!inside(x, y)) continue;
+      const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
+      if (edge) p.px(x, y, P.ink);
+      else if (!inside(x + 2, y) || !inside(x, y + 2)) p.px(x, y, shade); // paper thickness
+      else p.px(x, y, speck && rand() < 0.018 ? speck : fill);
+    }
+  }
   return p;
 }
 
-/** A suit symbol. `engraved` adds hatching and an outline, for large symbols. */
-export function drawSuit(
-  ctx: CanvasRenderingContext2D,
-  suit: SuitLetter,
-  cx: number,
-  cy: number,
-  size: number,
-  opts: { flip?: boolean; color?: string; engraved?: boolean } = {},
-) {
-  const color = opts.color ?? suitInk(suit);
-  ctx.save();
-  ctx.translate(cx, cy);
-  if (opts.flip) ctx.rotate(Math.PI);
-  ctx.scale(size / 100, size / 100);
-  ctx.translate(-50, -50);
-  const path = suitPath(suit);
-  ctx.fillStyle = color;
-  ctx.fill(path);
-  if (opts.engraved) {
-    ctx.save();
-    ctx.clip(path);
-    ctx.strokeStyle = "rgba(10,14,40,0.38)";
-    ctx.lineWidth = 1.6;
-    for (let d = -100; d < 200; d += 6) {
-      ctx.beginPath();
-      ctx.moveTo(d, 0);
-      ctx.lineTo(d - 60, 100);
-      ctx.stroke();
-    }
-    // A highlight along the upper left.
-    const g = ctx.createLinearGradient(0, 0, 100, 100);
-    g.addColorStop(0, "rgba(255,255,255,0.35)");
-    g.addColorStop(0.5, "rgba(255,255,255,0)");
-    ctx.fillStyle = g;
-    ctx.fill(path);
-    ctx.restore();
-    ctx.lineWidth = 2.2;
-    ctx.strokeStyle = GOLD_HI;
-    ctx.stroke(path);
+/** Glyph width for a rank string ("10" is two glyphs). */
+function rankWidth(rank: string): number {
+  return rank === "10" ? 11 : 6;
+}
+
+/** Draws the corner index (rank over suit) with fake-bold strokes. */
+function index(p: Pix, rank: string, suit: SuitLetter, x: number, y: number) {
+  const ink = SUIT_INK[suit];
+  const glyphs = rank === "10" ? ["1", "0"] : [rank];
+  let gx = x;
+  for (const g of glyphs) {
+    p.bitmap(RANK[g], gx, y, ink);
+    p.bitmap(RANK[g], gx + 1, y, ink);
+    gx += RANK[g][0].length + 2;
   }
-  ctx.restore();
+  p.bitmap(SUIT_SMALL[suit], x + Math.floor((rankWidth(rank) - 5) / 2), y + 9, ink);
 }
 
-/** A four-pointed sparkle. */
-export function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color = GOLD_HI) {
-  ctx.save();
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(x, y - r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.quadraticCurveTo(x, y, x, y + r);
-  ctx.quadraticCurveTo(x, y, x - r, y);
-  ctx.quadraticCurveTo(x, y, x, y - r);
-  ctx.fill();
-  ctx.restore();
+/** A suit stamped twice, the second slightly off register. */
+function stamp(p: Pix, b: Bitmap, x: number, y: number, suit: SuitLetter, scale = 1) {
+  p.bitmap(b, x - 1, y, SUIT_GHOST[suit], scale);
+  p.bitmap(b, x, y, SUIT_INK[suit], scale);
 }
 
-function rng(seed: number) {
-  let s = seed >>> 0;
-  return () => {
-    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
-
-function seedOf(text: string) {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
-
-function makeCanvas(): [HTMLCanvasElement, CanvasRenderingContext2D] {
-  const canvas = document.createElement("canvas");
-  canvas.width = CARD_W * RES;
-  canvas.height = CARD_H * RES;
-  const ctx = canvas.getContext("2d")!;
-  ctx.scale(RES, RES);
-  return [canvas, ctx];
-}
-
-function toTexture(canvas: HTMLCanvasElement): Texture {
-  return new Texture({ source: new CanvasSource({ resource: canvas, resolution: RES, autoGenerateMipmaps: true }) });
-}
-
-function frame(ctx: CanvasRenderingContext2D, seed: number) {
-  const g = ctx.createLinearGradient(0, 0, 0, CARD_H);
-  g.addColorStop(0, FACE_TOP);
-  g.addColorStop(1, FACE_BOTTOM);
-  ctx.beginPath();
-  ctx.roundRect(1, 1, CARD_W - 2, CARD_H - 2, 14);
-  ctx.fillStyle = g;
-  ctx.fill();
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = "rgba(0,0,0,0.6)";
-  ctx.stroke();
-
-  // Star dust.
-  const r = rng(seed);
-  for (let i = 0; i < 60; i++) {
-    const x = 12 + r() * (CARD_W - 24), y = 12 + r() * (CARD_H - 24);
-    ctx.fillStyle = `rgba(243,220,160,${0.08 + r() * 0.25})`;
-    ctx.fillRect(x, y, r() < 0.85 ? 1 : 1.6, r() < 0.85 ? 1 : 1.6);
-  }
-
-  // Gold double rule with corner sparkles.
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.roundRect(8, 8, CARD_W - 16, CARD_H - 16, 9);
-  ctx.stroke();
-  ctx.lineWidth = 0.6;
-  ctx.globalAlpha = 0.7;
-  ctx.beginPath();
-  ctx.roundRect(12, 12, CARD_W - 24, CARD_H - 24, 6);
-  ctx.stroke();
-  ctx.globalAlpha = 1;
-  for (const [x, y] of [[8, 8], [CARD_W - 8, 8], [8, CARD_H - 8], [CARD_W - 8, CARD_H - 8]]) {
-    ctx.fillStyle = FACE_BOTTOM;
-    ctx.beginPath();
-    ctx.arc(x, y, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-    sparkle(ctx, x, y, 5.5);
-  }
-}
-
-function cornerIndex(ctx: CanvasRenderingContext2D, rank: string, suit: SuitLetter) {
-  const ink = suitInk(suit);
-  for (const flip of [false, true]) {
-    ctx.save();
-    if (flip) {
-      ctx.translate(CARD_W, CARD_H);
-      ctx.rotate(Math.PI);
-    }
-    ctx.fillStyle = ink;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "alphabetic";
-    ctx.font = `700 ${rank === "10" ? 34 : 40}px ${DISPLAY}`;
-    ctx.fillText(rank, 30, 50);
-    drawSuit(ctx, suit, 30, 66, 20);
-    ctx.restore();
-  }
-}
-
-// Pip layouts for 7–10 (x 0..1, y 0..1) and the constellation lines joining them.
+const COLS = [22, 35, 48];
 const PIPS: Record<string, [number, number][]> = {
-  "7": [[0, 0], [1, 0], [0.5, 0.25], [0, 0.5], [1, 0.5], [0, 1], [1, 1]],
-  "8": [[0, 0], [1, 0], [0.5, 0.25], [0, 0.5], [1, 0.5], [0.5, 0.75], [0, 1], [1, 1]],
-  "9": [[0, 0], [1, 0], [0, 0.333], [1, 0.333], [0.5, 0.5], [0, 0.667], [1, 0.667], [0, 1], [1, 1]],
-  "10": [[0, 0], [1, 0], [0.5, 0.17], [0, 0.333], [1, 0.333], [0, 0.667], [1, 0.667], [0.5, 0.83], [0, 1], [1, 1]],
-};
-const LINES: Record<string, [number, number][]> = {
-  "7": [[0, 2], [2, 1], [0, 3], [3, 5], [1, 4], [4, 6], [3, 4]],
-  "8": [[0, 2], [2, 1], [0, 3], [1, 4], [3, 5], [5, 4], [3, 6], [4, 7]],
-  "9": [[0, 2], [1, 3], [2, 4], [4, 3], [2, 5], [3, 6], [5, 7], [6, 8], [4, 5]],
-  "10": [[0, 2], [2, 1], [0, 3], [1, 4], [3, 5], [4, 6], [5, 7], [7, 6], [5, 8], [6, 9]],
+  "7": [[0, 22], [2, 22], [1, 35], [0, 49], [2, 49], [0, 76], [2, 76]],
+  "8": [[0, 22], [2, 22], [1, 35], [0, 49], [2, 49], [1, 63], [0, 76], [2, 76]],
+  "9": [[0, 22], [2, 22], [0, 40], [2, 40], [1, 49], [0, 58], [2, 58], [0, 76], [2, 76]],
+  "10": [[0, 22], [2, 22], [1, 31], [0, 40], [2, 40], [0, 58], [2, 58], [1, 67], [0, 76], [2, 76]],
 };
 
-function pips(ctx: CanvasRenderingContext2D, rank: string, suit: SuitLetter) {
-  const x0 = 66, x1 = 134, y0 = 62, y1 = 218;
-  const pts = PIPS[rank].map(([px, py]) => [x0 + px * (x1 - x0), y0 + py * (y1 - y0)] as const);
-  ctx.save();
-  ctx.strokeStyle = "rgba(216,180,106,0.45)";
-  ctx.lineWidth = 0.9;
-  ctx.setLineDash([2, 3]);
-  for (const [a, b] of LINES[rank]) {
-    ctx.beginPath();
-    ctx.moveTo(pts[a][0], pts[a][1]);
-    ctx.lineTo(pts[b][0], pts[b][1]);
-    ctx.stroke();
+function pips(p: Pix, rank: string, suit: SuitLetter) {
+  const big = SUIT_BIG[suit];
+  for (const [col, cy] of PIPS[rank]) {
+    const b = cy > 49 ? flipV(big) : big;
+    stamp(p, b, COLS[col] - 3, cy - Math.floor(b.length / 2), suit);
   }
-  ctx.restore();
-  PIPS[rank].forEach(([, py], i) => {
-    const [x, y] = pts[i];
-    // A soft halo, as if each pip were a star.
-    const halo = ctx.createRadialGradient(x, y, 2, x, y, 22);
-    halo.addColorStop(0, "rgba(243,220,160,0.18)");
-    halo.addColorStop(1, "rgba(243,220,160,0)");
-    ctx.fillStyle = halo;
-    ctx.fillRect(x - 22, y - 22, 44, 44);
-    drawSuit(ctx, suit, x, y, 30, { flip: py > 0.5 });
-  });
 }
 
-function rays(ctx: CanvasRenderingContext2D, cx: number, cy: number, r0: number, r1: number, n: number, wavy = false) {
-  ctx.save();
-  ctx.strokeStyle = GOLD;
-  ctx.fillStyle = GOLD;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const long = i % 2 === 0;
-    const r = long ? r1 : r0 + (r1 - r0) * 0.6;
-    if (wavy && long) {
-      const w = 0.07;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a - w) * r0, cy + Math.sin(a - w) * r0);
-      ctx.quadraticCurveTo(
-        cx + Math.cos(a + 0.12) * (r0 + r) / 2,
-        cy + Math.sin(a + 0.12) * (r0 + r) / 2,
-        cx + Math.cos(a) * r,
-        cy + Math.sin(a) * r,
-      );
-      ctx.quadraticCurveTo(
-        cx + Math.cos(a - 0.12) * (r0 + r) / 2,
-        cy + Math.sin(a - 0.12) * (r0 + r) / 2,
-        cx + Math.cos(a + w) * r0,
-        cy + Math.sin(a + w) * r0,
-      );
-      ctx.fill();
-    } else {
-      ctx.lineWidth = long ? 1.4 : 0.8;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
-      ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-      ctx.stroke();
+// The sky window of the aces and court cards.
+const WX = 17, WY = 11, WW = 36, WH = 76;
+
+function skyWindow(p: Pix, seed: number) {
+  const rand = rng(seed * 7 + 3);
+  p.rect(WX - 1, WY - 1, WW + 2, WH + 2, P.ink);
+  for (let y = 0; y < WH; y++) {
+    for (let x = 0; x < WW; x++) {
+      // A dithered gradient: deeper at the top.
+      const t = y / WH;
+      const deep = t < 0.25 || (t < 0.45 && (x + y) % 2 === 0) || (t < 0.6 && (x + y) % 4 === 0);
+      p.px(WX + x, WY + y, deep ? P.skyDeep : P.sky);
     }
   }
-  ctx.restore();
-}
-
-function hatchCircle(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, color: string) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.clip();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1;
-  for (let y = cy - r; y < cy + r; y += 4) {
-    // Lines thicken towards the shadowed lower right, like an engraving.
-    const t = (y - (cy - r)) / (2 * r);
-    ctx.globalAlpha = 0.25 + t * 0.55;
-    ctx.beginPath();
-    ctx.moveTo(cx - r, y);
-    ctx.lineTo(cx + r, y + r * 0.35);
-    ctx.stroke();
+  for (let i = 0; i < 16; i++) {
+    const x = WX + 1 + Math.floor(rand() * (WW - 2)), y = WY + 1 + Math.floor(rand() * (WH - 2));
+    p.px(x, y, rand() < 0.3 ? P.goldPale : "#8f88c9");
   }
-  ctx.restore();
 }
 
-/** Ace: a ringed planet carrying the suit. */
-function ace(ctx: CanvasRenderingContext2D, suit: SuitLetter) {
-  const cx = CARD_W / 2, cy = CARD_H / 2 + 4;
-  const ink = suitInk(suit);
-  ctx.save();
-  // Back half of the ring.
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, 78, 20, -0.35, Math.PI, Math.PI * 2);
-  ctx.stroke();
-  // The planet.
-  const g = ctx.createRadialGradient(cx - 18, cy - 20, 6, cx, cy, 54);
-  g.addColorStop(0, "#2b3a7a");
-  g.addColorStop(1, "#0d1438");
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 50, 0, Math.PI * 2);
-  ctx.fill();
-  hatchCircle(ctx, cx, cy, 50, "rgba(216,180,106,0.5)");
-  ctx.strokeStyle = GOLD_HI;
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 50, 0, Math.PI * 2);
-  ctx.stroke();
-  drawSuit(ctx, suit, cx, cy, 52, { engraved: true, color: ink });
-  // Front half of the ring, and its moon.
-  ctx.strokeStyle = GOLD_HI;
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, 78, 20, -0.35, 0, Math.PI);
-  ctx.stroke();
-  ctx.fillStyle = PALE;
-  ctx.beginPath();
-  ctx.arc(cx + 70, cy + 4, 5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-  sparkle(ctx, cx - 64, cy - 66, 6);
-  sparkle(ctx, cx + 58, cy + 64, 4);
+function sparkleAt(p: Pix, x: number, y: number, big = false) {
+  if (big) p.bitmap(SPARK_5, x - 2, y - 2, P.goldPale);
+  else p.bitmap(SPARK_3, x - 1, y - 1, P.goldPale);
 }
 
-/** King: the sun. */
-function king(ctx: CanvasRenderingContext2D, suit: SuitLetter) {
-  const cx = CARD_W / 2, cy = 132;
-  rays(ctx, cx, cy, 44, 76, 24, true);
-  const g = ctx.createRadialGradient(cx - 10, cy - 12, 4, cx, cy, 44);
-  g.addColorStop(0, "#fff1c4");
-  g.addColorStop(0.6, GOLD);
-  g.addColorStop(1, GOLD_LO);
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 42, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "rgba(30,20,10,0.55)";
-  ctx.lineWidth = 1;
-  for (const r of [34, 26]) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.stroke();
+/** Ace: a ringed planet with the suit as its body. */
+function ace(p: Pix, suit: SuitLetter) {
+  const b = SUIT_BIG[suit];
+  const s = 3, bw = 7 * s, bh = b.length * s;
+  const cx = 35, cy = 49;
+  p.ring(cx, cy + 1, 16, 5, P.goldDeep, -1);
+  p.ring(cx, cy, 16, 5, P.gold, -1);
+  p.outlined(b, cx - Math.floor(bw / 2), cy - Math.floor(bh / 2), SUIT_GLOW[suit], P.ink, s);
+  p.ring(cx, cy + 1, 16, 5, P.goldDeep, 1);
+  p.ring(cx, cy, 16, 5, P.gold, 1);
+  sparkleAt(p, 24, 22, true);
+  sparkleAt(p, 46, 76);
+}
+
+/** King: a crowned sun. */
+function king(p: Pix, suit: SuitLetter) {
+  const cx = 35, cy = 50, r = 10;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const len = i % 2 ? 3 : 5;
+    for (let k = 0; k < len; k++) {
+      p.px(cx + Math.cos(a) * (r + 2 + k) - 0.5, cy + Math.sin(a) * (r + 2 + k) - 0.5, k === len - 1 ? P.goldDeep : P.gold);
+    }
   }
-  drawSuit(ctx, suit, cx, cy, 34, { color: isRed(suit) ? "#b8321c" : "#1a1f45" });
-  crestLabel(ctx, "ROI · SOL", 228);
+  p.disc(cx, cy, r + 1, () => P.ink);
+  p.disc(cx, cy, r, (dx, dy) => (dx + dy > r * 0.75 ? P.goldDeep : dx + dy < -r * 0.9 ? P.goldPale : P.gold));
+  p.outlined(CROWN, cx - 4, cy - r - 11, P.gold, P.ink);
+  const b = SUIT_BIG[suit];
+  p.bitmap(b, cx - 7, cy - b.length, SUIT_INK[suit], 2);
+  sparkleAt(p, 23, 76, true);
+  sparkleAt(p, 47, 20);
 }
 
-/** Queen: the crescent moon. */
-function queen(ctx: CanvasRenderingContext2D, suit: SuitLetter) {
-  const cx = CARD_W / 2 + 6, cy = 130;
-  ctx.save();
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, 56, 0, Math.PI * 2);
-  ctx.arc(cx + 26, cy - 14, 50, 0, Math.PI * 2, true);
-  ctx.clip("evenodd");
-  const g = ctx.createLinearGradient(cx - 56, cy, cx + 20, cy);
-  g.addColorStop(0, "#fff3d0");
-  g.addColorStop(1, GOLD);
-  ctx.fillStyle = g;
-  ctx.fillRect(cx - 60, cy - 60, 120, 120);
-  hatchCircle(ctx, cx, cy, 56, "rgba(60,40,10,0.45)");
-  ctx.restore();
-  ctx.strokeStyle = GOLD_HI;
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 56, Math.PI * 0.35, Math.PI * 1.75);
-  ctx.stroke();
-  ctx.restore();
-  // The suit sits in the moon's embrace.
-  drawSuit(ctx, suit, cx + 16, cy - 4, 40, { engraved: true });
-  sparkle(ctx, cx + 46, cy - 52, 7);
-  sparkle(ctx, cx + 54, cy + 30, 4);
-  sparkle(ctx, cx - 64, cy - 46, 3.5);
-  crestLabel(ctx, "REINE · LUNA", 228);
+/** Queen: the crescent moon cradling the suit. */
+function queen(p: Pix, suit: SuitLetter) {
+  const cx = 33, cy = 48, r = 13;
+  p.disc(cx, cy, r + 1, (dx, dy) => ((dx - 6) ** 2 + (dy + 4) ** 2 <= 11 * 11 ? null : P.ink));
+  p.disc(cx, cy, r, (dx, dy) => {
+    if ((dx - 6) ** 2 + (dy + 4) ** 2 <= 12 * 12) return null;
+    return dx < -r * 0.55 ? P.moonShade : P.moon;
+  });
+  p.outlined(SUIT_BIG[suit], cx + 3, cy - 3, SUIT_GLOW[suit], P.ink, 2);
+  sparkleAt(p, 46, 22, true);
+  sparkleAt(p, 23, 74);
+  sparkleAt(p, 47, 72);
 }
 
-/** Jack: a comet. */
-function jack(ctx: CanvasRenderingContext2D, suit: SuitLetter) {
-  const hx = 128, hy = 102;
-  ctx.save();
-  // Tail: tapered streaks sweeping to the lower left.
-  for (let i = 0; i < 9; i++) {
-    const spread = (i - 4) * 5;
-    const g = ctx.createLinearGradient(hx, hy, 40, 216);
-    g.addColorStop(0, `rgba(243,220,160,${0.75 - Math.abs(i - 4) * 0.12})`);
-    g.addColorStop(1, "rgba(243,220,160,0)");
-    ctx.strokeStyle = g;
-    ctx.lineWidth = i === 4 ? 3 : 1.2;
-    ctx.beginPath();
-    ctx.moveTo(hx, hy);
-    ctx.quadraticCurveTo(hx - 40 + spread, hy + 50, 38 + spread * 1.6, 220 - spread);
-    ctx.stroke();
+/** Jack: a comet streaking past. */
+function jack(p: Pix, suit: SuitLetter) {
+  const hx = 42, hy = 34;
+  // The tail: a dithered streak toward the upper left.
+  for (let y = WY; y < WY + WH; y++) {
+    for (let x = WX; x < WX + WW; x++) {
+      const vx = x - hx, vy = y - hy;
+      const along = -(vx * 0.8 + vy * 0.6);
+      if (along < 0 || along > 30) continue;
+      const across = Math.abs(-vx * 0.6 + vy * 0.8);
+      const width = 4 - along * 0.11;
+      if (across > width) continue;
+      const fade = along / 30;
+      if ((x + y) % 2 === 0 && fade > 0.55) continue;
+      if ((x + y) % 4 !== 0 && fade > 0.8) continue;
+      p.px(x, y, across < width * 0.4 && fade < 0.5 ? P.white : P.cyan);
+    }
   }
-  ctx.restore();
-  const halo = ctx.createRadialGradient(hx, hy, 4, hx, hy, 46);
-  halo.addColorStop(0, "rgba(255,240,200,0.9)");
-  halo.addColorStop(0.35, "rgba(243,220,160,0.35)");
-  halo.addColorStop(1, "rgba(243,220,160,0)");
-  ctx.fillStyle = halo;
-  ctx.beginPath();
-  ctx.arc(hx, hy, 46, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#0e1640";
-  ctx.beginPath();
-  ctx.arc(hx, hy, 24, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = GOLD_HI;
-  ctx.lineWidth = 1.6;
-  ctx.stroke();
-  drawSuit(ctx, suit, hx, hy, 30, { engraved: true });
-  sparkle(ctx, 62, 74, 5);
-  sparkle(ctx, 150, 180, 3.5);
-  crestLabel(ctx, "VALET · COMETA", 236);
+  p.disc(hx, hy, 4.5, () => P.ink);
+  p.disc(hx, hy, 3.6, (dx, dy) => (dx + dy > 2 ? P.cyan : P.white));
+  p.outlined(SUIT_BIG[suit], 28, 54, SUIT_GLOW[suit], P.ink, 2);
+  sparkleAt(p, 24, 44);
+  sparkleAt(p, 47, 66, true);
 }
 
-function crestLabel(ctx: CanvasRenderingContext2D, text: string, y: number) {
-  ctx.save();
-  ctx.fillStyle = GOLD;
-  ctx.font = `500 8.5px ${MONO}`;
-  ctx.textAlign = "center";
-  (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "2px";
-  ctx.fillText(text, CARD_W / 2, y);
-  ctx.strokeStyle = "rgba(216,180,106,0.5)";
-  ctx.lineWidth = 0.7;
-  const w = ctx.measureText(text).width / 2 + 10;
-  ctx.beginPath();
-  ctx.moveTo(CARD_W / 2 - w - 20, y - 3);
-  ctx.lineTo(CARD_W / 2 - w, y - 3);
-  ctx.moveTo(CARD_W / 2 + w, y - 3);
-  ctx.lineTo(CARD_W / 2 + w + 20, y - 3);
-  ctx.stroke();
-  ctx.restore();
-}
+const COURT = { A: ace, K: king, Q: queen, J: jack } as const;
 
-export function drawFace(card: Card): HTMLCanvasElement {
-  const [canvas, ctx] = makeCanvas();
+function face(card: string): HTMLCanvasElement {
   const rank = rankOf(card);
   const suit = suitOf(card);
-  frame(ctx, seedOf(card));
-  if (rank === "A") ace(ctx, suit);
-  else if (rank === "K") king(ctx, suit);
-  else if (rank === "Q") queen(ctx, suit);
-  else if (rank === "J") jack(ctx, suit);
-  else pips(ctx, rank, suit);
-  cornerIndex(ctx, rank, suit);
-  return canvas;
+  const seed = RANKS.indexOf(rank) * 4 + SUITS.indexOf(suit) + 11;
+  const p = blank(seed, P.paper, P.paperShade, P.paperSpeck);
+  if (rank in COURT) {
+    skyWindow(p, seed);
+    COURT[rank as keyof typeof COURT](p, suit);
+  } else {
+    pips(p, rank, suit);
+  }
+  // Corner indices: top left, and the same turned round at the bottom right.
+  const tag = Pix.make(14, 17);
+  index(tag, rank, suit, 0, 0);
+  p.ctx.drawImage(tag.canvas, 4, 4);
+  p.ctx.save();
+  p.ctx.translate(W, H);
+  p.ctx.rotate(Math.PI);
+  p.ctx.drawImage(tag.canvas, 4, 4);
+  p.ctx.restore();
+  return p.canvas;
 }
 
-/** The back: a gold star chart on deep navy. */
-export function drawBack(): HTMLCanvasElement {
-  const [canvas, ctx] = makeCanvas();
-  const g = ctx.createRadialGradient(CARD_W / 2, CARD_H / 2, 8, CARD_W / 2, CARD_H / 2, CARD_H * 0.65);
-  g.addColorStop(0, "#1b2866");
-  g.addColorStop(1, "#070c26");
-  ctx.beginPath();
-  ctx.roundRect(1, 1, CARD_W - 2, CARD_H - 2, 14);
-  ctx.fillStyle = g;
-  ctx.fill();
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = "rgba(0,0,0,0.6)";
-  ctx.stroke();
-
-  const cx = CARD_W / 2, cy = CARD_H / 2;
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(12, 12, CARD_W - 24, CARD_H - 24, 6);
-  ctx.clip();
-  const r = rng(77);
-  for (let i = 0; i < 140; i++) {
-    ctx.fillStyle = `rgba(243,220,160,${0.1 + r() * 0.45})`;
-    const s = r() < 0.9 ? 1 : 1.8;
-    ctx.fillRect(12 + r() * (CARD_W - 24), 12 + r() * (CARD_H - 24), s, s);
+function back(): HTMLCanvasElement {
+  const p = blank(5, "#2b1f6b", "#1f1652", null);
+  // A cream border, then a lattice of tiny stars.
+  for (let y = 4; y < H - 4; y++) {
+    for (let x = 4; x < W - 4; x++) {
+      const border = x < 6 || y < 6 || x >= W - 6 || y >= H - 6;
+      if (border) p.px(x, y, P.paper);
+      else if ((x + y) % 6 === 0 && (x - y + 600) % 6 === 0) p.px(x, y, "#4a3a9e");
+    }
   }
-  // Meridians and parallels.
-  ctx.strokeStyle = "rgba(216,180,106,0.22)";
-  ctx.lineWidth = 0.7;
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI;
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * 200, cy + Math.sin(a) * 200);
-    ctx.lineTo(cx - Math.cos(a) * 200, cy - Math.sin(a) * 200);
-    ctx.stroke();
+  const cx = 35, cy = 49;
+  p.disc(cx, cy, 19, (dx, dy) => (dx * dx + dy * dy > 16.5 * 16.5 ? P.gold : null));
+  p.disc(cx, cy, 16.5, () => "#1d1550");
+  p.ring(cx, cy, 12, 12, P.goldDeep);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    p.px(cx + Math.cos(a) * 14 - 0.5, cy + Math.sin(a) * 14 - 0.5, P.goldPale);
   }
-  for (const rr of [30, 52, 74, 96, 118]) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, rr, 0, Math.PI * 2);
-    ctx.stroke();
+  // The great four-pointed star in the middle.
+  for (let k = -9; k <= 9; k++) {
+    const w = Math.max(0, 2 - Math.floor(Math.abs(k) / 4));
+    for (let j = -w; j <= w; j++) {
+      p.px(cx + k, cy + j, Math.abs(k) < 3 ? P.white : P.gold);
+      p.px(cx + j, cy + k, Math.abs(k) < 3 ? P.white : P.gold);
+    }
   }
-  ctx.restore();
-
-  // Zodiac ring with ticks.
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 1.4;
-  for (const rr of [62, 74]) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, rr, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  for (let i = 0; i < 72; i++) {
-    const a = (i / 72) * Math.PI * 2;
-    const len = i % 6 === 0 ? 12 : 5;
-    ctx.lineWidth = i % 6 === 0 ? 1.2 : 0.6;
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * 62, cy + Math.sin(a) * 62);
-    ctx.lineTo(cx + Math.cos(a) * (62 + len), cy + Math.sin(a) * (62 + len));
-    ctx.stroke();
-  }
-  // A little constellation inside.
-  const stars: [number, number][] = [[-30, -18], [-8, -34], [16, -20], [28, 6], [6, 26], [-22, 16]];
-  ctx.strokeStyle = "rgba(243,220,160,0.6)";
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  stars.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(cx + x, cy + y) : ctx.lineTo(cx + x, cy + y)));
-  ctx.closePath();
-  ctx.stroke();
-  stars.forEach(([x, y], i) => sparkle(ctx, cx + x, cy + y, i % 2 ? 3 : 4.5));
-  sparkle(ctx, cx, cy, 9);
-
-  // Frame.
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.roundRect(8, 8, CARD_W - 16, CARD_H - 16, 9);
-  ctx.stroke();
-  ctx.lineWidth = 0.6;
-  ctx.beginPath();
-  ctx.roundRect(12, 12, CARD_W - 24, CARD_H - 24, 6);
-  ctx.stroke();
-  for (const [x, y] of [[8, 8], [CARD_W - 8, 8], [8, CARD_H - 8], [CARD_W - 8, CARD_H - 8]]) {
-    ctx.fillStyle = "#070c26";
-    ctx.beginPath();
-    ctx.arc(x, y, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-    sparkle(ctx, x, y, 5.5);
-  }
-  return canvas;
+  p.bitmap(SPARK_3, 10, 11, P.gold);
+  p.bitmap(SPARK_3, W - 13, H - 14, P.gold);
+  p.bitmap(SPARK_3, W - 13, 11, P.goldDeep);
+  p.bitmap(SPARK_3, 10, H - 14, P.goldDeep);
+  return p.canvas;
 }
 
 export interface CardTextures {
-  face: Map<Card, Texture>;
+  face: Map<string, Texture>;
   back: Texture;
 }
 
 let cached: CardTextures | null = null;
 
-/** Draws all 33 textures. Call after the fonts have loaded. */
 export function cardTextures(): CardTextures {
   if (cached) return cached;
-  const face = new Map<Card, Texture>();
-  for (const s of SUITS) {
-    for (const r of ["7", "8", "9", "10", "J", "Q", "K", "A"]) {
-      const card = `${r}${s}`;
-      face.set(card, toTexture(drawFace(card)));
-    }
-  }
-  cached = { face, back: toTexture(drawBack()) };
+  const faceMap = new Map<string, Texture>();
+  for (const s of SUITS) for (const r of RANKS) faceMap.set(r + s, pixelTextureFrom(face(r + s), CARD_W));
+  cached = { face: faceMap, back: pixelTextureFrom(back(), CARD_W) };
   return cached;
+}
+
+/** A suit glyph as a small pixel canvas (for the ladder rows). */
+export function suitCanvas(suit: SuitLetter): HTMLCanvasElement {
+  const b = SUIT_BIG[suit];
+  const p = Pix.make(9, b.length + 2);
+  p.outlined(b, 1, 1, SUIT_GLOW[suit], P.ink);
+  return p.canvas;
+}
+
+/** Every face and the back on one sheet, for checking the art. */
+export function contactSheet(): HTMLCanvasElement {
+  const p = Pix.make((W + 4) * 8 + 4, (H + 4) * 5 + 4);
+  p.rect(0, 0, p.w, p.h, P.night);
+  SUITS.forEach((s, j) => RANKS.forEach((r, i) => p.ctx.drawImage(face(r + s), 4 + i * (W + 4), 4 + j * (H + 4))));
+  p.ctx.drawImage(back(), 4, 4 + 4 * (H + 4));
+  return p.canvas;
 }

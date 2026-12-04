@@ -12,11 +12,11 @@ const fmt = (p: number) => (p > 0 ? `+${p}` : `${p}`);
 export function ContractPicker({ snap, onChoose }: { snap: Snapshot; onChoose: (c: Contract) => void }) {
   const view = snap.state!.view;
   return (
-    <div className="picker" role="dialog" aria-label="Choose a game">
+    <div className="picker panel" role="dialog" aria-label="Choose a game">
       <div className="picker-head">
         <div className="eyebrow">You are the master · your points count double</div>
-        <h2>Which sky tonight?</h2>
-        <p>Study your hand below, then choose one of the games still open.</p>
+        <h2>Choose a game</h2>
+        <p>Look at your hand below first. Each game can be played once.</p>
       </div>
       <div className="picker-grid">
         {snap.contracts.map((c) => {
@@ -29,12 +29,12 @@ export function ContractPicker({ snap, onChoose }: { snap: Snapshot; onChoose: (
               disabled={!available}
               onClick={() => onChoose(c.id)}
             >
-              <span className="game-no">{["I", "II", "III", "IV", "V", "VI", "VII", "VIII"][c.index]}</span>
+              <span className="game-no">{c.index + 1}</span>
               <GameSigil id={c.id} />
               <span className="game-name">{c.name}</span>
               <span className="game-desc">{c.description}</span>
               <span className="game-total">
-                {available ? (ladder ? "−200 if out first" : `${c.base_total} pts in the sky`) : "Already observed"}
+                {available ? (ladder ? "−200 if out first" : `${c.base_total} pts in play`) : "Played"}
               </span>
             </button>
           );
@@ -50,7 +50,7 @@ export function DealResultPanel({ snap, result, onContinue }: { snap: Snapshot; 
   return (
     <div className="scrim">
       <div className="panel result" role="dialog" aria-label="Deal result">
-        <div className="eyebrow">Deal {result.dealNumber} of 32 · the piles are revealed</div>
+        <div className="eyebrow">Deal {result.dealNumber} of 32 · piles revealed</div>
         <h2>{info?.name}</h2>
         {result.sweptBy !== null && (
           <p className="sweep-note">

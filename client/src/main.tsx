@@ -1,12 +1,8 @@
-import "@fontsource/cormorant-garamond/400.css";
-import "@fontsource/cormorant-garamond/500.css";
-import "@fontsource/cormorant-garamond/600.css";
-import "@fontsource/cormorant-garamond/700.css";
-import "@fontsource/cormorant-garamond/400-italic.css";
-import "@fontsource/cormorant-garamond/600-italic.css";
-import "@fontsource/cormorant-garamond/700-italic.css";
-import "@fontsource/dm-mono/400.css";
-import "@fontsource/dm-mono/500.css";
+import "@fontsource/jersey-10/400.css";
+import "@fontsource/pixelify-sans/400.css";
+import "@fontsource/pixelify-sans/500.css";
+import "@fontsource/pixelify-sans/600.css";
+import "@fontsource/pixelify-sans/700.css";
 import "./ui/styles.css";
 
 import { createRoot } from "react-dom/client";
@@ -23,11 +19,10 @@ gsap.ticker.lagSmoothing(0);
 async function main() {
   // Card faces are drawn with these fonts, so they must be ready first.
   await Promise.all([
-    document.fonts.load("700 40px 'Cormorant Garamond'"),
-    document.fonts.load("italic 600 24px 'Cormorant Garamond'"),
-    document.fonts.load("italic 700 24px 'Cormorant Garamond'"),
-    document.fonts.load("400 12px 'DM Mono'"),
-    document.fonts.load("500 12px 'DM Mono'"),
+    document.fonts.load("40px 'Jersey 10'"),
+    document.fonts.load("400 16px 'Pixelify Sans'"),
+    document.fonts.load("600 16px 'Pixelify Sans'"),
+    document.fonts.load("700 16px 'Pixelify Sans'"),
   ]);
   const host = document.createElement("div");
   host.id = "table";
