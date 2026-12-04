@@ -1,0 +1,4 @@
+torch>=2.2
+numpy>=1.26
+onnx>=1.16  # only needed for --onnx
+onnxscript  # only needed for --onnx on newer torch

@@ -1,0 +1,494 @@
+// Runs a match: asks the engine for bot moves, turns events into animations
+// and sounds, and exposes a snapshot for the React UI.
+import { EngineClient } from "../engine/client";
+import type {
+  Action,
+  Card,
+  Contract,
+  ContractInfo,
+  DealSummary,
+  EngineState,
+  GameEvent,
+  SavedGame,
+  Seat,
+  StepResult,
+} from "../engine/protocol";
+import { play, setVolume } from "../audio/sound";
+import type { Table } from "../table/Table";
+import { cloneModel, modelFromView, type TableModel } from "./model";
+import { SUIT_SYMBOL, suitOf, type SuitLetter } from "./cards";
+
+export type Difficulty = "easy" | "medium" | "hard";
+export type Speed = "slow" | "normal" | "fast";
+
+export interface Settings {
+  difficulty: Difficulty;
+  speed: Speed;
+  volume: number;
+  muted: boolean;
+  name: string;
+}
+
+export interface DealResult {
+  contract: Contract;
+  master: Seat;
+  points: number[];
+  totals: number[];
+  dealNumber: number;
+  /** La Grande: the seat that took all 32 cards, if any. */
+  sweptBy: Seat | null;
+}
+
+export interface Banner {
+  id: number;
+  title: string;
+  sub?: string;
+}
+
+export interface Snapshot {
+  ready: boolean;
+  error: string | null;
+  screen: "menu" | "game";
+  contracts: ContractInfo[];
+  state: EngineState | null;
+  names: string[];
+  choosing: boolean;
+  mustPass: boolean;
+  dealResult: DealResult | null;
+  matchEnd: { totals: number[]; winners: Seat[] } | null;
+  banner: Banner | null;
+  toast: { id: number; text: string } | null;
+  settings: Settings;
+  hasSave: boolean;
+  modelLoaded: boolean;
+  busy: boolean;
+}
+
+const BOT_NAMES = ["Nadia", "Karim", "Sofia"];
+const SAVE_KEY = "lagrande.save.v1";
+const SETTINGS_KEY = "lagrande.settings.v1";
+const HUMAN: Seat = 0;
+
+const SPEED = {
+  slow: { table: 1.4, bot: 1100, trick: 1400, banner: 1700 },
+  normal: { table: 1, bot: 650, trick: 900, banner: 1300 },
+  fast: { table: 0.6, bot: 300, trick: 500, banner: 900 },
+} as const;
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+function loadSettings(): Settings {
+  const defaults: Settings = { difficulty: "medium", speed: "normal", volume: 0.8, muted: false, name: "You" };
+  try {
+    return { ...defaults, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") };
+  } catch {
+    return defaults;
+  }
+}
+
+export class Controller {
+  private engine = new EngineClient();
+  private listeners = new Set<() => void>();
+  private model: TableModel | null = null;
+  private continueResolve: (() => void) | null = null;
+  private runToken = 0;
+  private bannerId = 0;
+  private toastId = 0;
+  private sweptBy: Seat | null = null;
+  snap: Snapshot = {
+    ready: false,
+    error: null,
+    screen: "menu",
+    contracts: [],
+    state: null,
+    names: [],
+    choosing: false,
+    mustPass: false,
+    dealResult: null,
+    matchEnd: null,
+    banner: null,
+    toast: null,
+    settings: loadSettings(),
+    hasSave: !!localStorage.getItem(SAVE_KEY),
+    modelLoaded: false,
+    busy: false,
+  };
+
+  constructor(private table: Table) {
+    table.setHandlers({ onCardTap: (card, playable) => this.tapCard(card, playable) });
+  }
+
+  // --- store plumbing for React's useSyncExternalStore ---
+  subscribe = (fn: () => void) => {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  };
+  getSnapshot = () => this.snap;
+  private set(patch: Partial<Snapshot>) {
+    this.snap = { ...this.snap, ...patch };
+    this.listeners.forEach((fn) => fn());
+  }
+
+  async init() {
+    try {
+      await this.engine.init();
+      const contracts = await this.engine.contracts();
+      this.applySettings(this.snap.settings);
+      this.set({ ready: true, contracts, modelLoaded: this.engine.model !== null });
+    } catch (e) {
+      this.set({ error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  get speed() {
+    return SPEED[this.snap.settings.speed];
+  }
+
+  updateSettings(patch: Partial<Settings>) {
+    const settings = { ...this.snap.settings, ...patch };
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    this.applySettings(settings);
+    this.set({ settings });
+  }
+
+  private applySettings(s: Settings) {
+    setVolume(s.volume, s.muted);
+    this.table.speed = SPEED[s.speed].table;
+  }
+
+  private botsFor(d: Difficulty): string {
+    if (d === "easy") return "heuristic";
+    if (d === "hard") return "ismcts:2000";
+    return this.engine.model ? "nn" : "ismcts:200";
+  }
+
+  private namesFor(): string[] {
+    return [this.snap.settings.name || "You", ...BOT_NAMES];
+  }
+
+  // --- match lifecycle ---
+
+  async newMatch() {
+    const bot = this.botsFor(this.snap.settings.difficulty);
+    const seed = (Math.random() * 2 ** 32) >>> 0;
+    const firstMaster = Math.floor(Math.random() * 4);
+    const state = await this.engine.newMatch(seed, HUMAN, ["human", bot, bot, bot], firstMaster);
+    await this.begin(state);
+  }
+
+  async resume() {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    try {
+      const saved = JSON.parse(raw) as SavedGame;
+      if (saved.bots.includes("nn") && !this.engine.model) {
+        saved.bots = saved.bots.map((b) => (b === "nn" ? "ismcts:200" : b));
+      }
+      const state = await this.engine.restore(saved);
+      await this.begin(state);
+    } catch (e) {
+      localStorage.removeItem(SAVE_KEY);
+      this.set({ hasSave: false });
+      this.toast(`Could not resume: ${e instanceof Error ? e.message : e}`);
+    }
+  }
+
+  private async begin(state: EngineState) {
+    const token = ++this.runToken;
+    this.table.clear();
+    this.set({
+      screen: "game",
+      state,
+      names: this.namesFor(),
+      dealResult: null,
+      matchEnd: null,
+      choosing: false,
+      mustPass: false,
+      busy: true,
+    });
+    this.model = modelFromView(state.view, this.snap.names);
+    play("shuffle");
+    await sleep(250);
+    this.dealSounds();
+    await this.table.render(this.model, { deal: true });
+    if (token !== this.runToken) return;
+    await this.run(token);
+  }
+
+  toMenu() {
+    this.runToken++;
+    this.continueResolve?.();
+    this.continueResolve = null;
+    this.table.clear();
+    this.set({ screen: "menu", state: null, dealResult: null, matchEnd: null, choosing: false, mustPass: false, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
+  }
+
+  /** Plays bot turns until it is the human's turn or the match ends. */
+  private async run(token: number) {
+    while (token === this.runToken) {
+      const state = this.snap.state!;
+      if (state.finished) {
+        this.set({ busy: false });
+        return;
+      }
+      if (state.current_player === HUMAN) {
+        const view = state.view;
+        const choosing = view.phase === "choosing_contract";
+        const mustPass = !choosing && view.legal.length === 1 && view.legal[0].type === "pass";
+        this.model = modelFromView(view, this.snap.names);
+        await this.table.render(this.model);
+        this.set({ busy: false, choosing, mustPass });
+        play("turn");
+        return;
+      }
+      await sleep(this.speed.bot);
+      if (token !== this.runToken) return;
+      const step = await this.engine.botStep();
+      if (token !== this.runToken) return;
+      await this.process(step, token);
+    }
+  }
+
+  private async process(step: StepResult, token: number) {
+    for (const ev of step.events) {
+      if (token !== this.runToken) return;
+      await this.animate(ev, step.state);
+    }
+    if (token !== this.runToken) return;
+    this.set({ state: step.state });
+    this.model = modelFromView(step.state.view, this.snap.names);
+    this.save();
+  }
+
+  private async save() {
+    if (this.snap.state?.finished) {
+      localStorage.removeItem(SAVE_KEY);
+      return;
+    }
+    const saved = await this.engine.save();
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saved));
+  }
+
+  private dealSounds() {
+    for (let i = 0; i < 32; i++) setTimeout(() => play("deal"), i * 35 * this.speed.table);
+  }
+
+  private async animate(ev: GameEvent, finalState: EngineState) {
+    const m = cloneModel(this.model!);
+    const names = this.snap.names;
+    switch (ev.event) {
+      case "hands_dealt": {
+        this.model = modelFromView(finalState.view, names);
+        play("shuffle");
+        await sleep(300);
+        this.dealSounds();
+        await this.table.render(this.model, { deal: true });
+        return;
+      }
+      case "contract_chosen": {
+        const info = this.snap.contracts.find((c) => c.id === ev.contract);
+        m.contract = ev.contract;
+        m.phase = "playing";
+        this.model = m;
+        play("choose");
+        this.showBanner(info?.name ?? ev.contract, `${this.who(ev.master)} ${ev.master === HUMAN ? "choose" : "chooses"} · ${info?.description ?? ""}`);
+        await this.table.render(m);
+        await sleep(this.speed.banner);
+        return;
+      }
+      case "card_played": {
+        if (ev.seat === HUMAN) m.hand = m.hand.filter((c) => c !== ev.card);
+        else m.handSizes[ev.seat] = Math.max(0, m.handSizes[ev.seat] - 1);
+        if (ev.seat === HUMAN) m.handSizes[HUMAN] = m.hand.length;
+        if (m.contract === "jacks_ladder") {
+          m.ladder.push(ev.card);
+          this.table.lastLadderOrigin = this.table.seatAnchor(ev.seat);
+        } else m.trick.push({ seat: ev.seat, card: ev.card });
+        m.playable = null;
+        m.toPlay = (ev.seat + 1) % 4;
+        this.model = m;
+        play("play");
+        await this.table.render(m);
+        return;
+      }
+      case "passed": {
+        play("pass");
+        this.table.floatText(ev.seat, "Pass", "#e9dcc0", 26);
+        m.toPlay = (ev.seat + 1) % 4;
+        this.model = m;
+        await this.table.render(m);
+        await sleep(this.speed.bot * 0.6);
+        return;
+      }
+      case "player_finished": {
+        m.finished.push(ev.seat);
+        this.model = m;
+        play("chime");
+        this.table.floatText(ev.seat, `${ev.place === 0 ? "Out first" : "Out second"} · ${ev.points}`, "#bfe8d0", 30);
+        await this.table.render(m);
+        await sleep(this.speed.trick);
+        return;
+      }
+      case "trick_completed": {
+        await sleep(this.speed.trick);
+        const t = ev.trick;
+        m.trick = [];
+        // Only the last trick stays visible; the points stay secret until the deal ends.
+        m.lastTrick = { winner: t.winner, cards: [...t.cards] };
+        m.tricksWon[t.winner] += 1;
+        m.toPlay = t.winner;
+        this.model = m;
+        play(t.points >= 60 ? "penalty_big" : t.points > 0 ? "penalty" : "collect");
+        await this.table.render(m);
+        return;
+      }
+      case "took_everything": {
+        this.sweptBy = ev.seat;
+        play("win");
+        this.table.celebrate(ev.seat);
+        this.showBanner(
+          `${this.who(ev.seat)} took all 32 cards`,
+          `The grand sweep · ${ev.points} points instead of the penalties`,
+        );
+        await sleep(this.speed.banner);
+        return;
+      }
+      case "deal_ended": {
+        m.totals = [...ev.totals];
+        m.toPlay = null;
+        this.model = m;
+        await this.table.render(m);
+        await sleep(400);
+        const view = finalState.view;
+        const result: DealResult = {
+          contract: ev.contract,
+          master: m.master,
+          points: ev.points,
+          totals: ev.totals,
+          dealNumber: view.deals_played,
+          sweptBy: this.sweptBy,
+        };
+        this.sweptBy = null;
+        const humanPts = ev.points[HUMAN];
+        play(humanPts < 0 || (humanPts === 0 && ev.contract !== "jacks_ladder") ? "chime" : humanPts > 0 ? "penalty" : "collect");
+        await new Promise<void>((resolve) => {
+          this.continueResolve = resolve;
+          this.set({ dealResult: result });
+        });
+        this.set({ dealResult: null });
+        return;
+      }
+      case "master_changed": {
+        m.master = ev.master;
+        this.model = m;
+        this.showBanner(`${this.who(ev.master)} ${ev.master === HUMAN ? "are" : "is"} the master`, "Eight new games to choose · points count double");
+        await sleep(this.speed.banner);
+        return;
+      }
+      case "match_ended": {
+        this.set({ matchEnd: { totals: ev.totals, winners: ev.winners } });
+        localStorage.removeItem(SAVE_KEY);
+        play(ev.winners.includes(HUMAN) ? "win" : "lose");
+        return;
+      }
+    }
+  }
+
+  private who(seat: Seat): string {
+    return seat === HUMAN ? "You" : this.snap.names[seat];
+  }
+
+  private showBanner(title: string, sub?: string) {
+    const id = ++this.bannerId;
+    this.set({ banner: { id, title, sub } });
+    setTimeout(() => {
+      if (this.snap.banner?.id === id) this.set({ banner: null });
+    }, this.speed.banner + 600);
+  }
+
+  toast(text: string) {
+    const id = ++this.toastId;
+    this.set({ toast: { id, text } });
+    setTimeout(() => {
+      if (this.snap.toast?.id === id) this.set({ toast: null });
+    }, 2600);
+  }
+
+  // --- human actions ---
+
+  private async human(action: Action) {
+    if (this.snap.busy || this.snap.state?.current_player !== HUMAN) return;
+    const token = this.runToken;
+    this.set({ busy: true, choosing: false, mustPass: false });
+    let step: StepResult;
+    try {
+      step = await this.engine.act(action);
+    } catch (e) {
+      this.set({ busy: false });
+      this.toast(e instanceof Error ? e.message : String(e));
+      return;
+    }
+    await this.process(step, token);
+    await this.run(token);
+  }
+
+  chooseContract(contract: Contract) {
+    play("click");
+    return this.human({ type: "choose_contract", value: contract });
+  }
+
+  pass() {
+    return this.human({ type: "pass" });
+  }
+
+  private tapCard(card: Card, playable: boolean) {
+    const state = this.snap.state;
+    if (!state || this.snap.busy) return;
+    if (state.current_player !== HUMAN || state.view.phase !== "playing") {
+      this.toast(state.view.phase === "choosing_contract" && state.view.master === HUMAN ? "Choose a game first" : "Wait for your turn");
+      return;
+    }
+    if (!playable) {
+      this.table.shake(card);
+      this.toast(this.whyIllegal(card));
+      return;
+    }
+    this.human({ type: "play_card", value: card });
+  }
+
+  private whyIllegal(card: Card): string {
+    const view = this.snap.state!.view;
+    if (view.contract === "jacks_ladder") {
+      return view.legal.some((a) => a.type === "pass")
+        ? "No card fits: you must pass"
+        : `The ${card.slice(0, -1)}${SUIT_SYMBOL[suitOf(card)]} does not fit a row yet`;
+    }
+    const led = view.current_trick[0]?.[1];
+    if (led) {
+      const s = suitOf(led) as SuitLetter;
+      return `You must follow suit: play a ${SUIT_SYMBOL[s]}`;
+    }
+    return "You cannot play that card";
+  }
+
+  async hint() {
+    const state = this.snap.state;
+    if (!state || this.snap.busy || state.current_player !== HUMAN) return;
+    const action = await this.engine.hint();
+    if (action.type === "play_card") this.table.pulse(action.value);
+    else if (action.type === "choose_contract") {
+      const info = this.snap.contracts.find((c) => c.id === action.value);
+      this.toast(`Suggestion: ${info?.name ?? action.value}`);
+    } else this.toast("Suggestion: pass");
+  }
+
+  continueDeal() {
+    play("click");
+    this.continueResolve?.();
+    this.continueResolve = null;
+  }
+
+  history(): Promise<DealSummary[]> {
+    return this.engine.history();
+  }
+}

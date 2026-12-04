@@ -1,0 +1,9 @@
+[package]
+name = "lagrande-sim"
+description = "Bot-vs-bot simulator and benchmark for La Grande"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+lagrande-core = { workspace = true }

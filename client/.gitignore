@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# built by scripts/build-engine.mjs
+public/engine/*.wasm
+public/models/*.lgw

@@ -1,0 +1,12 @@
+/target
+**/*.rs.bk
+node_modules/
+__pycache__/
+*.onnx
+.env
+/data/
+/models/
+*.lgd
+*.lgd.gz
+*.pt
+.venv/
