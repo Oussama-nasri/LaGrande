@@ -72,3 +72,27 @@ export const CONTRACT_GLYPH: Record<Contract, string> = {
   la_grande: "★",
   jacks_ladder: "J",
 };
+
+/** Penalty sets that can run out during a deal, and the games they matter in. */
+const PENALTY_SETS: { id: string; contracts: Contract[]; cards: Card[]; text: string }[] = [
+  { id: "diamonds", contracts: ["diamond_rush", "la_grande"], cards: TRICK_ORDER.map((r) => r + "D"), text: "No more diamonds" },
+  { id: "queens", contracts: ["ladies_night", "la_grande"], cards: ["QS", "QH", "QD", "QC"], text: "No more queens" },
+  { id: "king", contracts: ["kill_the_king", "la_grande"], cards: ["KH"], text: "The K♥ is gone" },
+  { id: "eight", contracts: ["cursed_eight", "la_grande"], cards: ["8C"], text: "The 8♣ is gone" },
+];
+
+/**
+ * Messages for penalty sets that have just been fully collected in this deal
+ * ("No more queens"). `announced` remembers what was already said.
+ */
+export function exhaustedSets(contract: Contract | null, collected: Set<Card>, announced: Set<string>): string[] {
+  if (!contract) return [];
+  const out: string[] = [];
+  for (const set of PENALTY_SETS) {
+    if (!set.contracts.includes(contract) || announced.has(set.id)) continue;
+    if (!set.cards.every((c) => collected.has(c))) continue;
+    announced.add(set.id);
+    out.push(contract === "la_grande" ? set.text : `${set.text} · the deal stops`);
+  }
+  return out;
+}

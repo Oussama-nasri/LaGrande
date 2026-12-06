@@ -11,7 +11,7 @@ import { Application, Container, Graphics, Sprite, Text, Texture, type Federated
 import gsap from "gsap";
 import type { Card, Contract, Seat } from "../engine/protocol";
 import type { TableModel } from "../game/model";
-import { LADDER_ORDER, SUITS, rankOf, sortHand, suitOf } from "../game/cards";
+import { LADDER_ORDER, SUITS, TRICK_ORDER, rankOf, sortHand, suitOf } from "../game/cards";
 import { CARD_H, CARD_W, cardTextures, suitCanvas, type CardTextures } from "./cardArt";
 import { CrtFilter, NebulaSky, type Mood } from "./fx";
 import { P, Pix, hex, pixelTextureFrom, pixelate, type Bitmap } from "./pixel";
@@ -417,6 +417,10 @@ export class Table {
     this.root.position.copyFrom(this.base);
     this.sky.cover(width, height);
     this.setPixelLevel(this.pixelLevel);
+    // Where the top of the human's hand is on screen, so HTML panels (the game
+    // picker) can stop above it and never hide the cards.
+    const handTop = this.base.y + (HAND_ANCHOR[0].y - (CARD_H * HAND_SCALE) / 2 - 14) * s;
+    document.documentElement.style.setProperty("--hand-top", `${Math.round(handTop)}px`);
   }
 
   seatAnchor(seat: Seat): Point {
@@ -1059,6 +1063,67 @@ export class Table {
     this.dust({ x: t.x, y: t.y - 90 }, 8);
   }
 
+  /**
+   * The draw for the first master: each round, the players still in draw a
+   * card that flies to their side of the table and turns over. Ties draw again.
+   */
+  async playDraw(rounds: (Card | null)[][], master: Seat, names: string[]) {
+    const sp = this.speed;
+    for (let seat = 0; seat < 4; seat++) {
+      const plate = this.plates[this.rel(seat)];
+      plate.visible = true;
+      plate.update(names[seat], 0, 0, [], false);
+    }
+    const title = pixelText("Draw for master", { fontFamily: "Jersey 10", fontSize: 46, fill: P.gold, letterSpacing: 2, shadow: 4 });
+    title.anchor.set(0.5);
+    title.position.set(CENTER.x, CENTER.y - 6);
+    title.scale.set(0.3);
+    this.fxLayer.addChild(title);
+    gsap.to(title.scale, { x: 1, y: 1, duration: 0.5 * sp, ease: "elastic.out(1.1, 0.5)" });
+    const strength = (c: Card) => TRICK_ORDER.indexOf(rankOf(c));
+    for (let r = 0; r < rounds.length; r++) {
+      const round = rounds[r];
+      const drawn: { seat: Seat; card: Card; s: CardSprite }[] = [];
+      const tl = gsap.timeline();
+      round.forEach((card, seat) => {
+        if (!card) return;
+        const s = new CardSprite(`draw:${r}:${seat}`, card, this.textures, this.shadowTexture);
+        s.position.copyFrom(CENTER);
+        s.scale.set(TRICK_SCALE * 0.8);
+        s.zIndex = 400 + drawn.length;
+        this.cardLayer.addChild(s);
+        const to = TRICK_POS[this.rel(seat)];
+        const i = drawn.length;
+        tl.to(s, { x: to.x, y: to.y, rotation: (Math.random() - 0.5) * 0.2, duration: 0.45 * sp, ease: "back.out(1.4)" }, i * 0.14 * sp);
+        tl.to(s.scale, { x: TRICK_SCALE, y: TRICK_SCALE, duration: 0.45 * sp }, i * 0.14 * sp);
+        tl.to(s, { flip: 0, duration: 0.3 * sp, ease: "none" }, 0.75 * sp + i * 0.22 * sp);
+        drawn.push({ seat, card, s });
+      });
+      if (r === 0) tl.to(title, { alpha: 0, duration: 0.3 * sp, ease: "steps(3)" }, 0.4 * sp);
+      await finished(tl);
+      const best = Math.max(...drawn.map((d) => strength(d.card)));
+      const top = drawn.filter((d) => strength(d.card) === best);
+      for (const d of drawn) {
+        if (top.includes(d)) d.s.kick(0.25);
+        else gsap.to(d.s, { alpha: 0.35, duration: 0.3 * sp });
+      }
+      if (top.length > 1) {
+        for (const d of top) this.floatText(d.seat, "Tie!", P.cyan, 34);
+        this.crt.spike(2);
+      } else {
+        this.floatText(master, "Master!", P.gold, 42);
+        this.sky.flash("#ffc23d", 0.3);
+        this.crt.spike(3);
+      }
+      await sleep(1300 * sp);
+      const out = gsap.timeline();
+      for (const d of drawn) out.to(d.s, { alpha: 0, y: d.s.y - 20, duration: 0.3 * sp, ease: "steps(4)" }, 0);
+      await finished(out);
+      for (const d of drawn) d.s.destroy({ children: true });
+    }
+    title.destroy();
+  }
+
   /** The menu has its own sky colours. */
   menu() {
     this.mood = "menu";
@@ -1074,6 +1139,8 @@ export class Table {
     this.model = null;
   }
 }
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /**
  * Resolves when a timeline ends, or after its duration plus a margin if frames

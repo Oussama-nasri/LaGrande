@@ -113,8 +113,15 @@ export interface SavedGame {
   log: [Seat, Action][];
 }
 
+/** The draw for the first master: each round's cards (null = sat out), and the winner. */
+export interface Draw {
+  rounds: (Card | null)[][];
+  master: Seat;
+}
+
 export type Request =
   | { cmd: "contracts" }
+  | { cmd: "draw"; seed: number }
   | { cmd: "new"; seed: number; human: Seat; bots: string[]; first_master?: Seat }
   | { cmd: "restore"; saved: SavedGame }
   | { cmd: "state" }

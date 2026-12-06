@@ -16,8 +16,12 @@ When a rule changes, change this file and the engine's tests together.
 ## Match structure
 
 - Each player is **master** for 8 consecutive small games ("deals"), one per
-  game type. The first master is seat 0; afterwards the role passes to the
-  left. A match is 4 masters × 8 deals = **32 deals**.
+  game type. Afterwards the role passes to the left. A match is 4 masters ×
+  8 deals = **32 deals**.
+- **The first master is drawn.** Each player draws a card from a shuffled
+  deck; the highest card in trick order (A, 10, K, Q, J, 9, 8, 7) wins. Suits
+  do not count: if two or more players tie for the highest card, only they
+  draw again, until one is highest (`draw::draw_for_master`).
 - Before each deal the master picks one of the game types they have not played
   yet, in any order they like.
 - By default the master **sees their hand before choosing** (the cards are

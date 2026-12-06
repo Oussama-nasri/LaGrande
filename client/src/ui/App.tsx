@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Controller } from "../game/controller";
 import { CONTRACT_SHORT } from "../game/cards";
 import { Menu } from "./Menu";
+import { Spark } from "./icons";
 import { ContractPicker, DealResultPanel, MatchEndPanel } from "./panels";
 import { LastTrickModal, RulesModal, ScoreSheet, SettingsModal } from "./modals";
 import { play } from "../audio/sound";
@@ -123,6 +124,12 @@ export function App({ controller }: { controller: Controller }) {
             />
           )}
         </>
+      )}
+
+      {snap.notice && snap.screen === "game" && (
+        <div className="notice" key={snap.notice.id} role="status">
+          <Spark size={10} /> {snap.notice.text} <Spark size={10} />
+        </div>
       )}
 
       {snap.toast && (

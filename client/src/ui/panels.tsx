@@ -14,9 +14,8 @@ export function ContractPicker({ snap, onChoose }: { snap: Snapshot; onChoose: (
   return (
     <div className="picker panel" role="dialog" aria-label="Choose a game">
       <div className="picker-head">
-        <div className="eyebrow">You are the master · your points count double</div>
         <h2>Choose a game</h2>
-        <p>Look at your hand below first. Each game can be played once.</p>
+        <div className="eyebrow">Your hand is below · you are the master, your points count double</div>
       </div>
       <div className="picker-grid">
         {snap.contracts.map((c) => {

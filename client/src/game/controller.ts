@@ -2,6 +2,7 @@
 // and sounds, and exposes a snapshot for the React UI.
 import { EngineClient } from "../engine/client";
 import type {
+  Draw,
   Action,
   Card,
   Contract,
@@ -16,7 +17,7 @@ import type {
 import { play, setVolume } from "../audio/sound";
 import type { Table } from "../table/Table";
 import { cloneModel, modelFromView, passingFor, type LastTrick, type Passing, type TableModel } from "./model";
-import { SUIT_SYMBOL, suitOf, type SuitLetter } from "./cards";
+import { SUIT_SYMBOL, exhaustedSets, suitOf, type SuitLetter } from "./cards";
 
 export type Difficulty = "easy" | "medium" | "hard";
 export type Speed = "slow" | "normal" | "fast";
@@ -63,6 +64,8 @@ export interface Snapshot {
   matchEnd: { totals: number[]; winners: Seat[] } | null;
   banner: Banner | null;
   toast: { id: number; text: string } | null;
+  /** A short table announcement, such as "No more queens". */
+  notice: { id: number; text: string } | null;
   settings: Settings;
   hasSave: boolean;
   modelLoaded: boolean;
@@ -99,6 +102,9 @@ export class Controller {
   private runToken = 0;
   private bannerId = 0;
   private toastId = 0;
+  /** Cards collected in tricks this deal, and penalty sets already announced as gone. */
+  private collected = new Set<Card>();
+  private announced = new Set<string>();
   private sweptBy: Seat | null = null;
   snap: Snapshot = {
     ready: false,
@@ -114,6 +120,7 @@ export class Controller {
     matchEnd: null,
     banner: null,
     toast: null,
+    notice: null,
     settings: loadSettings(),
     hasSave: !!localStorage.getItem(SAVE_KEY),
     modelLoaded: false,
@@ -182,9 +189,10 @@ export class Controller {
   async newMatch() {
     const bot = this.botsFor(this.snap.settings.difficulty);
     const seed = (Math.random() * 2 ** 32) >>> 0;
-    const firstMaster = Math.floor(Math.random() * 4);
-    const state = await this.engine.newMatch(seed, HUMAN, ["human", bot, bot, bot], firstMaster);
-    await this.begin(state);
+    // Everyone draws a card; the highest becomes the first master.
+    const draw = await this.engine.draw(seed);
+    const state = await this.engine.newMatch(seed, HUMAN, ["human", bot, bot, bot], draw.master);
+    await this.begin(state, draw);
   }
 
   async resume() {
@@ -204,8 +212,10 @@ export class Controller {
     }
   }
 
-  private async begin(state: EngineState) {
+  private async begin(state: EngineState, draw?: Draw) {
     const token = ++this.runToken;
+    this.collected.clear();
+    this.announced.clear();
     this.table.clear();
     this.set({
       screen: "game",
@@ -218,6 +228,18 @@ export class Controller {
       busy: true,
     });
     this.model = modelFromView(state.view, this.snap.names);
+    if (draw) {
+      play("shuffle");
+      await this.table.playDraw(draw.rounds, draw.master, this.snap.names);
+      if (token !== this.runToken) return;
+      const ties = draw.rounds.length - 1;
+      this.showBanner(
+        `${this.who(draw.master)} ${draw.master === HUMAN ? "draw" : "draws"} the highest card`,
+        `${draw.master === HUMAN ? "You are" : `${this.who(draw.master)} is`} the first master${ties ? ` · after ${ties} redraw${ties > 1 ? "s" : ""}` : ""}`,
+      );
+      await sleep(this.speed.banner);
+      if (token !== this.runToken) return;
+    }
     play("shuffle");
     await sleep(250);
     this.dealSounds();
@@ -299,6 +321,8 @@ export class Controller {
       }
       case "contract_chosen": {
         const info = this.snap.contracts.find((c) => c.id === ev.contract);
+        this.collected.clear();
+        this.announced.clear();
         m.contract = ev.contract;
         m.phase = "playing";
         this.model = m;
@@ -356,6 +380,9 @@ export class Controller {
         this.model = m;
         play(t.points >= 60 ? "penalty_big" : t.points > 0 ? "penalty" : "collect");
         this.table.impact(t.points);
+        for (const c of t.cards) this.collected.add(c);
+        const gone = exhaustedSets(m.contract, this.collected, this.announced);
+        if (gone.length) this.notice(gone.join(" · "));
         await this.table.render(m);
         return;
       }
@@ -421,6 +448,15 @@ export class Controller {
     setTimeout(() => {
       if (this.snap.banner?.id === id) this.set({ banner: null });
     }, this.speed.banner + 600);
+  }
+
+  notice(text: string) {
+    const id = ++this.toastId;
+    play("chime");
+    this.set({ notice: { id, text } });
+    setTimeout(() => {
+      if (this.snap.notice?.id === id) this.set({ notice: null });
+    }, 3200);
   }
 
   toast(text: string) {

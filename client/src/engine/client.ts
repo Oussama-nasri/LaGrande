@@ -1,5 +1,6 @@
 // Promise-based access to the engine worker.
 import type {
+  Draw,
   Action,
   ContractInfo,
   DealSummary,
@@ -54,6 +55,7 @@ export class EngineClient {
   }
 
   contracts = () => this.call<ContractInfo[]>({ cmd: "contracts" });
+  draw = (seed: number) => this.call<Draw>({ cmd: "draw", seed });
   newMatch = (seed: number, human: Seat, bots: string[], firstMaster: Seat) =>
     this.call<EngineState>({ cmd: "new", seed, human, bots, first_master: firstMaster });
   restore = (saved: SavedGame) => this.call<EngineState>({ cmd: "restore", saved });

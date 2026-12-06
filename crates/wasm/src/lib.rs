@@ -14,6 +14,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use lagrande_core::bot::{bot_by_name, Bot, HeuristicBot};
+use lagrande_core::draw::draw_for_master;
 use lagrande_core::encode::OBS_SIZE;
 use lagrande_core::nn::{NeuralBot, PolicyValueNet};
 use lagrande_core::{Action, Contract, Event, Match, RuleConfig, Seat, NUM_PLAYERS};
@@ -26,6 +27,8 @@ use serde_json::{json, Value};
 pub enum Request {
     /// The eight games with names, rules text and point totals.
     Contracts,
+    /// The draw for the first master: rounds of drawn cards and the winner.
+    Draw { seed: u32 },
     /// Starts a match. `bots` names one player per seat; the human's entry is ignored.
     New {
         seed: u32,
@@ -108,6 +111,7 @@ impl Engine {
     fn dispatch(&mut self, request: Request) -> Result<Value, String> {
         match request {
             Request::Contracts => Ok(contracts()),
+            Request::Draw { seed } => Ok(json!(draw_for_master(seed as u64))),
             Request::New {
                 seed,
                 human,

@@ -23,6 +23,7 @@ pub mod card;
 pub mod contract;
 pub mod deal;
 pub mod determinize;
+pub mod draw;
 pub mod encode;
 pub mod game;
 pub mod ismcts;
