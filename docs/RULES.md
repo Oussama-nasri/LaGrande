@@ -66,8 +66,8 @@ When a rule changes, change this file and the engine's tests together.
 In La Grande a card counts for every rule it hits: Q♦ is worth 5 + 20 = 25.
 
 **Taking everything.** In La Grande, a player who collects **all 32 cards**
-(every trick) does not score the 320 points: they score **−100** instead
-(**−200** for the master), and the others score 0.
+(every trick) does not score the 320 points: they win them instead and score
+**−320** (**−640** for the master), and the others score 0.
 
 ## Game 8: Jack's Ladder
 
@@ -102,5 +102,5 @@ get rid of their cards first.
 Before the master's doubling, every deal hands out exactly its points from the
 tables above, so a master's 8 deals hand out 640 − 150 = **490** points (1,960
 per match). The one exception is a La Grande where one player took everything:
-that deal hands out −100 instead of 320. A player's score in a deal is their
+that deal hands out −320 instead of 320. A player's score in a deal is their
 base score, doubled if they are the master. The engine's tests check both.

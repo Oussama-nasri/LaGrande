@@ -40,9 +40,9 @@ const TRICK_POINTS: i32 = 5;
 /// Jack's Ladder: points for the first and second player to empty their hand.
 pub const LADDER_POINTS: [i32; 2] = [-100, -50];
 
-/// La Grande: a player who takes all 32 cards (every trick) scores this
-/// instead of the 320 points those cards carry.
-pub const SWEEP_POINTS: i32 = -100;
+/// La Grande: a player who takes all 32 cards (every trick) scores the 320
+/// points those cards carry as a reward instead: -320.
+pub const SWEEP_POINTS: i32 = -320;
 
 /// The master's points count this many times, in every game.
 pub const MASTER_MULTIPLIER: i32 = 2;
@@ -96,7 +96,7 @@ impl Contract {
             Contract::LadiesNight => "20 points for each Queen you collect.",
             Contract::GreedyHands => "5 points for each trick you win.",
             Contract::LaGrande => {
-                "Every trick rule at once. All 8 tricks are played. Take all 32 cards and score -100 instead."
+                "Every trick rule at once. All 8 tricks are played. Take all 32 cards and score -320 instead."
             }
             Contract::JacksLadder => {
                 "Build the four suit rows outwards from the Jacks. An ace earns another turn. First out scores -100, second -50."

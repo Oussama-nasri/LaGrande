@@ -127,8 +127,8 @@ export function RulesModal({ snap, onClose }: { snap: Snapshot; onClose: () => v
           </p>
           <h3>The grand sweep</h3>
           <p>
-            In La Grande, a player who takes <b>all 32 cards</b> scores <b>−100</b> instead of the penalties
-            (−200 for the master).
+            In La Grande, a player who takes <b>all 32 cards</b> turns all 320 penalty points
+            into a reward and scores <b>−320</b> (−640 for the master).
           </p>
         </section>
         <section className="keys">

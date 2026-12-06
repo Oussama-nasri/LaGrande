@@ -67,7 +67,7 @@ export interface Snapshot {
   banner: Banner | null;
   toast: { id: number; text: string } | null;
   /** A short table announcement, such as "No more queens". */
-  notice: { id: number; text: string } | null;
+  notice: { id: number; text: string; duration: number } | null;
   settings: Settings;
   hasSave: boolean;
   modelLoaded: boolean;
@@ -335,6 +335,11 @@ export class Controller {
         this.showBanner(info?.name ?? ev.contract, `${this.who(ev.master)} ${ev.master === HUMAN ? "choose" : "chooses"} · ${info?.description ?? ""}`);
         await this.table.render(m);
         await sleep(this.speed.banner);
+        // La Grande carries the one big reward: say it at the start of the deal.
+        if (ev.contract === "la_grande") {
+          const master = ev.master === HUMAN ? "−640 for you, the master" : "master −640";
+          this.notice(`Grand sweep: take all 32 cards and score −320 instead (${master})`, 6000);
+        }
         return;
       }
       case "card_played": {
@@ -455,13 +460,13 @@ export class Controller {
     }, this.speed.banner + 600);
   }
 
-  notice(text: string) {
+  notice(text: string, duration = 3200) {
     const id = ++this.toastId;
     play("chime");
-    this.set({ notice: { id, text } });
+    this.set({ notice: { id, text, duration } });
     setTimeout(() => {
       if (this.snap.notice?.id === id) this.set({ notice: null });
-    }, 3200);
+    }, duration);
   }
 
   toast(text: string) {

@@ -151,7 +151,7 @@ export function App({ controller }: { controller: Controller }) {
       )}
 
       {snap.notice && snap.screen === "game" && (
-        <div className="notice" key={snap.notice.id} role="status">
+        <div className="notice" key={snap.notice.id} role="status" style={{ animationDuration: `${snap.notice.duration}ms` }}>
           <Spark size={10} /> {snap.notice.text} <Spark size={10} />
         </div>
       )}

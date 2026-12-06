@@ -796,10 +796,10 @@ fn taking_all_32_cards_in_la_grande_scores_minus_100_doubled_for_the_master() {
             deal.play(seat, mv).unwrap();
         }
         assert_eq!(deal.swept_by(), Some(0), "master {master}");
-        let expected = if master == 0 { -200 } else { -100 };
+        let expected = if master == 0 { -640 } else { -320 };
         assert_eq!(deal.points(), [expected, 0, 0, 0], "master {master}");
-        assert_eq!(deal.base_points(), [-100, 0, 0, 0]);
-        assert_eq!(deal.expected_base_total(), -100);
+        assert_eq!(deal.base_points(), [-320, 0, 0, 0]);
+        assert_eq!(deal.expected_base_total(), -320);
     }
 
     // The sweep only exists in La Grande: in Greedy Hands it is 40 points.

@@ -188,6 +188,10 @@ b { color: var(--gold); font-weight: 700; }
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(330px, 420px);
   align-items: center;
+  /* Centred when it fits; otherwise it starts at the top and scrolls, so the
+     whole menu can always be reached. */
+  align-content: safe center;
+  overflow-y: auto;
   gap: 4vw;
   padding: 5vh 7vw;
   animation: fade 0.5s ease both;
@@ -261,6 +265,31 @@ b { color: var(--gold); font-weight: 700; }
 
 @media (max-width: 860px) {
   .menu { grid-template-columns: 1fr; overflow: auto; padding: 4vh 6vw 8vh; gap: 2.5rem; }
+}
+/* Short screens (laptops with display scaling, small windows): a tighter menu
+   that still fits in one view. */
+@media (max-height: 800px) and (min-width: 861px) {
+  .menu { padding: 2.5rem 6vw 1.5rem; }
+  .title-big { font-size: clamp(5rem, 22vh, 11rem); }
+  .title-small { font-size: clamp(2.6rem, 9vh, 5rem); }
+  .menu-panel { padding: 1.6rem 1.3rem 1.1rem; }
+  .field { margin-bottom: 0.75rem; }
+  .field .label { margin-bottom: 0.3rem; font-size: 0.78rem; }
+  .field input { font-size: 1.55rem; }
+  .rank-list { gap: 0.45rem; }
+  .rank { padding: 0.25rem 0.7rem 0.35rem; }
+  .rank-name { font-size: 1.45rem; }
+  .rank-note { font-size: 0.78rem; }
+  .segmented button { padding: 0.25rem 0.4rem 0.35rem; font-size: 0.88rem; }
+  .menu-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1rem; }
+  .menu-actions > :first-child { grid-column: 1 / -1; }
+  .menu-actions > :last-child:nth-child(2) { grid-column: 1 / -1; }
+  .btn.big { font-size: 2rem; padding: 0.3rem 1.3rem 0.45rem; }
+  .menu-actions .btn:not(.big) { font-size: 1.15rem; padding: 0.3rem 0.8rem 0.4rem; }
+}
+@media (max-height: 640px) and (min-width: 861px) {
+  .rank-note { display: none; }
+  .hero-kicker { display: none; }
 }
 
 /* ---------- Top bar ---------- */
@@ -442,7 +471,9 @@ b { color: var(--gold); font-weight: 700; }
   border-radius: 8px;
   box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--gold), 0 7px 0 4px var(--ink);
   animation: notice 3.2s var(--pop) both;
-  white-space: nowrap;
+  width: max-content;
+  max-width: min(92vw, 760px);
+  text-align: center;
   pointer-events: none;
 }
 @keyframes notice {

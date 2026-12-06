@@ -125,7 +125,7 @@ pub enum Event {
         trick: TrickRecord,
     },
     /// La Grande: the player took all 32 cards. `points` replaces the deal's
-    /// trick points (-100, or -200 for the master).
+    /// trick points (-320, or -640 for the master).
     TookEverything {
         seat: Seat,
         points: i32,
