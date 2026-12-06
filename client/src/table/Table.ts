@@ -50,7 +50,7 @@ const PIXEL_LEVELS = [
 const HAND_SCALE = 0.68;
 const BACK_SCALE = 0.3;
 const TRICK_SCALE = 0.46;
-const LADDER_SCALE = 0.28;
+const LADDER_SCALE = 0.38;
 const LAST_SCALE = 0.21;
 
 const CENTER: Point = { x: 640, y: 392 };
@@ -63,8 +63,10 @@ const PLATE_POS: Point[] = [{ x: 228, y: 724 }, { x: 108, y: 196 }, { x: 392, y:
 const SKY_POS: Point[] = [{ x: 1112, y: 728 }, { x: 108, y: 610 }, { x: 888, y: 66 }, { x: 1172, y: 610 }];
 /** Where each player lays the card they drew for master. */
 const DRAW_POS: Point[] = [{ x: 640, y: 566 }, { x: 250, y: 392 }, { x: 640, y: 196 }, { x: 1030, y: 392 }];
-const LADDER_DX = 56;
-const LADDER_DY = 84;
+const LADDER_DX = 80;
+const LADDER_DY = 112;
+/** The middle of the four Jack's Ladder rows: a little above the table centre, clear of the hand. */
+const LADDER_CENTER: Point = { x: 650, y: 358 };
 
 /** Each seat's constellation: eight stars, one per trick. */
 const CONSTELLATIONS: [number, number][][] = [
@@ -610,34 +612,30 @@ export class Table {
           const y = y0 + i * LADDER_DY;
           ctx.fillStyle = "rgba(143,136,201,0.6)";
           ctx.fillRect(x0 - 16, y - 1.5, 7 * LADDER_DX + 32, 3);
-          for (let j = 0; j < 8; j++) {
-            const x = x0 + j * LADDER_DX;
-            if (j === 4) {
-              const cw = CARD_W * LADDER_SCALE, ch = CARD_H * LADDER_SCALE;
-              ctx.strokeStyle = P.gold;
-              ctx.lineWidth = 3;
-              ctx.setLineDash([9, 6]);
-              ctx.strokeRect(x - cw / 2, y - ch / 2, cw, ch);
-              ctx.setLineDash([]);
-            } else {
-              ctx.fillStyle = P.goldPale;
-              ctx.fillRect(x - 4, y - 4, 8, 8);
-            }
-          }
         });
       }, 0.3),
     );
-    guide.position.set(CENTER.x - 3.5 * LADDER_DX - x0, CENTER.y - 1.5 * LADDER_DY - y0);
+    guide.position.set(LADDER_CENTER.x - 3.5 * LADDER_DX - x0, LADDER_CENTER.y - 1.5 * LADDER_DY - y0);
     this.ladderGuide.addChild(guide);
     SUITS.forEach((suit, i) => {
+      const y = LADDER_CENTER.y + (i - 1.5) * LADDER_DY;
       const glyph = new Sprite(pixelTextureFrom(suitCanvas(suit), 36));
       glyph.anchor.set(0.5);
-      glyph.position.set(CENTER.x - 3.5 * LADDER_DX - 54, CENTER.y + (i - 1.5) * LADDER_DY);
+      glyph.position.set(LADDER_CENTER.x - 3.5 * LADDER_DX - 62, y);
       this.ladderGuide.addChild(glyph);
+      // Each empty slot shows, in small type, which rank belongs there; a
+      // placed card covers its label.
+      LADDER_ORDER.forEach((rank, j) => {
+        const jack = rank === "J";
+        const t = pixelText(rank, { fontFamily: "Jersey 10", fontSize: jack ? 32 : 26, fill: jack ? P.gold : "#c9c3f0", letterSpacing: 1, shadow: 2 });
+        t.anchor.set(0.5);
+        t.position.set(LADDER_CENTER.x + (j - 3.5) * LADDER_DX, y);
+        this.ladderGuide.addChild(t);
+      });
     });
     const label = pixelText("JACKS OPEN THE ROWS", { fontFamily: "Pixelify Sans", fontWeight: "700", fontSize: 13, fill: P.gold, letterSpacing: 2, shadow: 2 });
     label.anchor.set(0.5);
-    label.position.set(CENTER.x + 0.5 * LADDER_DX, CENTER.y - 2 * LADDER_DY - 10);
+    label.position.set(LADDER_CENTER.x + 0.5 * LADDER_DX, LADDER_CENTER.y - 1.5 * LADDER_DY - (CARD_H * LADDER_SCALE) / 2 - 12);
     this.ladderGuide.addChild(label);
     this.ladderGuide.alpha = 0;
   }
@@ -699,7 +697,7 @@ export class Table {
   private ladderPosition(card: Card): Point {
     const row = SUITS.indexOf(suitOf(card));
     const col = LADDER_ORDER.indexOf(rankOf(card));
-    return { x: CENTER.x + (col - 3.5) * LADDER_DX, y: CENTER.y + (row - 1.5) * LADDER_DY };
+    return { x: LADDER_CENTER.x + (col - 3.5) * LADDER_DX, y: LADDER_CENTER.y + (row - 1.5) * LADDER_DY };
   }
 
   private targets(model: TableModel): Map<string, Target> {
