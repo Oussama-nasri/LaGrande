@@ -3,7 +3,7 @@ import type { Controller } from "../game/controller";
 import { CONTRACT_SHORT } from "../game/cards";
 import { Menu } from "./Menu";
 import { ContractPicker, DealResultPanel, MatchEndPanel } from "./panels";
-import { RulesModal, ScoreSheet, SettingsModal } from "./modals";
+import { LastTrickModal, RulesModal, ScoreSheet, SettingsModal } from "./modals";
 import { play } from "../audio/sound";
 
 type Modal = "scores" | "rules" | "settings" | null;
@@ -16,17 +16,20 @@ export function App({ controller }: { controller: Controller }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return;
-      if (e.key === "Escape") setModal(null);
+      if (e.key === "Escape") {
+        setModal(null);
+        controller.closeTrick();
+      }
       if (snap.screen !== "game") return;
       if (e.key === "h" || e.key === "H") controller.hint();
       if (e.key === "s" || e.key === "S") setModal((m) => (m === "scores" ? null : "scores"));
       if (e.key === "r" || e.key === "R") setModal((m) => (m === "rules" ? null : "rules"));
       if (e.key === "Enter" && snap.dealResult) controller.continueDeal();
-      if ((e.key === "p" || e.key === "P") && snap.mustPass) controller.pass();
+      if ((e.key === "p" || e.key === "P") && snap.passing) controller.pass();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [controller, snap.screen, snap.dealResult, snap.mustPass]);
+  }, [controller, snap.screen, snap.dealResult, snap.passing]);
 
   const open = (m: Modal) => {
     play("click");
@@ -90,11 +93,13 @@ export function App({ controller }: { controller: Controller }) {
             </nav>
           </header>
 
+          {snap.viewingTrick && <LastTrickModal snap={snap} trick={snap.viewingTrick} onClose={() => controller.closeTrick()} />}
+
           {snap.choosing && <ContractPicker snap={snap} onChoose={(c) => controller.chooseContract(c)} />}
 
-          {snap.mustPass && (
+          {snap.passing && (
             <div className="pass-dock panel">
-              <span>No card fits a row</span>
+              <span>{snap.passing === "must" ? "No card fits a row" : "Only an ace fits: play it, or hold it back"}</span>
               <button className="btn primary" onClick={() => controller.pass()}>Pass <kbd>P</kbd></button>
             </div>
           )}

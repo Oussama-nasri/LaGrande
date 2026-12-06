@@ -46,15 +46,20 @@ lots of "juice") but all the art and the theme are La Grande's own.
 - **CRT.** A filter curves the picture slightly and fringes the colours; the
   fringing spikes on big moments. Scanlines and a vignette are a CSS veil over
   canvas and UI alike.
-- **Cards** (`table/cardArt.ts`, `table/pixel.ts`) are hand-authored pixel art
-  at 70 × 98: cheap-paper faces, a four-colour deck (indigo spades, crimson
-  hearts, amber diamonds, teal clubs), a faint print misregistration, and for
-  the aces and court cards a window onto the night sky: a ringed planet, a
-  crowned sun, a crescent moon, a comet. Rank glyphs are bitmaps too.
+- **Cards** (`table/cardArt.ts`, `table/pixel.ts`) are pixel art at
+  100 × 140: cheap-paper faces, a four-colour deck (indigo spades, crimson
+  hearts, amber diamonds, teal clubs) and big bitmap rank letters. The King,
+  Queen and Jack are traditional double-headed portraits in a window onto the
+  night sky, each with its own celestial body (the King's sun, the Queen's
+  crescent moon, the Jack's comet plume). The aces are ringed planets.
+  Portraits are drawn with pixel shapes and given an automatic ink outline.
+- **Pixel level.** A slider (menu and Settings) runs from Crisp to Retro: the
+  sky's resolution, the glass curve, the colour fringe, the scanlines and, at
+  the top two levels, a screen-wide snap to the cards' own pixel grid.
 - **Table.** A pixel astrolabe whose needle swings to whoever plays; each
   player is a constellation of eight stars, one lit per trick won (or per card
   laid in Jack's Ladder). Only the last trick is visible, small, in its winner's
-  sky.
+  sky; click it to see it enlarged, in play order, with who led and who took it.
 - **Juice.** Cards sway while idle, lift and tilt toward the pointer, land with
   a punch and a puff of pixel dust. Tricks with points shake the screen with a
   decaying sine; score totals count up with momentum and pop. Each card of a

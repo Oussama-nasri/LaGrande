@@ -80,6 +80,7 @@ uniform vec4 uOutputFrame;
 uniform vec4 uInputClamp;
 uniform float uAberration;
 uniform float uCurve;
+uniform float uPixel;
 void main() {
   vec2 span = uOutputFrame.zw * uInputSize.zw;
   vec2 uv = vTextureCoord / span;
@@ -87,6 +88,8 @@ void main() {
   uv = 0.5 + c * (1.0 + uCurve * dot(c, c));
   if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { finalColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
   vec2 tc = uv * span;
+  // Coarser screen pixels at the higher pixel levels.
+  if (uPixel > 1.0) tc = (floor(tc * uInputSize.xy / uPixel) + 0.5) * uPixel * uInputSize.zw;
   vec2 off = c * 2.0 * uAberration * uInputSize.zw;
   float red = texture(uTexture, clamp(tc + off, uInputClamp.xy, uInputClamp.zw)).r;
   vec4 mid = texture(uTexture, tc);
@@ -120,9 +123,11 @@ export class NebulaSky {
   /** Extra twist, raised briefly on big moments. */
   twist = { v: 0.9 };
 
-  constructor(private renderer: Renderer, readonly w = 320, readonly h = 200) {
+  private screen = { w: 1, h: 1 };
+
+  constructor(private renderer: Renderer, private w = 320, private h = 200) {
     const geometry = new Geometry({
-      attributes: { aPosition: [0, 0, w, 0, w, h, 0, h], aUV: [0, 0, 1, 0, 1, 1, 0, 1] },
+      attributes: { aPosition: [0, 0, 1, 0, 1, 1, 0, 1], aUV: [0, 0, 1, 0, 1, 1, 0, 1] },
       indexBuffer: [0, 1, 2, 0, 2, 3],
     });
     const shader = Shader.from({
@@ -141,6 +146,7 @@ export class NebulaSky {
       },
     });
     this.mesh = new Mesh({ geometry, shader });
+    this.mesh.scale.set(w, h);
     this.u = (shader.resources.nebula as { uniforms: Record<string, unknown> }).uniforms;
     this.target = RenderTexture.create({ width: w, height: h, scaleMode: "nearest" });
     this.sprite = new Sprite(this.target);
@@ -175,8 +181,23 @@ export class NebulaSky {
     gsap.fromTo(this.twist, { v: 0.9 + strength * 1.5 }, { v: 0.9, duration: 2.2, ease: "power2.out" });
   }
 
+  /** Renders the sky at a new size (fewer pixels look chunkier). */
+  setResolution(w: number, h: number) {
+    if (w === this.w && h === this.h) return;
+    this.w = w;
+    this.h = h;
+    this.mesh.scale.set(w, h);
+    (this.u.uRes as Float32Array).set([w, h]);
+    const old = this.target;
+    this.target = RenderTexture.create({ width: w, height: h, scaleMode: "nearest" });
+    this.sprite.texture = this.target;
+    old.destroy(true);
+    this.cover(this.screen.w, this.screen.h);
+  }
+
   /** Covers a screen of the given size, cropping like CSS `cover`. */
   cover(width: number, height: number) {
+    this.screen = { w: width, h: height };
     const s = Math.max(width / this.w, height / this.h);
     this.sprite.scale.set(s);
     this.sprite.position.set((width - this.w * s) / 2, (height - this.h * s) / 2);
@@ -186,6 +207,8 @@ export class NebulaSky {
 export class CrtFilter extends Filter {
   private u: Record<string, number>;
   private ab = { v: 0.6 };
+  /** Resting colour fringe, set by the pixel level. */
+  private rest = 0.6;
   constructor() {
     super({
       glProgram: GlProgram.from({
@@ -197,6 +220,7 @@ export class CrtFilter extends Filter {
         crt: {
           uAberration: { value: 0.6, type: "f32" },
           uCurve: { value: 0.045, type: "f32" },
+          uPixel: { value: 1, type: "f32" },
         },
       },
     });
@@ -204,7 +228,17 @@ export class CrtFilter extends Filter {
   }
   /** Spikes the colour fringing, then lets it settle. */
   spike(pixels: number) {
-    gsap.fromTo(this.ab, { v: pixels }, { v: 0.6, duration: 0.8, ease: "power3.out", onUpdate: () => (this.u.uAberration = this.ab.v) });
+    const v = pixels * (this.rest > 0 ? 1 : 0.4);
+    gsap.fromTo(this.ab, { v }, { v: this.rest, duration: 0.8, ease: "power3.out", onUpdate: () => (this.u.uAberration = this.ab.v) });
+  }
+
+  /** Applies a pixel level: screen block size (in texels), glass curve and fringe. */
+  configure(block: number, curve: number, aberration: number) {
+    this.u.uPixel = block;
+    this.u.uCurve = curve;
+    this.rest = aberration;
+    this.ab.v = aberration;
+    this.u.uAberration = aberration;
   }
 }
 

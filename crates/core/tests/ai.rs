@@ -82,13 +82,16 @@ fn resuming_with_the_true_hands_reproduces_the_deal() {
 /// Builds the view `seat` would get of `deal` (mid-match details are zeroed).
 fn view_of(deal: &Deal, seat: Seat) -> PlayerView {
     let to_play = deal.to_play();
-    let legal = if deal.must_pass(seat) {
-        vec![Action::Pass]
-    } else if to_play == Some(seat) {
-        deal.legal_moves(seat)
+    let legal = if to_play == Some(seat) {
+        let mut legal: Vec<Action> = deal
+            .legal_moves(seat)
             .iter()
             .map(Action::PlayCard)
-            .collect()
+            .collect();
+        if deal.may_pass(seat) {
+            legal.push(Action::Pass);
+        }
+        legal
     } else {
         Vec::new()
     };

@@ -81,10 +81,17 @@ get rid of their cards first.
   ```
 - The master plays first; turns go clockwise, one card per turn.
 - **If you can place a card, you must.** If you have none that fits, you pass.
+- **An ace earns another turn.** After placing an ace you play again at once,
+  following the same rules (so aces can chain). The ace is not wild: it still
+  needs its King on the row.
+- **An ace may be held back.** If the only cards you could place are aces, you
+  may pass instead, unless that ace is the last card in your hand.
 - Players who have emptied their hand are skipped.
 - The deal ends when **two players** have emptied their hands. The first scores
   **−100** and the second **−50** (doubled for the master). The others score 0.
 - All 32 cards are dealt, so someone can always play and the deal never stalls.
+  (Held-back aces cannot stall it either: at least three players are still in,
+  there are only four aces, and a player down to one card must play it.)
 
 ## Invariant
 

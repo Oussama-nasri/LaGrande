@@ -64,7 +64,8 @@ pub enum PlayError {
     CardDoesNotFit {
         card: Card,
     },
-    /// Passing is only allowed in Jack's Ladder, with no card that fits.
+    /// Passing is only allowed in Jack's Ladder, with no card that fits
+    /// (or only aces, when an ace is not your last card).
     CannotPass,
 }
 
@@ -419,6 +420,19 @@ impl Deal {
             && self.legal_moves(seat).is_empty()
     }
 
+    /// True when `seat` may pass in Jack's Ladder: no card fits, or the only
+    /// cards that fit are aces and the ace is not their last card. This can
+    /// never stall the deal: at least three players are still in, there are
+    /// only four aces, and a player down to one card must play it.
+    pub fn may_pass(&self, seat: Seat) -> bool {
+        if self.contract.is_trick_game() || self.to_play() != Some(seat) {
+            return false;
+        }
+        let legal = self.legal_moves(seat);
+        legal.is_empty()
+            || (self.hands[seat].len() > 1 && legal.iter().all(|c| c.rank() == Rank::Ace))
+    }
+
     /// The seat and card currently winning the trick in progress.
     pub fn current_winner(&self) -> Option<(Seat, Card)> {
         if self.trick.is_empty() {
@@ -459,10 +473,10 @@ impl Deal {
         }
     }
 
-    /// Jack's Ladder: pass because no card fits.
+    /// Jack's Ladder: pass because no card fits (or only an ace does).
     pub fn pass(&mut self, seat: Seat) -> Result<PlayOutcome, PlayError> {
         self.check_turn(seat)?;
-        if !self.must_pass(seat) {
+        if !self.may_pass(seat) {
             return Err(PlayError::CannotPass);
         }
         self.moves.push((seat, None));
@@ -541,7 +555,46 @@ impl Deal {
                 return Ok(outcome);
             }
         }
-        self.turn = self.next_active(seat);
+        // An ace earns another turn straight away (if any cards are left).
+        self.turn = if card.rank() == Rank::Ace && !self.hands[seat].is_empty() {
+            seat
+        } else {
+            self.next_active(seat)
+        };
         Ok(outcome)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn set(cards: &str) -> CardSet {
+        cards
+            .split_whitespace()
+            .map(|c| c.parse::<Card>().unwrap())
+            .collect()
+    }
+
+    #[test]
+    fn an_ace_that_is_the_last_card_must_be_played_and_ends_the_turn() {
+        let mut deal = Deal::new(
+            Contract::JacksLadder,
+            0,
+            [
+                set("AH 7S 8S 9S 10S 7D 8D 9D"),
+                set("JH JS JD JC QS QD QC KS"),
+                set("QH KD KC AS AD AC 10D 7C"),
+                set("KH 7H 8H 9H 10H 8C 9C 10C"),
+            ],
+        );
+        // Jump to a position where seat 0 holds only the A♥ and the K♥ is laid.
+        deal.hands[0] = set("AH");
+        deal.played = set("JH QH KH");
+        assert_eq!(deal.legal_moves(0), set("AH"));
+        assert!(!deal.may_pass(0), "the last card cannot be held back");
+        let out = deal.play(0, "AH".parse().unwrap()).unwrap();
+        assert_eq!(out.finished_place, Some(0));
+        assert_eq!(deal.to_play(), Some(1), "out of cards: no extra turn");
     }
 }

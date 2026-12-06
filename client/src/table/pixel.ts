@@ -112,6 +112,46 @@ export class Pix {
       this.px(px, py, color);
     }
   }
+  /** A filled ellipse; `color` may return null to leave a pixel alone. */
+  ellipse(cx: number, cy: number, rx: number, ry: number, color: string | ((dx: number, dy: number) => string | null)) {
+    for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+      for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+        const dx = x + 0.5 - cx, dy = y + 0.5 - cy;
+        if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) > 1) continue;
+        const c = typeof color === "string" ? color : color(dx, dy);
+        if (c) this.px(x, y, c);
+      }
+    }
+  }
+  /** A filled polygon, tested at pixel centres so nothing is antialiased. */
+  poly(pts: [number, number][], color: string | ((x: number, y: number) => string | null)) {
+    const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+    for (let y = Math.floor(Math.min(...ys)); y < Math.ceil(Math.max(...ys)); y++) {
+      for (let x = Math.floor(Math.min(...xs)); x < Math.ceil(Math.max(...xs)); x++) {
+        const px = x + 0.5, py = y + 0.5;
+        let inside = false;
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+          const [xi, yi] = pts[i], [xj, yj] = pts[j];
+          if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
+        }
+        if (!inside) continue;
+        const c = typeof color === "string" ? color : color(x, y);
+        if (c) this.px(x, y, c);
+      }
+    }
+  }
+  /** Rings everything drawn so far with a 1-pixel outline, the pixel-art way. */
+  outline(color: string) {
+    const { w, h } = this;
+    const d = this.ctx.getImageData(0, 0, w, h).data;
+    const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 0;
+    this.ctx.fillStyle = color;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (!solid(x, y) && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1))) this.ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
   line(x0: number, y0: number, x1: number, y1: number, color: string) {
     const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
     for (let i = 0; i <= n; i++) this.px(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, color);
@@ -162,6 +202,63 @@ export const SUIT_BIG: Record<string, Bitmap> = {
   D: ["...X...", "..XXX..", ".XXXXX.", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."],
   S: ["...X...", "..XXX..", ".XXXXX.", "XXXXXXX", "XXXXXXX", ".XX.XX.", "...X...", "..XXX.."],
   C: ["..XXX..", "..XXX..", "XX.X.XX", "XXXXXXX", "XX.X.XX", "...X...", "..XXX.."],
+};
+
+/** The pips of the number cards: bigger, rounder suits. */
+export const PIP: Record<string, Bitmap> = {
+  H: [
+    ".XXX...XXX.",
+    "XXXXX.XXXXX",
+    "XXXXXXXXXXX",
+    "XXXXXXXXXXX",
+    "XXXXXXXXXXX",
+    ".XXXXXXXXX.",
+    "..XXXXXXX..",
+    "...XXXXX...",
+    "....XXX....",
+    ".....X.....",
+  ],
+  D: [
+    ".....X.....",
+    "....XXX....",
+    "...XXXXX...",
+    "..XXXXXXX..",
+    ".XXXXXXXXX.",
+    "XXXXXXXXXXX",
+    ".XXXXXXXXX.",
+    "..XXXXXXX..",
+    "...XXXXX...",
+    "....XXX....",
+    ".....X.....",
+  ],
+  S: [
+    ".....X.....",
+    "....XXX....",
+    "...XXXXX...",
+    "..XXXXXXX..",
+    ".XXXXXXXXX.",
+    "XXXXXXXXXXX",
+    "XXXXXXXXXXX",
+    "XXXXXXXXXXX",
+    ".XXX.X.XXX.",
+    ".....X.....",
+    "....XXX....",
+    "...XXXXX...",
+  ],
+  C: [
+    "....XXX....",
+    "...XXXXX...",
+    "...XXXXX...",
+    "...XXXXX...",
+    ".XXX.X.XXX.",
+    "XXXXXXXXXXX",
+    "XXXXXXXXXXX",
+    "XXXXXXXXXXX",
+    ".XXX.X.XXX.",
+    ".....X.....",
+    "....XXX....",
+    "...XXXXX...",
+  ],
 };
 
 export const SUIT_SMALL: Record<string, Bitmap> = {

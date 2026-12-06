@@ -99,7 +99,7 @@ impl Contract {
                 "Every trick rule at once. All 8 tricks are played. Take all 32 cards and score -100 instead."
             }
             Contract::JacksLadder => {
-                "Build the four suit rows outwards from the Jacks. First out scores -100, second -50."
+                "Build the four suit rows outwards from the Jacks. An ace earns another turn. First out scores -100, second -50."
             }
         }
     }

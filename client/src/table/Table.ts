@@ -35,7 +35,19 @@ interface Target {
   sway: number;
 }
 
-const HAND_SCALE = 0.54;
+/**
+ * The pixel levels: sky resolution, screen block (in card-art pixels, 0 for
+ * none), glass curve and colour fringe.
+ */
+const PIXEL_LEVELS = [
+  { sky: [960, 600], block: 0, curve: 0, fringe: 0 },
+  { sky: [560, 350], block: 0, curve: 0.025, fringe: 0.3 },
+  { sky: [320, 200], block: 0, curve: 0.045, fringe: 0.6 },
+  { sky: [220, 138], block: 1, curve: 0.055, fringe: 0.7 },
+  { sky: [150, 94], block: 1.5, curve: 0.065, fringe: 0.9 },
+] as const;
+
+const HAND_SCALE = 0.68;
 const BACK_SCALE = 0.3;
 const TRICK_SCALE = 0.46;
 const LADDER_SCALE = 0.28;
@@ -43,12 +55,12 @@ const LAST_SCALE = 0.21;
 
 const CENTER: Point = { x: 640, y: 392 };
 /** Positions by relative seat: 0 = you (bottom), 1 = left, 2 = top, 3 = right. */
-const HAND_ANCHOR: Point[] = [{ x: 640, y: 690 }, { x: 84, y: 400 }, { x: 640, y: 64 }, { x: 1196, y: 400 }];
+const HAND_ANCHOR: Point[] = [{ x: 640, y: 680 }, { x: 84, y: 400 }, { x: 640, y: 64 }, { x: 1196, y: 400 }];
 const HAND_ROTATION = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
 const TRICK_POS: Point[] = [{ x: 640, y: 474 }, { x: 546, y: 392 }, { x: 640, y: 310 }, { x: 734, y: 392 }];
 const PLATE_POS: Point[] = [{ x: 228, y: 724 }, { x: 108, y: 196 }, { x: 392, y: 66 }, { x: 1172, y: 196 }];
 /** Where the last collected trick is shown: in the winner's patch of sky. */
-const SKY_POS: Point[] = [{ x: 1022, y: 728 }, { x: 108, y: 610 }, { x: 888, y: 66 }, { x: 1172, y: 610 }];
+const SKY_POS: Point[] = [{ x: 1112, y: 728 }, { x: 108, y: 610 }, { x: 888, y: 66 }, { x: 1172, y: 610 }];
 const LADDER_DX = 56;
 const LADDER_DY = 84;
 
@@ -255,11 +267,14 @@ class Constellation extends Container {
 
 export interface TableHandlers {
   onCardTap(card: Card, playable: boolean): void;
+  /** The last trick was clicked: show it big. */
+  onLastTrickTap(): void;
 }
 
 export class Table {
   readonly app = new Application();
   private sky!: NebulaSky;
+  private pixelLevel = 2;
   private crt!: CrtFilter;
   private root = new Container();
   private twinkleLayer = new Container();
@@ -277,7 +292,7 @@ export class Table {
   private starTexture!: Texture;
   private streakTexture!: Texture;
   private model: TableModel | null = null;
-  private handlers: TableHandlers = { onCardTap: () => {} };
+  private handlers: TableHandlers = { onCardTap: () => {}, onLastTrickTap: () => {} };
   private currentTargets = new Map<string, Target>();
   private alidadeAngle = Math.PI / 2;
   private base = { x: 0, y: 0 };
@@ -332,6 +347,7 @@ export class Table {
     this.crt = new CrtFilter();
     this.app.stage.filters = [this.crt];
     this.app.stage.filterArea = this.app.screen;
+    this.setPixelLevel(this.pixelLevel);
 
     this.cardLayer.sortableChildren = true;
     this.root.addChild(this.twinkleLayer, this.astrolabe, this.ladderGuide, this.plateLayer, this.cardLayer, this.fxLayer);
@@ -378,6 +394,20 @@ export class Table {
     return ((seat - (this.model?.human ?? 0)) % 4 + 4) % 4;
   }
 
+  /** How chunky the screen looks, from 0 (crisp, no glass) to 4 (very coarse). */
+  setPixelLevel(level: number) {
+    this.pixelLevel = Math.max(0, Math.min(4, Math.round(level)));
+    if (!this.crt) return;
+    const l = PIXEL_LEVELS[this.pixelLevel];
+    this.sky.setResolution(l.sky[0], l.sky[1]);
+    // Screen blocks follow the size of one card-art pixel on screen, so the
+    // whole scene snaps to the same grid as the cards.
+    const artPixel = 2 * this.root.scale.x;
+    const res = typeof this.crt.resolution === "number" ? this.crt.resolution : this.app.renderer.resolution;
+    const block = l.block > 0 ? Math.max(1.5, l.block * artPixel) * res : 1;
+    this.crt.configure(block, l.curve, l.fringe);
+  }
+
   private layout() {
     const { width, height } = this.app.screen;
     const top = 58; // the HTML top bar
@@ -386,6 +416,7 @@ export class Table {
     this.base = { x: (width - DESIGN_W * s) / 2, y: top + (height - top - DESIGN_H * s) / 2 };
     this.root.position.copyFrom(this.base);
     this.sky.cover(width, height);
+    this.setPixelLevel(this.pixelLevel);
   }
 
   seatAnchor(seat: Seat): Point {
@@ -602,7 +633,7 @@ export class Table {
     const ladder = model.contract === "jacks_ladder";
     const hand = sortHand(model.hand, ladder);
     const n = hand.length;
-    const spacing = Math.min(70, 580 / Math.max(n, 1));
+    const spacing = Math.min(80, 640 / Math.max(n, 1));
     const out = new Map<Card, Target>();
     const anchor = HAND_ANCHOR[0];
     hand.forEach((card, i) => {
@@ -698,9 +729,16 @@ export class Table {
       s.face.on("pointertap", () => {
         const t = this.currentTargets.get(key);
         if (t && this.model?.hand.includes(card)) this.handlers.onCardTap(card, !!t.playable);
+        else if (t && this.model?.lastTrick?.cards.includes(card)) this.handlers.onLastTrickTap();
       });
       s.face.on("pointerover", () => {
         const t = this.currentTargets.get(key);
+        if (t && this.model?.lastTrick?.cards.includes(card) && !this.model.trick.some((x) => x.card === card)) {
+          s.face.cursor = "zoom-in";
+          gsap.to(s, { hover: 0.6, duration: 0.3, ease: "back.out(2.5)" });
+          return;
+        }
+        s.face.cursor = "pointer";
         if (!t || !this.model?.hand.includes(card)) return;
         gsap.to(s, { hover: t.playable ? 1 : 0.25, duration: 0.35, ease: "back.out(2.5)" });
         s.zIndex = 500;

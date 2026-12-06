@@ -531,6 +531,27 @@ b { color: var(--gold); font-weight: 700; }
 .settings { display: flex; flex-direction: column; gap: 1.1rem; }
 .setting { display: grid; grid-template-columns: 6rem 1fr; align-items: center; gap: 1rem; font-weight: 600; }
 .setting input[type="range"] { accent-color: var(--gold); }
+.pixel-setting { display: flex; align-items: center; gap: 0.8rem; }
+.pixel-setting input[type="range"] { flex: 1; }
+.pixel-name { min-width: 4.5em; text-align: right; color: var(--gold); font-family: var(--display); font-size: 1.25rem; }
+
+/* The pixel level also sets how strong the scanlines are. */
+[data-pixel="0"] body::after { background: none; }
+[data-pixel="1"] body::after {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.07) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 65%, rgba(0, 0, 0, 0.35) 100%);
+}
+[data-pixel="3"] body::after {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 4px),
+    radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.6) 100%);
+}
+[data-pixel="4"] body::after {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0 2px, transparent 2px 5px),
+    radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.65) 100%);
+}
 .setting input[type="checkbox"] { accent-color: var(--gold); width: 1.2rem; height: 1.2rem; justify-self: start; }
 
 /* ---------- Motion ---------- */
@@ -558,3 +579,28 @@ b { color: var(--gold); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* ---------- the last trick, enlarged ---------- */
+.trick-view { display: flex; justify-content: center; gap: clamp(0.6rem, 2vw, 1.4rem); flex-wrap: wrap; padding: 0.4rem 0 0.2rem; cursor: zoom-out; }
+.trick-card { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.55rem; animation: deal-in 0.4s var(--pop) both; }
+.trick-card img {
+  width: clamp(110px, 17vw, 200px);
+  aspect-ratio: 100 / 140;
+  image-rendering: pixelated;
+  box-shadow: 0 0 0 3px var(--ink), 0 8px 0 3px var(--ink);
+  border-radius: 6px;
+  transition: transform 0.2s var(--pop);
+}
+.trick-card:hover img { transform: translateY(-6px) rotate(-1.5deg); }
+.trick-card.won img { box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--gold), 0 11px 0 6px var(--ink); }
+.trick-card figcaption { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.trick-card .who { font-family: var(--display); font-size: 1.5rem; }
+.trick-card .trick-tag { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.trick-card.won .trick-tag { color: var(--gold); }
+.trick-foot { text-align: center; margin-top: 1rem; }
+@keyframes deal-in { from { opacity: 0; transform: translateY(18px) scale(0.85); } }
+
+/* Pixel range sliders. */
+.setting input[type="range"] { appearance: none; -webkit-appearance: none; height: 12px; background: var(--ink); border-radius: 0; box-shadow: 0 0 0 2px var(--edge); }
+.setting input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 24px; background: var(--gold); box-shadow: 0 0 0 3px var(--ink), 0 4px 0 3px var(--ink); cursor: pointer; }
+.setting input[type="range"]::-moz-range-thumb { width: 16px; height: 24px; border: 0; border-radius: 0; background: var(--gold); box-shadow: 0 0 0 3px var(--ink), 0 4px 0 3px var(--ink); cursor: pointer; }

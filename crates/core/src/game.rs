@@ -331,12 +331,17 @@ impl Match {
             Phase::Playing => {
                 let deal = self.deal.as_ref().expect("a deal is in progress");
                 match deal.to_play() {
-                    Some(seat) if deal.must_pass(seat) => vec![Action::Pass],
-                    Some(seat) => deal
-                        .legal_moves(seat)
-                        .iter()
-                        .map(Action::PlayCard)
-                        .collect(),
+                    Some(seat) => {
+                        let mut actions: Vec<Action> = deal
+                            .legal_moves(seat)
+                            .iter()
+                            .map(Action::PlayCard)
+                            .collect();
+                        if deal.may_pass(seat) {
+                            actions.push(Action::Pass);
+                        }
+                        actions
+                    }
                     None => Vec::new(),
                 }
             }

@@ -13,15 +13,30 @@ export interface TableModel {
   trick: { seat: Seat; card: Card }[];
   ladder: Card[];
   /** The only collected cards anyone may see: the last trick, and who took it. */
-  lastTrick: { winner: Seat; cards: Card[] } | null;
+  lastTrick: LastTrick | null;
   tricksWon: number[];
   finished: Seat[];
   totals: number[];
   toPlay: Seat | null;
   /** The human's legal cards when it is their turn to play, else null. */
   playable: Card[] | null;
-  /** True when the human may (must) pass in Jack's Ladder. */
-  mustPass: boolean;
+  /** Whether the human may pass in Jack's Ladder (see [[passingFor]]). */
+  passing: Passing;
+}
+
+/** "must": no card fits. "may": only aces fit, so the human may hold them back. */
+export type Passing = null | "must" | "may";
+
+export function passingFor(view: PlayerView): Passing {
+  if (!view.legal.some((a) => a.type === "pass")) return null;
+  return view.legal.length === 1 ? "must" : "may";
+}
+
+/** A finished trick: who led it, the cards in play order, who took it. */
+export interface LastTrick {
+  leader: Seat;
+  winner: Seat;
+  cards: Card[];
 }
 
 export function modelFromView(view: PlayerView, names: string[]): TableModel {
@@ -41,13 +56,13 @@ export function modelFromView(view: PlayerView, names: string[]): TableModel {
     handSizes: [...view.hand_sizes],
     trick: view.current_trick.map(([seat, card]) => ({ seat, card })),
     ladder: [...view.table],
-    lastTrick: last ? { winner: last.winner, cards: [...last.cards] } : null,
+    lastTrick: last ? { leader: last.leader, winner: last.winner, cards: [...last.cards] } : null,
     tricksWon: [...(view.tricks_won ?? [0, 0, 0, 0])],
     finished: [...view.finished],
     totals: [...view.totals],
     toPlay: view.phase === "choosing_contract" ? view.master : view.to_play,
     playable,
-    mustPass: myTurn && view.legal.length === 1 && view.legal[0].type === "pass",
+    passing: myTurn ? passingFor(view) : null,
   };
 }
 
@@ -58,7 +73,7 @@ export function cloneModel(m: TableModel): TableModel {
     handSizes: [...m.handSizes],
     trick: [...m.trick],
     ladder: [...m.ladder],
-    lastTrick: m.lastTrick ? { winner: m.lastTrick.winner, cards: [...m.lastTrick.cards] } : null,
+    lastTrick: m.lastTrick ? { ...m.lastTrick, cards: [...m.lastTrick.cards] } : null,
     tricksWon: [...m.tricksWon],
     finished: [...m.finished],
     totals: [...m.totals],

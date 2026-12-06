@@ -2,9 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::card::{Card, CardSet, Suit};
+use crate::card::{Card, CardSet, Rank, Suit};
 use crate::contract::{Contract, ContractSet};
-use crate::deal::{ladder_playable, Move, TrickRecord};
+use crate::deal::{ladder_playable, Move, TrickRecord, CARDS_PER_HAND};
 use crate::game::{Action, Phase};
 use crate::seat::{Seat, NUM_PLAYERS};
 
@@ -124,10 +124,23 @@ impl PlayerView {
             }
             Some(_) => {
                 let mut table = CardSet::EMPTY;
+                let mut held = [CARDS_PER_HAND; NUM_PLAYERS];
                 for &(seat, card) in &self.moves {
                     match card {
-                        Some(card) => table.insert(card),
-                        None => absent[seat] = absent[seat].union(ladder_playable(table)),
+                        Some(card) => {
+                            table.insert(card);
+                            held[seat] -= 1;
+                        }
+                        // A pass shows that nothing fitted, except perhaps an
+                        // ace held back while other cards remained in hand.
+                        None => {
+                            let aces_too = held[seat] == 1;
+                            let fits = ladder_playable(table)
+                                .iter()
+                                .filter(|c| c.rank() != Rank::Ace || aces_too)
+                                .collect::<CardSet>();
+                            absent[seat] = absent[seat].union(fits)
+                        }
                     }
                 }
             }

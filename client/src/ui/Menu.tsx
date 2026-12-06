@@ -1,6 +1,7 @@
 import type { Controller, Difficulty, Snapshot, Speed } from "../game/controller";
 import { play } from "../audio/sound";
 import { Spark } from "./icons";
+import { PixelSlider } from "./modals";
 
 const DIFFICULTIES: { id: Difficulty; label: string; stars: number; note: string; tone: string }[] = [
   { id: "easy", label: "Apprentice", stars: 1, note: "Plays by simple rules", tone: "cyan" },
@@ -98,6 +99,10 @@ export function Menu({ controller, snap, onRules }: { controller: Controller; sn
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="field">
+          <PixelSlider controller={controller} value={s.pixel} />
         </div>
 
         <div className="menu-actions">

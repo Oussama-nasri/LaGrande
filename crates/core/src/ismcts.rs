@@ -35,10 +35,11 @@ const ROOT: u8 = u8::MAX;
 
 /// Legal move codes for `seat` as a bitmask.
 fn legal_codes(deal: &Deal, seat: Seat) -> u64 {
-    if deal.must_pass(seat) {
-        1 << PASS
+    let cards = deal.legal_moves(seat).bits() as u64;
+    if deal.may_pass(seat) {
+        cards | 1 << PASS
     } else {
-        deal.legal_moves(seat).bits() as u64
+        cards
     }
 }
 

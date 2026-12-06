@@ -617,24 +617,84 @@ fn in_jacks_ladder_you_must_play_if_you_can_and_pass_only_if_you_cannot() {
 }
 
 #[test]
+fn in_jacks_ladder_an_ace_earns_another_turn() {
+    let mut hands = ladder_hands();
+    // Seat 0 holds the whole heart row except the 7, plus the 7 of spades.
+    hands[0] = set("JH QH KH AH 10H 9H 8H 7S");
+    hands[1] = set("7H 10S 9S 8S JS QS KS AS");
+    let mut deal = Deal::new(Contract::JacksLadder, 0, hands);
+    // Build hearts up to the King, everyone else playing in between.
+    deal.play(0, card("JH")).unwrap();
+    deal.play(1, card("JS")).unwrap();
+    deal.play(2, card("JD")).unwrap();
+    deal.play(3, card("JC")).unwrap();
+    deal.play(0, card("QH")).unwrap();
+    deal.play(1, card("QS")).unwrap();
+    deal.play(2, card("QD")).unwrap();
+    deal.play(3, card("QC")).unwrap();
+    deal.play(0, card("KH")).unwrap();
+    deal.play(1, card("KS")).unwrap();
+    deal.play(2, card("KD")).unwrap();
+    deal.play(3, card("KC")).unwrap();
+    assert_eq!(
+        deal.play(0, card("10H")).map(|_| deal.to_play()),
+        Ok(Some(1)),
+        "an ordinary card passes the turn on"
+    );
+    deal.play(1, card("AS")).unwrap();
+    assert_eq!(
+        deal.to_play(),
+        Some(1),
+        "after an ace the same player goes again"
+    );
+    deal.play(1, card("10S")).unwrap();
+    assert_eq!(deal.to_play(), Some(2));
+}
+
+#[test]
+fn in_jacks_ladder_an_ace_may_be_held_back_when_it_is_the_only_card_that_fits() {
+    let mut deal = Deal::new(
+        Contract::JacksLadder,
+        0,
+        [
+            set("AH 7S 8S 9S 10S 7D 8D 9D"),
+            set("JH JS JD JC QS QD QC KS"),
+            set("QH KD KC AS AD AC 10D 7C"),
+            set("KH 7H 8H 9H 10H 8C 9C 10C"),
+        ],
+    );
+    assert!(deal.must_pass(0), "no Jack, nothing fits");
+    deal.pass(0).unwrap();
+    deal.play(1, card("JH")).unwrap();
+    deal.play(2, card("QH")).unwrap();
+    deal.play(3, card("KH")).unwrap();
+    assert_eq!(deal.legal_moves(0), set("AH"));
+    assert!(!deal.must_pass(0), "the ace fits");
+    assert!(deal.may_pass(0), "but an ace may be held back");
+    deal.pass(0).unwrap();
+    assert_eq!(deal.to_play(), Some(1));
+    assert!(!deal.may_pass(1), "Jacks fit, so seat 1 must play");
+    assert_eq!(deal.pass(1), Err(PlayError::CannotPass));
+}
+
+#[test]
 fn jacks_ladder_ends_when_two_players_are_out_and_the_master_scores_double() {
     // Each seat holds one whole suit, so every seat can always play, and the
     // master (seat 0) runs out first.
     let mut deal = Deal::new(Contract::JacksLadder, 0, ladder_hands());
     let mut rng = ChaCha8Rng::seed_from_u64(1);
     random_playout(&mut deal, &mut rng);
-    assert_eq!(
-        deal.finish_order(),
-        &[0, 1],
-        "seat 0 then seat 1 empty their hands"
-    );
-    assert_eq!(deal.base_points(), [-100, -50, 0, 0]);
-    assert_eq!(
-        deal.points(),
-        [-200, -50, 0, 0],
-        "the master's -100 counts double"
-    );
-    assert!(!deal.hand(2).is_empty() && !deal.hand(3).is_empty());
+    let order = deal.finish_order().to_vec();
+    assert_eq!(order.len(), 2, "two players emptied their hands");
+    let mut base = [0; 4];
+    base[order[0]] = -100;
+    base[order[1]] = -50;
+    assert_eq!(deal.base_points(), base);
+    let mut points = base;
+    points[0] *= 2;
+    assert_eq!(deal.points(), points, "the master's points count double");
+    let still_holding = (0..4).filter(|&s| !deal.hand(s).is_empty()).count();
+    assert_eq!(still_holding, 2);
 }
 
 #[test]
@@ -674,7 +734,7 @@ fn finished_players_are_skipped_and_every_ladder_deal_terminates() {
 }
 
 #[test]
-fn the_match_offers_pass_only_when_no_card_fits() {
+fn the_match_offers_pass_only_when_no_card_fits_or_only_an_ace_does() {
     for seed in 0..30 {
         let mut game = Match::new(seed, RuleConfig::default());
         game.apply(0, Action::ChooseContract(Contract::JacksLadder))
@@ -684,8 +744,13 @@ fn the_match_offers_pass_only_when_no_card_fits() {
             let seat = game.current_player().unwrap();
             let legal = game.legal_actions();
             let fits = game.deal().unwrap().legal_moves(seat);
+            let hand = game.deal().unwrap().hand(seat);
+            let only_aces = !fits.is_empty() && fits.iter().all(|c| c.rank() == Rank::Ace);
             if fits.is_empty() {
                 assert_eq!(legal, vec![Action::Pass]);
+            } else if only_aces && hand.len() > 1 {
+                assert!(legal.contains(&Action::Pass));
+                assert_eq!(legal.len() as u32, fits.len() + 1);
             } else {
                 assert!(!legal.contains(&Action::Pass));
                 assert_eq!(legal.len() as u32, fits.len());

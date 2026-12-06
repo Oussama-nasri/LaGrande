@@ -58,7 +58,7 @@ export const CONTRACT_SHORT: Record<Contract, string> = {
   ladies_night: "Avoid queens — 20 each",
   greedy_hands: "Avoid tricks — 5 each",
   la_grande: "Every trick rule at once",
-  jacks_ladder: "Empty your hand first: −100, second −50",
+  jacks_ladder: "Empty your hand first: −100, second −50. Aces play again",
 };
 
 /** A motif per game, used on the game-choice cards. */

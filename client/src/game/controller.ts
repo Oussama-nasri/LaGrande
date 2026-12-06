@@ -15,7 +15,7 @@ import type {
 } from "../engine/protocol";
 import { play, setVolume } from "../audio/sound";
 import type { Table } from "../table/Table";
-import { cloneModel, modelFromView, type TableModel } from "./model";
+import { cloneModel, modelFromView, passingFor, type LastTrick, type Passing, type TableModel } from "./model";
 import { SUIT_SYMBOL, suitOf, type SuitLetter } from "./cards";
 
 export type Difficulty = "easy" | "medium" | "hard";
@@ -27,6 +27,8 @@ export interface Settings {
   volume: number;
   muted: boolean;
   name: string;
+  /** How pixelated the screen looks, 0 (crisp) to 4 (very coarse). */
+  pixel: number;
 }
 
 export interface DealResult {
@@ -53,7 +55,10 @@ export interface Snapshot {
   state: EngineState | null;
   names: string[];
   choosing: boolean;
-  mustPass: boolean;
+  /** In Jack's Ladder: "must" when no card fits, "may" when only aces fit. */
+  passing: Passing;
+  /** The last trick, shown enlarged after the player clicks it. */
+  viewingTrick: LastTrick | null;
   dealResult: DealResult | null;
   matchEnd: { totals: number[]; winners: Seat[] } | null;
   banner: Banner | null;
@@ -78,7 +83,7 @@ const SPEED = {
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 function loadSettings(): Settings {
-  const defaults: Settings = { difficulty: "medium", speed: "normal", volume: 0.8, muted: false, name: "You" };
+  const defaults: Settings = { difficulty: "medium", speed: "normal", volume: 0.8, muted: false, name: "You", pixel: 2 };
   try {
     return { ...defaults, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") };
   } catch {
@@ -103,7 +108,8 @@ export class Controller {
     state: null,
     names: [],
     choosing: false,
-    mustPass: false,
+    passing: null,
+    viewingTrick: null,
     dealResult: null,
     matchEnd: null,
     banner: null,
@@ -115,7 +121,10 @@ export class Controller {
   };
 
   constructor(private table: Table) {
-    table.setHandlers({ onCardTap: (card, playable) => this.tapCard(card, playable) });
+    table.setHandlers({
+      onCardTap: (card, playable) => this.tapCard(card, playable),
+      onLastTrickTap: () => this.viewLastTrick(),
+    });
   }
 
   // --- store plumbing for React's useSyncExternalStore ---
@@ -154,6 +163,8 @@ export class Controller {
   private applySettings(s: Settings) {
     setVolume(s.volume, s.muted);
     this.table.speed = SPEED[s.speed].table;
+    this.table.setPixelLevel(s.pixel);
+    document.documentElement.dataset.pixel = String(s.pixel);
   }
 
   private botsFor(d: Difficulty): string {
@@ -203,7 +214,7 @@ export class Controller {
       dealResult: null,
       matchEnd: null,
       choosing: false,
-      mustPass: false,
+      passing: null,
       busy: true,
     });
     this.model = modelFromView(state.view, this.snap.names);
@@ -221,7 +232,7 @@ export class Controller {
     this.continueResolve = null;
     this.table.clear();
     this.table.menu();
-    this.set({ screen: "menu", state: null, dealResult: null, matchEnd: null, choosing: false, mustPass: false, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
+    this.set({ screen: "menu", state: null, dealResult: null, matchEnd: null, choosing: false, passing: null, viewingTrick: null, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
   }
 
   /** Plays bot turns until it is the human's turn or the match ends. */
@@ -235,10 +246,10 @@ export class Controller {
       if (state.current_player === HUMAN) {
         const view = state.view;
         const choosing = view.phase === "choosing_contract";
-        const mustPass = !choosing && view.legal.length === 1 && view.legal[0].type === "pass";
+        const passing = choosing ? null : passingFor(view);
         this.model = modelFromView(view, this.snap.names);
         await this.table.render(this.model);
-        this.set({ busy: false, choosing, mustPass });
+        this.set({ busy: false, choosing, passing });
         play("turn");
         return;
       }
@@ -306,7 +317,10 @@ export class Controller {
           this.table.lastLadderOrigin = this.table.seatAnchor(ev.seat);
         } else m.trick.push({ seat: ev.seat, card: ev.card });
         m.playable = null;
-        m.toPlay = (ev.seat + 1) % 4;
+        // In Jack's Ladder an ace earns another turn, unless it was the last card.
+        const again = m.contract === "jacks_ladder" && ev.card.startsWith("A") && m.handSizes[ev.seat] > 0;
+        m.toPlay = again ? ev.seat : (ev.seat + 1) % 4;
+        if (again) this.table.floatText(ev.seat, "Again!", "#ffc23d", 28);
         this.model = m;
         // Each card of a trick lands a little higher in pitch.
         play("play", { rate: 1 + 0.07 * (m.contract === "jacks_ladder" ? 0 : m.trick.length - 1) });
@@ -336,7 +350,7 @@ export class Controller {
         const t = ev.trick;
         m.trick = [];
         // Only the last trick stays visible; the points stay secret until the deal ends.
-        m.lastTrick = { winner: t.winner, cards: [...t.cards] };
+        m.lastTrick = { leader: t.leader, winner: t.winner, cards: [...t.cards] };
         m.tricksWon[t.winner] += 1;
         m.toPlay = t.winner;
         this.model = m;
@@ -422,7 +436,7 @@ export class Controller {
   private async human(action: Action) {
     if (this.snap.busy || this.snap.state?.current_player !== HUMAN) return;
     const token = this.runToken;
-    this.set({ busy: true, choosing: false, mustPass: false });
+    this.set({ busy: true, choosing: false, passing: null });
     let step: StepResult;
     try {
       step = await this.engine.act(action);
@@ -444,6 +458,17 @@ export class Controller {
     return this.human({ type: "pass" });
   }
 
+  viewLastTrick() {
+    const t = this.model?.lastTrick;
+    if (!t) return;
+    play("click");
+    this.set({ viewingTrick: { ...t, cards: [...t.cards] } });
+  }
+
+  closeTrick() {
+    if (this.snap.viewingTrick) this.set({ viewingTrick: null });
+  }
+
   private tapCard(card: Card, playable: boolean) {
     const state = this.snap.state;
     if (!state || this.snap.busy) return;
@@ -462,7 +487,7 @@ export class Controller {
   private whyIllegal(card: Card): string {
     const view = this.snap.state!.view;
     if (view.contract === "jacks_ladder") {
-      return view.legal.some((a) => a.type === "pass")
+      return passingFor(view) === "must"
         ? "No card fits: you must pass"
         : `The ${card.slice(0, -1)}${SUIT_SYMBOL[suitOf(card)]} does not fit a row yet`;
     }

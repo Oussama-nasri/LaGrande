@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { DealSummary } from "../engine/protocol";
 import type { Controller, Snapshot, Speed } from "../game/controller";
+import type { LastTrick } from "../game/model";
+import { cardImage } from "../table/cardArt";
 
 function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   return (
@@ -118,6 +120,11 @@ export function RulesModal({ snap, onClose }: { snap: Snapshot; onClose: () => v
             Each suit builds a row 7 · 8 · 9 · 10 · J · Q · K · A, starting from its Jack and growing outwards. Any
             Jack may be laid at any time. If a card of yours fits you must play one; if none fits you pass.
           </p>
+          <p>
+            <b>Aces.</b> Laying an ace earns you another turn straight away, and aces can chain. An ace still needs
+            its King on the row. If the only cards that fit are aces you may hold them back and pass, unless the ace
+            is your last card.
+          </p>
           <h3>The grand sweep</h3>
           <p>
             In La Grande, a player who takes <b>all 32 cards</b> scores <b>−100</b> instead of the penalties
@@ -129,6 +136,52 @@ export function RulesModal({ snap, onClose }: { snap: Snapshot; onClose: () => v
           <p><kbd>H</kbd> hint · <kbd>S</kbd> score sheet · <kbd>R</kbd> rules · <kbd>P</kbd> pass · <kbd>Enter</kbd> next deal · <kbd>Esc</kbd> close</p>
         </section>
       </div>
+    </Modal>
+  );
+}
+
+const PIXEL_NAMES = ["Crisp", "Soft", "Arcade", "Chunky", "Retro"];
+
+/** The pixel level, from crisp to very coarse. */
+export function PixelSlider({ controller, value }: { controller: Controller; value: number }) {
+  return (
+    <label className="setting pixel-setting">
+      <span>Pixels</span>
+      <input
+        type="range"
+        min={0}
+        max={4}
+        step={1}
+        value={value}
+        onChange={(e) => controller.updateSettings({ pixel: Number(e.target.value) })}
+      />
+      <span className="pixel-name">{PIXEL_NAMES[value] ?? ""}</span>
+    </label>
+  );
+}
+
+/** The last trick, big: the cards in the order they were played, and who took it. */
+export function LastTrickModal({ snap, trick, onClose }: { snap: Snapshot; trick: LastTrick; onClose: () => void }) {
+  return (
+    <Modal title="Last trick" onClose={onClose} wide>
+      <div className="trick-view" onClick={onClose}>
+        {trick.cards.map((card, i) => {
+          const seat = (trick.leader + i) % 4;
+          const won = seat === trick.winner;
+          return (
+            <figure key={card} className={`trick-card ${won ? "won" : ""}`} style={{ animationDelay: `${i * 0.06}s` }}>
+              <img src={cardImage(card)} alt={card} draggable={false} />
+              <figcaption>
+                <span className="who">{snap.names[seat]}</span>
+                <span className="trick-tag">{[i === 0 && "led", won && "took it"].filter(Boolean).join(" · ") || " "}</span>
+              </figcaption>
+            </figure>
+          );
+        })}
+      </div>
+      <p className="muted small trick-foot">
+        {snap.names[trick.winner]} took this trick. Older tricks stay face down.
+      </p>
     </Modal>
   );
 }
@@ -149,6 +202,7 @@ export function SettingsModal({ controller, snap, onClose }: { controller: Contr
             onChange={(e) => controller.updateSettings({ volume: Number(e.target.value), muted: false })}
           />
         </label>
+        <PixelSlider controller={controller} value={s.pixel} />
         <label className="setting">
           <span>Sound</span>
           <input type="checkbox" checked={!s.muted} onChange={(e) => controller.updateSettings({ muted: !e.target.checked })} />
