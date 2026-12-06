@@ -16,11 +16,83 @@ import { CARD_H, CARD_W, cardTextures, suitCanvas, type CardTextures } from "./c
 import { CrtFilter, NebulaSky, type Mood } from "./fx";
 import { P, Pix, hex, pixelTextureFrom, pixelate, type Bitmap } from "./pixel";
 
-/** Design resolution; the whole table is scaled to fit the window. */
-export const DESIGN_W = 1280;
-export const DESIGN_H = 800;
-
 type Point = { x: number; y: number };
+
+/**
+ * Where everything sits, in design units. The table is drawn at one of two
+ * design resolutions and scaled to fit the window: a wide one for desktops,
+ * laptops and phones held sideways, and a tall one for phones and tablets
+ * held upright, where the opponents share the top edge and the hand runs big
+ * across the bottom.
+ */
+interface Geometry {
+  portrait: boolean;
+  w: number;
+  h: number;
+  handScale: number;
+  /** Width the hand may spread over, and the widest gap between two cards. */
+  handSpread: number;
+  handGap: number;
+  center: Point;
+  /** Positions by relative seat: 0 = you (bottom), 1 = left, 2 = top, 3 = right. */
+  handAnchor: Point[];
+  trickPos: Point[];
+  platePos: Point[];
+  /** Where the last collected trick is shown: in the winner's patch of sky. */
+  skyPos: Point[];
+  /** Where each player lays the card they drew for master. */
+  drawPos: Point[];
+  ladderDX: number;
+  ladderDY: number;
+  ladderScale: number;
+  /** The middle of the four Jack's Ladder rows. */
+  ladderCenter: Point;
+  /** Width of the face-down spread in the draw for master. */
+  spreadWidth: number;
+}
+
+const WIDE: Geometry = {
+  portrait: false,
+  w: 1280,
+  h: 800,
+  handScale: 0.68,
+  handSpread: 640,
+  handGap: 80,
+  center: { x: 640, y: 392 },
+  handAnchor: [{ x: 640, y: 680 }, { x: 84, y: 400 }, { x: 640, y: 64 }, { x: 1196, y: 400 }],
+  trickPos: [{ x: 640, y: 474 }, { x: 546, y: 392 }, { x: 640, y: 310 }, { x: 734, y: 392 }],
+  platePos: [{ x: 228, y: 724 }, { x: 108, y: 196 }, { x: 392, y: 66 }, { x: 1172, y: 196 }],
+  skyPos: [{ x: 1112, y: 728 }, { x: 108, y: 610 }, { x: 888, y: 66 }, { x: 1172, y: 610 }],
+  drawPos: [{ x: 640, y: 566 }, { x: 250, y: 392 }, { x: 640, y: 196 }, { x: 1030, y: 392 }],
+  ladderDX: 80,
+  ladderDY: 112,
+  ladderScale: 0.38,
+  // A little above the table centre, clear of the hand.
+  ladderCenter: { x: 650, y: 358 },
+  spreadWidth: 460,
+};
+
+const TALL: Geometry = {
+  portrait: true,
+  w: 720,
+  h: 1280,
+  handScale: 0.92,
+  handSpread: 496,
+  handGap: 84,
+  center: { x: 360, y: 600 },
+  handAnchor: [{ x: 360, y: 1150 }, { x: 140, y: 92 }, { x: 360, y: 92 }, { x: 580, y: 92 }],
+  trickPos: [{ x: 360, y: 690 }, { x: 262, y: 600 }, { x: 360, y: 510 }, { x: 458, y: 600 }],
+  platePos: [{ x: 96, y: 960 }, { x: 140, y: 236 }, { x: 360, y: 236 }, { x: 580, y: 236 }],
+  skyPos: [{ x: 600, y: 960 }, { x: 140, y: 318 }, { x: 360, y: 318 }, { x: 580, y: 318 }],
+  drawPos: [{ x: 360, y: 820 }, { x: 160, y: 600 }, { x: 360, y: 400 }, { x: 560, y: 600 }],
+  ladderDX: 78,
+  ladderDY: 126,
+  ladderScale: 0.42,
+  ladderCenter: { x: 372, y: 610 },
+  spreadWidth: 470,
+};
+
+let G: Geometry = WIDE;
 
 interface Target {
   x: number;
@@ -47,26 +119,12 @@ const PIXEL_LEVELS = [
   { sky: [150, 94], block: 1.5, curve: 0.065, fringe: 0.9 },
 ] as const;
 
-const HAND_SCALE = 0.68;
 const BACK_SCALE = 0.3;
 const TRICK_SCALE = 0.46;
-const LADDER_SCALE = 0.38;
 const LAST_SCALE = 0.21;
-
-const CENTER: Point = { x: 640, y: 392 };
-/** Positions by relative seat: 0 = you (bottom), 1 = left, 2 = top, 3 = right. */
-const HAND_ANCHOR: Point[] = [{ x: 640, y: 680 }, { x: 84, y: 400 }, { x: 640, y: 64 }, { x: 1196, y: 400 }];
 const HAND_ROTATION = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
-const TRICK_POS: Point[] = [{ x: 640, y: 474 }, { x: 546, y: 392 }, { x: 640, y: 310 }, { x: 734, y: 392 }];
-const PLATE_POS: Point[] = [{ x: 228, y: 724 }, { x: 108, y: 196 }, { x: 392, y: 66 }, { x: 1172, y: 196 }];
-/** Where the last collected trick is shown: in the winner's patch of sky. */
-const SKY_POS: Point[] = [{ x: 1112, y: 728 }, { x: 108, y: 610 }, { x: 888, y: 66 }, { x: 1172, y: 610 }];
-/** Where each player lays the card they drew for master. */
-const DRAW_POS: Point[] = [{ x: 640, y: 566 }, { x: 250, y: 392 }, { x: 640, y: 196 }, { x: 1030, y: 392 }];
-const LADDER_DX = 80;
-const LADDER_DY = 112;
-/** The middle of the four Jack's Ladder rows: a little above the table centre, clear of the hand. */
-const LADDER_CENTER: Point = { x: 650, y: 358 };
+/** How an opponent's face-down fan is turned: upright tables put them all along the top edge. */
+const backRotation = (rel: number) => (G.portrait ? Math.PI : HAND_ROTATION[rel]);
 
 /** Each seat's constellation: eight stars, one per trick. */
 const CONSTELLATIONS: [number, number][][] = [
@@ -361,9 +419,10 @@ export class Table {
     this.buildTwinkles();
     this.buildAstrolabe();
     this.buildLadderGuide();
+    this.ladderGuide.alpha = 0;
     for (let rel = 0; rel < 4; rel++) {
       const plate = new Constellation(rel, this.starTexture, halo);
-      plate.position.copyFrom(PLATE_POS[rel]);
+      plate.position.copyFrom(G.platePos[rel]);
       plate.visible = false;
       this.plates.push(plate);
       this.plateLayer.addChild(plate);
@@ -416,28 +475,65 @@ export class Table {
 
   private layout() {
     const { width, height } = this.app.screen;
-    const top = 58; // the HTML top bar
-    const s = Math.min(width / DESIGN_W, (height - top) / DESIGN_H);
+    // The HTML top bar, whose height the stylesheet may shrink on small screens.
+    const bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--topbar-h"));
+    const top = (Number.isFinite(bar) ? bar : 56) + 2;
+    // Upright screens get the tall table.
+    const geometry = height - top > width * 1.15 ? TALL : WIDE;
+    if (geometry !== G) {
+      G = geometry;
+      this.placeScenery();
+    }
+    document.documentElement.dataset.table = G.portrait ? "tall" : "wide";
+    // Phones fold the small corner panels so they never cover the table.
+    if (G.portrait || height < 560) document.documentElement.dataset.fold = "";
+    else delete document.documentElement.dataset.fold;
+    const s = Math.min(width / G.w, (height - top) / G.h);
     this.root.scale.set(s);
-    this.base = { x: (width - DESIGN_W * s) / 2, y: top + (height - top - DESIGN_H * s) / 2 };
+    this.base = { x: (width - G.w * s) / 2, y: top + (height - top - G.h * s) / 2 };
     this.root.position.copyFrom(this.base);
     this.sky.cover(width, height);
     this.setPixelLevel(this.pixelLevel);
     // Where the top of the human's hand is on screen, so HTML panels (the game
     // picker) can stop above it and never hide the cards.
-    const handTop = this.base.y + (HAND_ANCHOR[0].y - (CARD_H * HAND_SCALE) / 2 - 14) * s;
+    const handTop = this.base.y + (G.handAnchor[0].y - (CARD_H * G.handScale) / 2 - 14) * s;
     document.documentElement.style.setProperty("--hand-top", `${Math.round(handTop)}px`);
     // The table's top-right corner on screen and its scale, for the small
-    // master's-games panel that sits in the empty corner above the right seat.
-    const corner = { x: this.base.x + (DESIGN_W - 8) * s, y: this.base.y + 6 * s };
+    // master's-games panel that sits in the empty corner above the right seat
+    // (on the tall table, just under the opponents' row).
+    const corner = { x: this.base.x + (G.w - 8) * s, y: this.base.y + (G.portrait ? 300 : 6) * s };
     const root = document.documentElement.style;
     root.setProperty("--corner-right", `${Math.round(width - corner.x)}px`);
     root.setProperty("--corner-top", `${Math.round(corner.y)}px`);
     root.setProperty("--corner-scale", `${Math.max(0.72, Math.min(1.25, s)).toFixed(3)}`);
   }
 
+  /** Puts the fixed scenery and every card where the current geometry wants them. */
+  private placeScenery() {
+    this.astrolabe.position.copyFrom(G.center);
+    this.plates.forEach((plate, rel) => plate.position.copyFrom(G.platePos[rel]));
+    const alpha = this.ladderGuide.alpha;
+    for (const child of this.ladderGuide.removeChildren()) child.destroy();
+    this.buildLadderGuide();
+    this.ladderGuide.alpha = alpha;
+    if (this.model) {
+      this.currentTargets = this.targets(this.model);
+      for (const [key, t] of this.currentTargets) {
+        const sprite = this.sprites.get(key);
+        if (!sprite) continue;
+        gsap.killTweensOf([sprite, sprite.scale]);
+        sprite.position.set(t.x, t.y);
+        sprite.rotation = t.rotation;
+        sprite.scale.set(t.scale);
+        sprite.flip = t.faceUp ? 0 : 1;
+      }
+      this.alidadeAngle = Number.NaN;
+      this.pointAt(this.model.toPlay);
+    }
+  }
+
   seatAnchor(seat: Seat): Point {
-    return HAND_ANCHOR[this.rel(seat)];
+    return G.handAnchor[this.rel(seat)];
   }
 
   // ---------- scenery ----------
@@ -449,9 +545,9 @@ export class Table {
       const r = Math.random;
       let x = 0, y = 0;
       do {
-        x = -200 + r() * (DESIGN_W + 400);
-        y = -120 + r() * (DESIGN_H + 240);
-      } while (Math.hypot((x - CENTER.x) / 1.6, y - CENTER.y) < 240);
+        x = -200 + r() * (G.w + 400);
+        y = -120 + r() * (G.h + 240);
+      } while (Math.hypot((x - G.center.x) / 1.6, y - G.center.y) < 240);
       s.position.set(x, y);
       s.scale.set(r() < 0.8 ? 0.5 : 1);
       s.alpha = 0;
@@ -587,15 +683,21 @@ export class Table {
     this.alidade.anchor.set(0.5);
     this.alidade.rotation = this.alidadeAngle;
     this.astrolabe.addChild(limb, this.rete, this.alidade);
-    this.astrolabe.position.copyFrom(CENTER);
+    this.astrolabe.position.copyFrom(G.center);
     // Hidden behind the menu; it fades in with the first deal.
     this.astrolabe.alpha = 0;
   }
 
   private pointAt(seat: Seat | null) {
     if (seat === null) return;
-    const a = HAND_ANCHOR[this.rel(seat)];
-    let target = Math.atan2(a.y - CENTER.y, a.x - CENTER.x);
+    const a = G.handAnchor[this.rel(seat)];
+    let target = Math.atan2(a.y - G.center.y, a.x - G.center.x);
+    if (Number.isNaN(this.alidadeAngle)) {
+      this.alidadeAngle = target;
+      gsap.killTweensOf(this.alidade);
+      this.alidade.rotation = target;
+      return;
+    }
     while (target - this.alidadeAngle > Math.PI) target -= Math.PI * 2;
     while (target - this.alidadeAngle < -Math.PI) target += Math.PI * 2;
     if (Math.abs(target - this.alidadeAngle) < 0.01) return;
@@ -604,24 +706,24 @@ export class Table {
   }
 
   private buildLadderGuide() {
-    const w = 8 * LADDER_DX + 140, h = 4 * LADDER_DY + 60;
+    const w = 8 * G.ladderDX + 140, h = 4 * G.ladderDY + 60;
     const x0 = 100, y0 = 40;
     const guide = new Sprite(
       pixelate(w, h, 3, (ctx) => {
         SUITS.forEach((_, i) => {
-          const y = y0 + i * LADDER_DY;
+          const y = y0 + i * G.ladderDY;
           ctx.fillStyle = "rgba(143,136,201,0.6)";
-          ctx.fillRect(x0 - 16, y - 1.5, 7 * LADDER_DX + 32, 3);
+          ctx.fillRect(x0 - 16, y - 1.5, 7 * G.ladderDX + 32, 3);
         });
       }, 0.3),
     );
-    guide.position.set(LADDER_CENTER.x - 3.5 * LADDER_DX - x0, LADDER_CENTER.y - 1.5 * LADDER_DY - y0);
+    guide.position.set(G.ladderCenter.x - 3.5 * G.ladderDX - x0, G.ladderCenter.y - 1.5 * G.ladderDY - y0);
     this.ladderGuide.addChild(guide);
     SUITS.forEach((suit, i) => {
-      const y = LADDER_CENTER.y + (i - 1.5) * LADDER_DY;
+      const y = G.ladderCenter.y + (i - 1.5) * G.ladderDY;
       const glyph = new Sprite(pixelTextureFrom(suitCanvas(suit), 36));
       glyph.anchor.set(0.5);
-      glyph.position.set(LADDER_CENTER.x - 3.5 * LADDER_DX - 62, y);
+      glyph.position.set(G.ladderCenter.x - 3.5 * G.ladderDX - 62, y);
       this.ladderGuide.addChild(glyph);
       // Each empty slot shows, in small type, which rank belongs there; a
       // placed card covers its label.
@@ -629,15 +731,14 @@ export class Table {
         const jack = rank === "J";
         const t = pixelText(rank, { fontFamily: "Jersey 10", fontSize: jack ? 32 : 26, fill: jack ? P.gold : "#c9c3f0", letterSpacing: 1, shadow: 2 });
         t.anchor.set(0.5);
-        t.position.set(LADDER_CENTER.x + (j - 3.5) * LADDER_DX, y);
+        t.position.set(G.ladderCenter.x + (j - 3.5) * G.ladderDX, y);
         this.ladderGuide.addChild(t);
       });
     });
     const label = pixelText("JACKS OPEN THE ROWS", { fontFamily: "Pixelify Sans", fontWeight: "700", fontSize: 13, fill: P.gold, letterSpacing: 2, shadow: 2 });
     label.anchor.set(0.5);
-    label.position.set(LADDER_CENTER.x + 0.5 * LADDER_DX, LADDER_CENTER.y - 1.5 * LADDER_DY - (CARD_H * LADDER_SCALE) / 2 - 12);
+    label.position.set(G.ladderCenter.x + 0.5 * G.ladderDX, G.ladderCenter.y - 1.5 * G.ladderDY - (CARD_H * G.ladderScale) / 2 - 12);
     this.ladderGuide.addChild(label);
-    this.ladderGuide.alpha = 0;
   }
 
   // ---------- layout of cards ----------
@@ -646,9 +747,9 @@ export class Table {
     const ladder = model.contract === "jacks_ladder";
     const hand = sortHand(model.hand, ladder);
     const n = hand.length;
-    const spacing = Math.min(80, 640 / Math.max(n, 1));
+    const spacing = Math.min(G.handGap, G.handSpread / Math.max(n - 1, 1));
     const out = new Map<Card, Target>();
-    const anchor = HAND_ANCHOR[0];
+    const anchor = G.handAnchor[0];
     hand.forEach((card, i) => {
       const t = n > 1 ? i / (n - 1) - 0.5 : 0;
       const playable = model.playable?.includes(card) ?? false;
@@ -656,7 +757,7 @@ export class Table {
         x: anchor.x + (i - (n - 1) / 2) * spacing,
         y: anchor.y + t * t * 34,
         rotation: t * 0.22,
-        scale: HAND_SCALE,
+        scale: G.handScale,
         faceUp: true,
         z: 200 + i,
         playable,
@@ -669,14 +770,14 @@ export class Table {
 
   private backPositions(seat: Seat, count: number): Target[] {
     const rel = this.rel(seat);
-    const a = HAND_ANCHOR[rel];
+    const a = G.handAnchor[rel];
     const out: Target[] = [];
     for (let i = 0; i < count; i++) {
       const t = count > 1 ? i / (count - 1) - 0.5 : 0;
       const off = (i - (count - 1) / 2) * 15;
       const bow = t * t * 22;
-      let x = a.x, y = a.y, rot = HAND_ROTATION[rel];
-      if (rel === 2) {
+      let x = a.x, y = a.y, rot = backRotation(rel);
+      if (rel === 2 || G.portrait) {
         x -= off;
         y -= bow;
         rot -= t * 0.18;
@@ -697,7 +798,7 @@ export class Table {
   private ladderPosition(card: Card): Point {
     const row = SUITS.indexOf(suitOf(card));
     const col = LADDER_ORDER.indexOf(rankOf(card));
-    return { x: LADDER_CENTER.x + (col - 3.5) * LADDER_DX, y: LADDER_CENTER.y + (row - 1.5) * LADDER_DY };
+    return { x: G.ladderCenter.x + (col - 3.5) * G.ladderDX, y: G.ladderCenter.y + (row - 1.5) * G.ladderDY };
   }
 
   private targets(model: TableModel): Map<string, Target> {
@@ -708,15 +809,15 @@ export class Table {
       this.backPositions(seat, model.handSizes[seat]).forEach((t, i) => out.set(`back:${seat}:${i}`, t));
     }
     model.trick.forEach(({ seat, card }, i) => {
-      const p = TRICK_POS[this.rel(seat)];
+      const p = G.trickPos[this.rel(seat)];
       out.set(card, { x: p.x, y: p.y, rotation: (hash(card) - 0.5) * 0.26, scale: TRICK_SCALE, faceUp: true, z: 300 + i, sway: 0.6 });
     });
     model.ladder.forEach((card) => {
-      out.set(card, { ...this.ladderPosition(card), rotation: 0, scale: LADDER_SCALE, faceUp: true, z: 50 + LADDER_ORDER.indexOf(rankOf(card)), sway: 0 });
+      out.set(card, { ...this.ladderPosition(card), rotation: 0, scale: G.ladderScale, faceUp: true, z: 50 + LADDER_ORDER.indexOf(rankOf(card)), sway: 0 });
     });
     // The last trick: small and face up in the winner's sky. Older ones are gone.
     if (model.lastTrick) {
-      const p = SKY_POS[this.rel(model.lastTrick.winner)];
+      const p = G.skyPos[this.rel(model.lastTrick.winner)];
       model.lastTrick.cards.forEach((card, i) => {
         out.set(card, { x: p.x + (i - 1.5) * 27, y: p.y, rotation: (i - 1.5) * 0.08, scale: LAST_SCALE, faceUp: true, z: 30 + i, sway: 0.25 });
       });
@@ -726,13 +827,13 @@ export class Table {
 
   /** Where a card that is new to the table comes from. */
   private origin(key: string, model: TableModel, deal: boolean): Point {
-    if (deal) return CENTER;
-    if (key.startsWith("back:")) return HAND_ANCHOR[this.rel(Number(key.split(":")[1]))];
+    if (deal) return G.center;
+    if (key.startsWith("back:")) return G.handAnchor[this.rel(Number(key.split(":")[1]))];
     const inTrick = model.trick.find((t) => t.card === key);
-    if (inTrick) return HAND_ANCHOR[this.rel(inTrick.seat)];
-    if (model.ladder.includes(key)) return this.lastLadderOrigin ?? CENTER;
-    if (model.lastTrick?.cards.includes(key)) return CENTER;
-    return HAND_ANCHOR[0];
+    if (inTrick) return G.handAnchor[this.rel(inTrick.seat)];
+    if (model.ladder.includes(key)) return this.lastLadderOrigin ?? G.center;
+    if (model.lastTrick?.cards.includes(key)) return G.center;
+    return G.handAnchor[0];
   }
 
   private makeSprite(key: string, card: Card | null): CardSprite {
@@ -789,7 +890,7 @@ export class Table {
         const dist = Math.hypot(dx, dy) || 1;
         const mx = (from.x + to.x) / 2, my = (from.y + to.y) / 2;
         let nx = -dy / dist, ny = dx / dist;
-        if ((mx - CENTER.x) * nx + (my - CENTER.y) * ny < 0) {
+        if ((mx - G.center.x) * nx + (my - G.center.y) * ny < 0) {
           nx = -nx;
           ny = -ny;
         }
@@ -808,15 +909,15 @@ export class Table {
   private spiral(tl: gsap.core.Timeline, s: Container, to: Point, duration: number, at: number) {
     const p = { t: 0 };
     let a0 = 0, r0 = 0, a1 = 0;
-    const a1raw = Math.atan2(to.y - CENTER.y, (to.x - CENTER.x) / 1.25);
-    const r1 = Math.hypot((to.x - CENTER.x) / 1.25, to.y - CENTER.y);
+    const a1raw = Math.atan2(to.y - G.center.y, (to.x - G.center.x) / 1.25);
+    const r1 = Math.hypot((to.x - G.center.x) / 1.25, to.y - G.center.y);
     tl.to(p, {
       t: 1,
       duration,
       ease: "power2.inOut",
       onStart: () => {
-        a0 = Math.atan2(s.y - CENTER.y, (s.x - CENTER.x) / 1.25);
-        r0 = Math.hypot((s.x - CENTER.x) / 1.25, s.y - CENTER.y);
+        a0 = Math.atan2(s.y - G.center.y, (s.x - G.center.x) / 1.25);
+        r0 = Math.hypot((s.x - G.center.x) / 1.25, s.y - G.center.y);
         a1 = a1raw;
         while (a1 < a0 + Math.PI * 0.6) a1 += Math.PI * 2;
         while (a1 > a0 + Math.PI * 2.6) a1 -= Math.PI * 2;
@@ -825,8 +926,8 @@ export class Table {
         const t = p.t;
         const a = a0 + (a1 - a0) * t;
         const r = r0 + (r1 - r0) * t;
-        s.x = CENTER.x + Math.cos(a) * r * 1.25;
-        s.y = CENTER.y + Math.sin(a) * r;
+        s.x = G.center.x + Math.cos(a) * r * 1.25;
+        s.y = G.center.y + Math.sin(a) * r;
       },
     }, at);
   }
@@ -844,7 +945,7 @@ export class Table {
       const gather = gsap.timeline();
       for (const s of this.sprites.values()) {
         const d = Math.random() * 0.15 * sp;
-        gather.to(s, { x: CENTER.x, y: CENTER.y, alpha: 0, rotation: 0, duration: 0.4 * sp, ease: "back.in(1.6)" }, d);
+        gather.to(s, { x: G.center.x, y: G.center.y, alpha: 0, rotation: 0, duration: 0.4 * sp, ease: "back.in(1.6)" }, d);
         gather.to(s.scale, { x: 0.05, y: 0.05, duration: 0.4 * sp, ease: "back.in(1.6)" }, d);
       }
       await finished(gather);
@@ -900,7 +1001,7 @@ export class Table {
         s.position.set(o.x, o.y);
         s.flip = opts.deal || key.startsWith("back:") || !prev?.hand.includes(key) ? 1 : 0;
         s.scale.set(opts.deal ? 0.08 : BACK_SCALE);
-        s.rotation = opts.deal ? Math.random() * 6 : HAND_ROTATION[key.startsWith("back:") ? this.rel(Number(key.split(":")[1])) : 0];
+        s.rotation = opts.deal ? Math.random() * 6 : (key.startsWith("back:") ? backRotation(this.rel(Number(key.split(":")[1]))) : 0);
         if (opts.deal) s.alpha = 0;
       }
       const sprite = s;
@@ -1022,7 +1123,7 @@ export class Table {
 
   /** Brief text bursting from a seat: "Pass", "Out!". */
   floatText(seat: Seat, text: string, color: string = P.goldPale, size = 40) {
-    const p = PLATE_POS[this.rel(seat)];
+    const p = G.platePos[this.rel(seat)];
     const t = pixelText(text, { fontFamily: "Jersey 10", fontSize: size, fill: color, letterSpacing: 1, shadow: 4 });
     t.anchor.set(0.5);
     const rel = this.rel(seat);
@@ -1040,7 +1141,7 @@ export class Table {
 
   /** Someone took all 32 cards: shooting stars, a gold flash, the screen jolts. */
   celebrate(seat: Seat) {
-    const p = PLATE_POS[this.rel(seat)];
+    const p = G.platePos[this.rel(seat)];
     this.sky.flash("#ffc23d", 0.55);
     this.crt.spike(6);
     this.shake(16);
@@ -1118,7 +1219,7 @@ export class Table {
     const spread: CardSprite[] = [];
     const slot = (i: number, n: number) => {
       const t = n > 1 ? i / (n - 1) - 0.5 : 0;
-      return { x: CENTER.x + t * 460, y: CENTER.y - 12 + t * t * 70, rotation: t * 0.5 };
+      return { x: G.center.x + t * G.spreadWidth, y: G.center.y - 12 + t * t * 70, rotation: t * 0.5 };
     };
     const relayout = (duration: number) => {
       spread.forEach((s, i) => {
@@ -1129,7 +1230,7 @@ export class Table {
     };
     for (let i = 0; i < 32; i++) {
       const s = new CardSprite(`spread:${i}`, null, this.textures, this.shadowTexture);
-      s.position.copyFrom(CENTER);
+      s.position.copyFrom(G.center);
       s.scale.set(BACK_SCALE);
       s.zIndex = i;
       layer.addChild(s);
@@ -1137,7 +1238,7 @@ export class Table {
     }
     const title = pixelText("Draw for master", { fontFamily: "Jersey 10", fontSize: 44, fill: P.gold, letterSpacing: 2, shadow: 4 });
     title.anchor.set(0.5);
-    title.position.set(CENTER.x, CENTER.y - 110);
+    title.position.set(G.center.x, G.center.y - 110);
     title.scale.set(0.3);
     labels.addChild(title);
     gsap.to(title.scale, { x: 1, y: 1, duration: 0.5 * sp, ease: "elastic.out(1.1, 0.5)" });
@@ -1152,7 +1253,7 @@ export class Table {
     const strength = (c: Card) => TRICK_ORDER.indexOf(rankOf(c));
     const prompt = pixelText("Your turn: pick a card", { fontFamily: "Jersey 10", fontSize: 34, fill: P.cyan, letterSpacing: 1, shadow: 3 });
     prompt.anchor.set(0.5);
-    prompt.position.set(CENTER.x, CENTER.y + 80);
+    prompt.position.set(G.center.x, G.center.y + 80);
     prompt.visible = false;
     labels.addChild(prompt);
 
@@ -1212,7 +1313,7 @@ export class Table {
         s.zIndex = 100 + drawn.length;
         layer.addChild(s);
         scrap(from);
-        const to = DRAW_POS[this.rel(seat)];
+        const to = G.drawPos[this.rel(seat)];
         relayout(0.35 * sp);
         await finished(
           gsap
@@ -1255,7 +1356,7 @@ export class Table {
     }
     const end = gsap.timeline();
     end.to(title, { alpha: 0, duration: 0.25 * sp, ease: "steps(3)" }, 0);
-    spread.forEach((s, i) => end.to(s, { x: CENTER.x, y: CENTER.y, rotation: 0, duration: 0.35 * sp, ease: "power2.in" }, i * 0.01 * sp));
+    spread.forEach((s, i) => end.to(s, { x: G.center.x, y: G.center.y, rotation: 0, duration: 0.35 * sp, ease: "power2.in" }, i * 0.01 * sp));
     end.to(layer, { alpha: 0, duration: 0.2 * sp }, ">-0.1");
     await finished(end);
     if (!cancelled) scrapAll();

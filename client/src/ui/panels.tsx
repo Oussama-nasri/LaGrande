@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Contract } from "../engine/protocol";
 import type { DealResult, Snapshot } from "../game/controller";
 import { GameSigil, Spark } from "./icons";
@@ -124,6 +125,8 @@ export function MatchEndPanel({
  * eight games, with the ones already played ticked off and the one in play lit.
  */
 export function MasterGames({ snap }: { snap: Snapshot }) {
+  // On phones the panel folds to its title; a tap opens it.
+  const [open, setOpen] = useState(false);
   const view = snap.state?.view;
   if (!view || snap.contracts.length === 0) return null;
   const master = view.master;
@@ -131,11 +134,11 @@ export function MasterGames({ snap }: { snap: Snapshot }) {
   const played = snap.contracts.filter((c) => !view.remaining.includes(c.id) && c.id !== current).length;
   const name = master === 0 ? "Your" : `${snap.names[master]}'s`;
   return (
-    <aside className="master-games" aria-label={`${name} games`}>
-      <div className="mg-head">
+    <aside className={`master-games${open ? " open" : ""}`} aria-label={`${name} games`}>
+      <button type="button" className="mg-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <span className="mg-title">{name} games</span>
         <span className="mg-count">{played}/8</span>
-      </div>
+      </button>
       <div className="mg-grid">
         {snap.contracts.map((c) => {
           const now = c.id === current;

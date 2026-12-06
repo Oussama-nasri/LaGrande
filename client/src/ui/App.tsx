@@ -12,6 +12,8 @@ type Modal = "scores" | "rules" | "settings" | null;
 export function App({ controller }: { controller: Controller }) {
   const snap = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [modal, setModal] = useState<Modal>(null);
+  /** The top bar's folded menu, on screens too narrow for every button. */
+  const [more, setMore] = useState(false);
 
   // Keyboard: H hint, S scores, R rules, Esc closes, Enter continues.
   useEffect(() => {
@@ -32,8 +34,19 @@ export function App({ controller }: { controller: Controller }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [controller, snap.screen, snap.dealResult, snap.passing]);
 
+  // A tap anywhere outside the folded menu closes it.
+  useEffect(() => {
+    if (!more) return;
+    const close = (e: PointerEvent) => {
+      if (!(e.target as Element).closest?.(".topbar-right")) setMore(false);
+    };
+    window.addEventListener("pointerdown", close);
+    return () => window.removeEventListener("pointerdown", close);
+  }, [more]);
+
   const open = (m: Modal) => {
     play("click");
+    setMore(false);
     setModal(m);
   };
 
@@ -84,15 +97,22 @@ export function App({ controller }: { controller: Controller }) {
               <button className="chip hot" onClick={() => controller.hint()} disabled={snap.busy || snap.state?.current_player !== 0} title="Hint (H)">
                 Hint
               </button>
-              <button className="chip" onClick={() => open("scores")} title="Score sheet (S)">Scores</button>
-              <button className="chip" onClick={() => open("rules")} title="Rules (R)">Rules</button>
-              <button className="chip icon" onClick={() => controller.updateSettings({ muted: !snap.settings.muted })} title={snap.settings.muted ? "Unmute" : "Mute"} aria-label="Toggle sound">
-                {snap.settings.muted ? <SpeakerOff /> : <SpeakerOn />}
+              <button className="chip icon bar-more" onClick={() => setMore((m) => !m)} aria-expanded={more} aria-label="More">
+                <Burger />
               </button>
-              <button className="chip icon" onClick={() => open("settings")} title="Settings" aria-label="Settings">
-                <Gear />
-              </button>
-              <button className="chip" onClick={() => controller.toMenu()}>Menu</button>
+              <div className={`bar-buttons${more ? " open" : ""}`}>
+                <button className="chip" onClick={() => open("scores")} title="Score sheet (S)">Scores</button>
+                <button className="chip" onClick={() => open("rules")} title="Rules (R)">Rules</button>
+                <button className="chip icon" onClick={() => controller.updateSettings({ muted: !snap.settings.muted })} title={snap.settings.muted ? "Unmute" : "Mute"} aria-label="Toggle sound">
+                  {snap.settings.muted ? <SpeakerOff /> : <SpeakerOn />}
+                  <span className="bar-label">{snap.settings.muted ? "Sound off" : "Sound on"}</span>
+                </button>
+                <button className="chip icon" onClick={() => open("settings")} title="Settings" aria-label="Settings">
+                  <Gear />
+                  <span className="bar-label">Settings</span>
+                </button>
+                <button className="chip" onClick={() => { setMore(false); controller.toMenu(); }}>Menu</button>
+              </div>
             </nav>
           </header>
 
@@ -159,6 +179,13 @@ const SpeakerOff = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
     <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none" />
     <path d="M17 9l5 6M22 9l-5 6" />
+  </svg>
+);
+const Burger = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" shapeRendering="crispEdges">
+    <rect x="3" y="5" width="18" height="3" />
+    <rect x="3" y="10.5" width="18" height="3" />
+    <rect x="3" y="16" width="18" height="3" />
   </svg>
 );
 const Gear = () => (

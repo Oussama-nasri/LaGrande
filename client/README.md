@@ -68,6 +68,12 @@ lots of "juice") but all the art and the theme are La Grande's own.
   players keep count themselves. The game picker docks above the hand so the master can read every card.
   A small panel in the table's empty top-right corner lists the current
   master's eight games: played ones ticked, the one in play lit.
+- **Phones and tablets.** Upright screens get a tall table (opponents in a
+  row along the top, a big hand across the bottom); wide screens, including
+  phones held sideways, keep the classic one. The table switches when the
+  device turns. On narrow screens the top bar folds Scores, Rules, sound,
+  settings and Menu into one button, and on phones the master's games panel
+  folds to its title until tapped.
 - **Juice.** Cards sway while idle, lift and tilt toward the pointer, land with
   a punch and a puff of pixel dust. Tricks with points shake the screen with a
   decaying sine; score totals count up with momentum and pop. Each card of a
