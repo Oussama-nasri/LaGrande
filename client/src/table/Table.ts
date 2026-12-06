@@ -61,6 +61,8 @@ const TRICK_POS: Point[] = [{ x: 640, y: 474 }, { x: 546, y: 392 }, { x: 640, y:
 const PLATE_POS: Point[] = [{ x: 228, y: 724 }, { x: 108, y: 196 }, { x: 392, y: 66 }, { x: 1172, y: 196 }];
 /** Where the last collected trick is shown: in the winner's patch of sky. */
 const SKY_POS: Point[] = [{ x: 1112, y: 728 }, { x: 108, y: 610 }, { x: 888, y: 66 }, { x: 1172, y: 610 }];
+/** Where each player lays the card they drew for master. */
+const DRAW_POS: Point[] = [{ x: 640, y: 566 }, { x: 250, y: 392 }, { x: 640, y: 196 }, { x: 1030, y: 392 }];
 const LADDER_DX = 56;
 const LADDER_DY = 84;
 
@@ -275,6 +277,8 @@ export class Table {
   readonly app = new Application();
   private sky!: NebulaSky;
   private pixelLevel = 2;
+  /** Tears down a draw in progress (leaving the table mid-draw). */
+  private drawAbort: (() => void) | null = null;
   private crt!: CrtFilter;
   private root = new Container();
   private twinkleLayer = new Container();
@@ -421,6 +425,13 @@ export class Table {
     // picker) can stop above it and never hide the cards.
     const handTop = this.base.y + (HAND_ANCHOR[0].y - (CARD_H * HAND_SCALE) / 2 - 14) * s;
     document.documentElement.style.setProperty("--hand-top", `${Math.round(handTop)}px`);
+    // The table's top-right corner on screen and its scale, for the small
+    // master's-games panel that sits in the empty corner above the right seat.
+    const corner = { x: this.base.x + (DESIGN_W - 8) * s, y: this.base.y + 6 * s };
+    const root = document.documentElement.style;
+    root.setProperty("--corner-right", `${Math.round(width - corner.x)}px`);
+    root.setProperty("--corner-top", `${Math.round(corner.y)}px`);
+    root.setProperty("--corner-scale", `${Math.max(0.72, Math.min(1.25, s)).toFixed(3)}`);
   }
 
   seatAnchor(seat: Seat): Point {
@@ -1064,43 +1075,165 @@ export class Table {
   }
 
   /**
-   * The draw for the first master: each round, the players still in draw a
-   * card that flies to their side of the table and turns over. Ties draw again.
+   * The draw for the first master. The deck is spread face down across the
+   * table; in turn, each player still drawing takes a card from it (the bots
+   * reach for one, the human clicks one) and lays it in front of them. Then
+   * the cards turn over one by one. Ties draw again from what is left.
+   * The cards themselves were decided by the engine; which back the human
+   * clicks makes no difference, just as with a shuffled deck.
    */
-  async playDraw(rounds: (Card | null)[][], master: Seat, names: string[]) {
+  async playDraw(rounds: (Card | null)[][], master: Seat, names: string[], human: Seat) {
     const sp = this.speed;
+    const layer = new Container();
+    layer.sortableChildren = true;
+    this.cardLayer.addChild(layer);
+    const labels = new Container();
+    this.fxLayer.addChild(labels);
+    let cancelled = false;
+    /**
+     * Takes a card off the table. It is detached rather than destroyed, so a
+     * tween that is still queued on it can never touch a destroyed object;
+     * the garbage collector frees it.
+     */
+    const scrap = (x: CardSprite) => {
+      gsap.killTweensOf([x, x.body, x.scale]);
+      x.removeFromParent();
+    };
+    const scrapAll = () => {
+      for (const x of [...layer.children]) scrap(x as CardSprite);
+      gsap.killTweensOf([layer, ...labels.children]);
+      layer.removeFromParent();
+      labels.removeFromParent();
+    };
+    this.drawAbort = () => {
+      cancelled = true;
+      scrapAll();
+    };
+    const wait = (ms: number) => sleep(ms * sp);
     for (let seat = 0; seat < 4; seat++) {
       const plate = this.plates[this.rel(seat)];
       plate.visible = true;
       plate.update(names[seat], 0, 0, [], false);
     }
-    const title = pixelText("Draw for master", { fontFamily: "Jersey 10", fontSize: 46, fill: P.gold, letterSpacing: 2, shadow: 4 });
+
+    // The spread: every card face down in a gentle arc.
+    const spread: CardSprite[] = [];
+    const slot = (i: number, n: number) => {
+      const t = n > 1 ? i / (n - 1) - 0.5 : 0;
+      return { x: CENTER.x + t * 460, y: CENTER.y - 12 + t * t * 70, rotation: t * 0.5 };
+    };
+    const relayout = (duration: number) => {
+      spread.forEach((s, i) => {
+        const p = slot(i, spread.length);
+        s.zIndex = i;
+        gsap.to(s, { x: p.x, y: p.y, rotation: p.rotation, duration, ease: "power2.out" });
+      });
+    };
+    for (let i = 0; i < 32; i++) {
+      const s = new CardSprite(`spread:${i}`, null, this.textures, this.shadowTexture);
+      s.position.copyFrom(CENTER);
+      s.scale.set(BACK_SCALE);
+      s.zIndex = i;
+      layer.addChild(s);
+      spread.push(s);
+    }
+    const title = pixelText("Draw for master", { fontFamily: "Jersey 10", fontSize: 44, fill: P.gold, letterSpacing: 2, shadow: 4 });
     title.anchor.set(0.5);
-    title.position.set(CENTER.x, CENTER.y - 6);
+    title.position.set(CENTER.x, CENTER.y - 110);
     title.scale.set(0.3);
-    this.fxLayer.addChild(title);
+    labels.addChild(title);
     gsap.to(title.scale, { x: 1, y: 1, duration: 0.5 * sp, ease: "elastic.out(1.1, 0.5)" });
+    const opening = gsap.timeline();
+    spread.forEach((s, i) => {
+      const p = slot(i, spread.length);
+      opening.to(s, { x: p.x, y: p.y, rotation: p.rotation, duration: 0.4 * sp, ease: "back.out(1.6)" }, i * 0.018 * sp);
+    });
+    await finished(opening);
+    if (cancelled) return;
+
     const strength = (c: Card) => TRICK_ORDER.indexOf(rankOf(c));
+    const prompt = pixelText("Your turn: pick a card", { fontFamily: "Jersey 10", fontSize: 34, fill: P.cyan, letterSpacing: 1, shadow: 3 });
+    prompt.anchor.set(0.5);
+    prompt.position.set(CENTER.x, CENTER.y + 80);
+    prompt.visible = false;
+    labels.addChild(prompt);
+
+    /** Waits for the human to click one of the spread cards. */
+    const humanPick = () =>
+      new Promise<number>((resolve) => {
+        prompt.visible = true;
+        const pulse = gsap.to(prompt, { alpha: 0.45, duration: 0.5, yoyo: true, repeat: -1, ease: "steps(3)" });
+        const done = (i: number) => {
+          pulse.kill();
+          prompt.visible = false;
+          prompt.alpha = 1;
+          spread.forEach((s) => {
+            s.face.removeAllListeners();
+            s.face.eventMode = "auto";
+            gsap.to(s.body, { y: 0, duration: 0.15 });
+          });
+          resolve(i);
+        };
+        spread.forEach((s) => {
+          s.face.eventMode = "static";
+          s.face.cursor = "pointer";
+          s.face.on("pointerover", () => gsap.to(s.body, { y: -26, duration: 0.18, ease: "back.out(3)" }));
+          s.face.on("pointerout", () => gsap.to(s.body, { y: 0, duration: 0.25, ease: "power2.out" }));
+          s.face.on("pointertap", () => done(spread.indexOf(s)));
+        });
+      });
+
     for (let r = 0; r < rounds.length; r++) {
       const round = rounds[r];
+      title.text = r === 0 ? "Draw for master" : "Tie! Draw again";
+      gsap.fromTo(title, { alpha: 0 }, { alpha: 1, duration: 0.25 * sp, ease: "steps(3)" });
       const drawn: { seat: Seat; card: Card; s: CardSprite }[] = [];
-      const tl = gsap.timeline();
-      round.forEach((card, seat) => {
-        if (!card) return;
+      // Clockwise from the human, among the players still drawing.
+      for (let k = 0; k < 4; k++) {
+        const seat = (human + k) % 4;
+        const card = round[seat];
+        if (!card) continue;
+        let i: number;
+        if (seat === human) {
+          i = await humanPick();
+        } else {
+          // A bot's hand hovers over the spread, then takes one.
+          i = Math.floor(Math.random() * spread.length);
+          const near = Math.min(spread.length - 1, Math.max(0, i + (Math.random() < 0.5 ? -2 : 2)));
+          await finished(gsap.timeline().to(spread[near].body, { y: -14, duration: 0.16 * sp }).to(spread[near].body, { y: 0, duration: 0.16 * sp }));
+          await finished(gsap.timeline().to(spread[i].body, { y: -22, duration: 0.18 * sp, ease: "back.out(3)" }));
+          await wait(120);
+        }
+        if (cancelled) return;
+        const from = spread.splice(i, 1)[0];
         const s = new CardSprite(`draw:${r}:${seat}`, card, this.textures, this.shadowTexture);
-        s.position.copyFrom(CENTER);
-        s.scale.set(TRICK_SCALE * 0.8);
-        s.zIndex = 400 + drawn.length;
-        this.cardLayer.addChild(s);
-        const to = TRICK_POS[this.rel(seat)];
-        const i = drawn.length;
-        tl.to(s, { x: to.x, y: to.y, rotation: (Math.random() - 0.5) * 0.2, duration: 0.45 * sp, ease: "back.out(1.4)" }, i * 0.14 * sp);
-        tl.to(s.scale, { x: TRICK_SCALE, y: TRICK_SCALE, duration: 0.45 * sp }, i * 0.14 * sp);
-        tl.to(s, { flip: 0, duration: 0.3 * sp, ease: "none" }, 0.75 * sp + i * 0.22 * sp);
+        s.position.copyFrom(from.position);
+        s.rotation = from.rotation;
+        s.body.y = from.body.y;
+        s.scale.set(BACK_SCALE);
+        s.zIndex = 100 + drawn.length;
+        layer.addChild(s);
+        scrap(from);
+        const to = DRAW_POS[this.rel(seat)];
+        relayout(0.35 * sp);
+        await finished(
+          gsap
+            .timeline()
+            .to(s.body, { y: 0, duration: 0.3 * sp }, 0)
+            .to(s, { x: to.x, y: to.y, rotation: (Math.random() - 0.5) * 0.16, duration: 0.5 * sp, ease: "power2.inOut" }, 0)
+            .to(s.scale, { x: TRICK_SCALE, y: TRICK_SCALE, duration: 0.5 * sp, ease: "power2.inOut" }, 0),
+        );
+        s.kick(0.12);
         drawn.push({ seat, card, s });
-      });
-      if (r === 0) tl.to(title, { alpha: 0, duration: 0.3 * sp, ease: "steps(3)" }, 0.4 * sp);
-      await finished(tl);
+        if (cancelled) return;
+      }
+      // Turn them over, one by one.
+      await wait(250);
+      for (const d of drawn) {
+        await finished(gsap.timeline().to(d.s, { flip: 0, duration: 0.3 * sp, ease: "none" }));
+        await wait(260);
+        if (cancelled) return;
+      }
       const best = Math.max(...drawn.map((d) => strength(d.card)));
       const top = drawn.filter((d) => strength(d.card) === best);
       for (const d of drawn) {
@@ -1115,13 +1248,20 @@ export class Table {
         this.sky.flash("#ffc23d", 0.3);
         this.crt.spike(3);
       }
-      await sleep(1300 * sp);
+      await wait(1400);
+      if (cancelled) return;
       const out = gsap.timeline();
       for (const d of drawn) out.to(d.s, { alpha: 0, y: d.s.y - 20, duration: 0.3 * sp, ease: "steps(4)" }, 0);
       await finished(out);
-      for (const d of drawn) d.s.destroy({ children: true });
+      for (const d of drawn) scrap(d.s);
     }
-    title.destroy();
+    const end = gsap.timeline();
+    end.to(title, { alpha: 0, duration: 0.25 * sp, ease: "steps(3)" }, 0);
+    spread.forEach((s, i) => end.to(s, { x: CENTER.x, y: CENTER.y, rotation: 0, duration: 0.35 * sp, ease: "power2.in" }, i * 0.01 * sp));
+    end.to(layer, { alpha: 0, duration: 0.2 * sp }, ">-0.1");
+    await finished(end);
+    if (!cancelled) scrapAll();
+    this.drawAbort = null;
   }
 
   /** The menu has its own sky colours. */
@@ -1131,7 +1271,13 @@ export class Table {
   }
 
   clear() {
-    for (const s of this.sprites.values()) s.destroy({ children: true });
+    this.drawAbort?.();
+    this.drawAbort = null;
+    for (const s of this.sprites.values()) {
+      // Stop any tween still moving it, or GSAP would touch a destroyed sprite.
+      gsap.killTweensOf([s, s.body, s.scale]);
+      s.destroy({ children: true });
+    }
     this.sprites.clear();
     this.plates.forEach((p) => (p.visible = false));
     this.ladderGuide.alpha = 0;

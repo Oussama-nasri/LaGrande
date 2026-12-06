@@ -60,10 +60,14 @@ lots of "juice") but all the art and the theme are La Grande's own.
   player is a constellation of eight stars, one lit per trick won (or per card
   laid in Jack's Ladder). Only the last trick is visible, small, in its winner's
   sky; click it to see it enlarged, in play order, with who led and who took it.
-- **Table talk.** A match opens with the draw for the first master (cards fly
-  to each player and turn over; ties draw again). When a penalty set runs out
-  (all the queens, all the diamonds, the K♥, the 8♣) a small gold notice says
-  so. The game picker docks above the hand so the master can read every card.
+- **Table talk.** A match opens with the draw for the first master: the deck
+  is spread face down, each bot reaches in and takes a card, you click the one
+  you want, then the cards turn over one by one (ties draw again). When the
+  deal stops because a penalty set ran out (all the queens, all the diamonds,
+  the K♥, the 8♣) a small gold notice says so. La Grande never says it: there,
+  players keep count themselves. The game picker docks above the hand so the master can read every card.
+  A small panel in the table's empty top-right corner lists the current
+  master's eight games: played ones ticked, the one in play lit.
 - **Juice.** Cards sway while idle, lift and tilt toward the pointer, land with
   a punch and a puff of pixel dust. Tricks with points shake the screen with a
   decaying sine; score totals count up with momentum and pop. Each card of a

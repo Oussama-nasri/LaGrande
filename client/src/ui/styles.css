@@ -643,3 +643,47 @@ b { color: var(--gold); font-weight: 700; }
 .setting input[type="range"] { appearance: none; -webkit-appearance: none; height: 12px; background: var(--ink); border-radius: 0; box-shadow: 0 0 0 2px var(--edge); }
 .setting input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 24px; background: var(--gold); box-shadow: 0 0 0 3px var(--ink), 0 4px 0 3px var(--ink); cursor: pointer; }
 .setting input[type="range"]::-moz-range-thumb { width: 16px; height: 24px; border: 0; border-radius: 0; background: var(--gold); box-shadow: 0 0 0 3px var(--ink), 0 4px 0 3px var(--ink); cursor: pointer; }
+
+/* ---------- The master's games, in the table's top-right corner ---------- */
+.master-games {
+  position: fixed;
+  right: var(--corner-right, 12px);
+  top: var(--corner-top, 66px);
+  transform: scale(var(--corner-scale, 1));
+  transform-origin: top right;
+  z-index: 5;
+  width: 236px;
+  padding: 6px 8px 8px;
+  background: rgba(21, 16, 46, 0.82);
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--edge), 0 6px 0 4px var(--ink);
+  pointer-events: auto;
+  animation: picker-fade 0.35s var(--pop) both;
+}
+.mg-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+.mg-title { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.mg-count { font-family: var(--display); font-size: 1.15rem; line-height: 1; color: var(--gold); }
+.mg-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.mg-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.mg-sigil { display: block; }
+.mg-tile.done { background: var(--ink); }
+.mg-tile.done .mg-sigil { opacity: 0.28; filter: saturate(0.2); }
+.mg-tick {
+  position: absolute;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--gold);
+  text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink);
+}
+.mg-tile.now { background: var(--slate); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--gold); animation: mg-pulse 1.6s steps(4) infinite; }
+@keyframes mg-pulse { 50% { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--gold-pale, #ffe9a8); } }
+@keyframes picker-fade { from { opacity: 0; transform: scale(var(--corner-scale, 1)) translateY(-8px); } }

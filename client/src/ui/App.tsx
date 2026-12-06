@@ -3,7 +3,7 @@ import type { Controller } from "../game/controller";
 import { CONTRACT_SHORT } from "../game/cards";
 import { Menu } from "./Menu";
 import { Spark } from "./icons";
-import { ContractPicker, DealResultPanel, MatchEndPanel } from "./panels";
+import { ContractPicker, DealResultPanel, MasterGames, MatchEndPanel } from "./panels";
 import { LastTrickModal, RulesModal, ScoreSheet, SettingsModal } from "./modals";
 import { play } from "../audio/sound";
 
@@ -69,7 +69,9 @@ export function App({ controller }: { controller: Controller }) {
               </span>
             </div>
             <div className="topbar-center">
-              {contract && view.phase === "playing" ? (
+              {snap.drawing ? (
+                <span className="contract-rule">Draw for the first master</span>
+              ) : contract && view.phase === "playing" ? (
                 <>
                   <span className="contract-name">{contract.name}</span>
                   <span className="contract-rule">{CONTRACT_SHORT[contract.id]}</span>
@@ -95,6 +97,8 @@ export function App({ controller }: { controller: Controller }) {
           </header>
 
           {snap.viewingTrick && <LastTrickModal snap={snap} trick={snap.viewingTrick} onClose={() => controller.closeTrick()} />}
+
+          {!snap.choosing && !snap.drawing && <MasterGames snap={snap} />}
 
           {snap.choosing && <ContractPicker snap={snap} onChoose={(c) => controller.chooseContract(c)} />}
 

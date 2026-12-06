@@ -148,8 +148,8 @@ export function PixelArt({ art, size = 4, className }: { art: Art; size?: number
   );
 }
 
-export function GameSigil({ id }: { id: Contract }) {
-  return <PixelArt art={ART[id]} size={4} className="sigil" />;
+export function GameSigil({ id, size = 4, className = "sigil" }: { id: Contract; size?: number; className?: string }) {
+  return <PixelArt art={ART[id]} size={size} className={className} />;
 }
 
 const SPARK: Art = ["..g..", "..g..", "ggwgg", "..g..", "..g.."];

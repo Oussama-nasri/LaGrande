@@ -58,6 +58,8 @@ export interface Snapshot {
   choosing: boolean;
   /** In Jack's Ladder: "must" when no card fits, "may" when only aces fit. */
   passing: Passing;
+  /** True while the opening draw for the first master is on the table. */
+  drawing: boolean;
   /** The last trick, shown enlarged after the player clicks it. */
   viewingTrick: LastTrick | null;
   dealResult: DealResult | null;
@@ -115,6 +117,7 @@ export class Controller {
     names: [],
     choosing: false,
     passing: null,
+    drawing: false,
     viewingTrick: null,
     dealResult: null,
     matchEnd: null,
@@ -230,8 +233,10 @@ export class Controller {
     this.model = modelFromView(state.view, this.snap.names);
     if (draw) {
       play("shuffle");
-      await this.table.playDraw(draw.rounds, draw.master, this.snap.names);
+      this.set({ drawing: true });
+      await this.table.playDraw(draw.rounds, draw.master, this.snap.names, HUMAN);
       if (token !== this.runToken) return;
+      this.set({ drawing: false });
       const ties = draw.rounds.length - 1;
       this.showBanner(
         `${this.who(draw.master)} ${draw.master === HUMAN ? "draw" : "draws"} the highest card`,
@@ -254,7 +259,7 @@ export class Controller {
     this.continueResolve = null;
     this.table.clear();
     this.table.menu();
-    this.set({ screen: "menu", state: null, dealResult: null, matchEnd: null, choosing: false, passing: null, viewingTrick: null, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
+    this.set({ screen: "menu", state: null, dealResult: null, matchEnd: null, choosing: false, passing: null, drawing: false, viewingTrick: null, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
   }
 
   /** Plays bot turns until it is the human's turn or the match ends. */

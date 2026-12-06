@@ -118,3 +118,37 @@ export function MatchEndPanel({
     </div>
   );
 }
+
+/**
+ * A small panel in the table's empty top-right corner: the current master's
+ * eight games, with the ones already played ticked off and the one in play lit.
+ */
+export function MasterGames({ snap }: { snap: Snapshot }) {
+  const view = snap.state?.view;
+  if (!view || snap.contracts.length === 0) return null;
+  const master = view.master;
+  const current = view.phase === "playing" ? view.contract : null;
+  const played = snap.contracts.filter((c) => !view.remaining.includes(c.id) && c.id !== current).length;
+  const name = master === 0 ? "Your" : `${snap.names[master]}'s`;
+  return (
+    <aside className="master-games" aria-label={`${name} games`}>
+      <div className="mg-head">
+        <span className="mg-title">{name} games</span>
+        <span className="mg-count">{played}/8</span>
+      </div>
+      <div className="mg-grid">
+        {snap.contracts.map((c) => {
+          const now = c.id === current;
+          const done = !now && !view.remaining.includes(c.id);
+          const state = now ? "now" : done ? "done" : "open";
+          return (
+            <div key={c.id} className={`mg-tile ${state}`} title={`${c.name}${now ? " (in play)" : done ? " (played)" : ""}`}>
+              <GameSigil id={c.id} size={2} className="mg-sigil" />
+              {done && <span className="mg-tick" aria-hidden>✓</span>}
+            </div>
+          );
+        })}
+      </div>
+    </aside>
+  );
+}

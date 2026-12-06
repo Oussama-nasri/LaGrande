@@ -73,12 +73,16 @@ export const CONTRACT_GLYPH: Record<Contract, string> = {
   jacks_ladder: "J",
 };
 
-/** Penalty sets that can run out during a deal, and the games they matter in. */
+/**
+ * Penalty sets whose running out ends the deal, and the games where that
+ * happens. La Grande is left out on purpose: there, players keep count
+ * themselves.
+ */
 const PENALTY_SETS: { id: string; contracts: Contract[]; cards: Card[]; text: string }[] = [
-  { id: "diamonds", contracts: ["diamond_rush", "la_grande"], cards: TRICK_ORDER.map((r) => r + "D"), text: "No more diamonds" },
-  { id: "queens", contracts: ["ladies_night", "la_grande"], cards: ["QS", "QH", "QD", "QC"], text: "No more queens" },
-  { id: "king", contracts: ["kill_the_king", "la_grande"], cards: ["KH"], text: "The K♥ is gone" },
-  { id: "eight", contracts: ["cursed_eight", "la_grande"], cards: ["8C"], text: "The 8♣ is gone" },
+  { id: "diamonds", contracts: ["diamond_rush"], cards: TRICK_ORDER.map((r) => r + "D"), text: "No more diamonds" },
+  { id: "queens", contracts: ["ladies_night"], cards: ["QS", "QH", "QD", "QC"], text: "No more queens" },
+  { id: "king", contracts: ["kill_the_king"], cards: ["KH"], text: "The K♥ is gone" },
+  { id: "eight", contracts: ["cursed_eight"], cards: ["8C"], text: "The 8♣ is gone" },
 ];
 
 /**
@@ -92,7 +96,7 @@ export function exhaustedSets(contract: Contract | null, collected: Set<Card>, a
     if (!set.contracts.includes(contract) || announced.has(set.id)) continue;
     if (!set.cards.every((c) => collected.has(c))) continue;
     announced.add(set.id);
-    out.push(contract === "la_grande" ? set.text : `${set.text} · the deal stops`);
+    out.push(`${set.text} · the deal stops`);
   }
   return out;
 }
