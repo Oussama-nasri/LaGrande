@@ -5,6 +5,7 @@ import { Menu } from "./Menu";
 import { Spark } from "./icons";
 import { ContractPicker, DealResultPanel, MasterGames, MatchEndPanel } from "./panels";
 import { LastTrickModal, RulesModal, ScoreSheet, SettingsModal } from "./modals";
+import { Coach, LearnScreen, LessonBar } from "./learn";
 import { play } from "../audio/sound";
 
 type Modal = "scores" | "rules" | "settings" | null;
@@ -23,6 +24,12 @@ export function App({ controller }: { controller: Controller }) {
         setModal(null);
         controller.closeTrick();
       }
+      if (snap.screen === "lesson") {
+        if (e.key === "h" || e.key === "H") controller.lessonHint();
+        if (e.key === "Enter" && snap.lesson?.status === "success") controller.lessonNext();
+        if ((e.key === "p" || e.key === "P") && snap.passing) controller.pass();
+        return;
+      }
       if (snap.screen !== "game") return;
       if (e.key === "h" || e.key === "H") controller.hint();
       if (e.key === "s" || e.key === "S") setModal((m) => (m === "scores" ? null : "scores"));
@@ -32,7 +39,7 @@ export function App({ controller }: { controller: Controller }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [controller, snap.screen, snap.dealResult, snap.passing]);
+  }, [controller, snap.screen, snap.dealResult, snap.passing, snap.lesson?.status]);
 
   // A tap anywhere outside the folded menu closes it.
   useEffect(() => {
@@ -69,6 +76,31 @@ export function App({ controller }: { controller: Controller }) {
   return (
     <>
       {snap.screen === "menu" && <Menu controller={controller} snap={snap} onRules={() => open("rules")} />}
+
+      {snap.screen === "learn" && <LearnScreen controller={controller} snap={snap} />}
+
+      {snap.screen === "lesson" && snap.lesson && (
+        <>
+          <LessonBar controller={controller} lesson={snap.lesson} />
+          <Coach controller={controller} lesson={snap.lesson} />
+          {snap.viewingTrick && <LastTrickModal snap={snap} trick={snap.viewingTrick} onClose={() => controller.closeTrick()} />}
+          {snap.lesson.choosing && (
+            <ContractPicker snap={snap} remaining={snap.lesson.choosing} onChoose={(c) => controller.lessonChoose(c)} />
+          )}
+          {snap.passing && snap.lesson.status === "playing" && (
+            <div className="pass-dock panel">
+              <span>{snap.passing === "must" ? "No card fits a row" : "Only an ace fits: play it, or hold it back"}</span>
+              <button className="btn primary" onClick={() => controller.pass()}>Pass <kbd>P</kbd></button>
+            </div>
+          )}
+          {snap.banner && (
+            <div className="banner" key={snap.banner.id}>
+              <div className="banner-title">{snap.banner.title}</div>
+              {snap.banner.sub && <div className="banner-sub">{snap.banner.sub}</div>}
+            </div>
+          )}
+        </>
+      )}
 
       {snap.screen === "game" && view && (
         <>
@@ -150,7 +182,7 @@ export function App({ controller }: { controller: Controller }) {
         </>
       )}
 
-      {snap.notice && snap.screen === "game" && (
+      {snap.notice && (snap.screen === "game" || snap.screen === "lesson") && (
         <div className="notice" key={snap.notice.id} role="status" style={{ animationDuration: `${snap.notice.duration}ms` }}>
           <Spark size={10} /> {snap.notice.text} <Spark size={10} />
         </div>

@@ -10,8 +10,8 @@ function pointsClass(p: number) {
 }
 const fmt = (p: number) => (p > 0 ? `+${p}` : `${p}`);
 
-export function ContractPicker({ snap, onChoose }: { snap: Snapshot; onChoose: (c: Contract) => void }) {
-  const view = snap.state!.view;
+export function ContractPicker({ snap, onChoose, remaining }: { snap: Snapshot; onChoose: (c: Contract) => void; remaining?: Contract[] }) {
+  const open = remaining ?? snap.state!.view.remaining;
   return (
     <div className="picker panel" role="dialog" aria-label="Choose a game">
       <div className="picker-head">
@@ -20,7 +20,7 @@ export function ContractPicker({ snap, onChoose }: { snap: Snapshot; onChoose: (
       </div>
       <div className="picker-grid">
         {snap.contracts.map((c) => {
-          const available = view.remaining.includes(c.id);
+          const available = open.includes(c.id);
           const ladder = c.id === "jacks_ladder";
           return (
             <button

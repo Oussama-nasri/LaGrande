@@ -18,6 +18,8 @@ import { play, setVolume } from "../audio/sound";
 import type { Table } from "../table/Table";
 import { cloneModel, modelFromView, passingFor, type LastTrick, type Passing, type TableModel } from "./model";
 import { SUIT_SYMBOL, exhaustedSets, suitOf, type SuitLetter } from "./cards";
+import { Tutor, type LessonView } from "./tutor";
+import { LESSONS } from "./lessons";
 
 export type Difficulty = "easy" | "medium" | "hard";
 export type Speed = "slow" | "normal" | "fast";
@@ -51,7 +53,7 @@ export interface Banner {
 export interface Snapshot {
   ready: boolean;
   error: string | null;
-  screen: "menu" | "game";
+  screen: "menu" | "game" | "learn" | "lesson";
   contracts: ContractInfo[];
   state: EngineState | null;
   names: string[];
@@ -72,11 +74,25 @@ export interface Snapshot {
   hasSave: boolean;
   modelLoaded: boolean;
   busy: boolean;
+  /** The lesson being played, if any. */
+  lesson: LessonView | null;
+  /** Ids of the lessons finished at least once. */
+  lessonsDone: string[];
 }
 
 const BOT_NAMES = ["Nadia", "Karim", "Sofia"];
 const SAVE_KEY = "lagrande.save.v1";
 const SETTINGS_KEY = "lagrande.settings.v1";
+const LESSONS_KEY = "lagrande.lessons.v1";
+
+function loadLessonsDone(): string[] {
+  try {
+    const ids = JSON.parse(localStorage.getItem(LESSONS_KEY) ?? "[]");
+    return Array.isArray(ids) ? ids.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
 const HUMAN: Seat = 0;
 
 const SPEED = {
@@ -128,13 +144,93 @@ export class Controller {
     hasSave: !!localStorage.getItem(SAVE_KEY),
     modelLoaded: false,
     busy: false,
+    lesson: null,
+    lessonsDone: loadLessonsDone(),
   };
+  private tutor: Tutor;
 
   constructor(private table: Table) {
     table.setHandlers({
-      onCardTap: (card, playable) => this.tapCard(card, playable),
+      onCardTap: (card, playable) => (this.snap.screen === "lesson" ? this.tutor.tap(card) : this.tapCard(card, playable)),
       onLastTrickTap: () => this.viewLastTrick(),
     });
+    this.tutor = new Tutor({
+      table,
+      names: () => this.snap.names.length ? this.snap.names : this.namesFor(),
+      show: (lesson) => this.set({ lesson, passing: lesson?.passing ?? null }),
+      notice: (text, duration) => this.notice(text, duration),
+      banner: (title, sub) => this.showBanner(title, sub),
+      pace: () => SPEED[this.snap.settings.speed].table,
+      completed: (id) => {
+        if (this.snap.lessonsDone.includes(id)) return;
+        const lessonsDone = [...this.snap.lessonsDone, id];
+        localStorage.setItem(LESSONS_KEY, JSON.stringify(lessonsDone));
+        this.set({ lessonsDone });
+      },
+    });
+  }
+
+  // --- lessons ---
+
+  /** The lessons map. */
+  openLearn() {
+    this.leaveTable();
+    this.set({ screen: "learn" });
+  }
+
+  startLesson(index: number) {
+    this.runToken++;
+    this.continueResolve?.();
+    this.continueResolve = null;
+    play("click");
+    this.set({ screen: "lesson", names: this.namesFor(), state: null, dealResult: null, matchEnd: null, choosing: false, drawing: false, viewingTrick: null, busy: false });
+    document.documentElement.dataset.lesson = "";
+    this.table.refit();
+    this.tutor.start(index);
+  }
+
+  /** The first lesson not yet finished, or the first. */
+  nextLessonIndex(): number {
+    const i = LESSONS.findIndex((l) => !this.snap.lessonsDone.includes(l.id));
+    return i < 0 ? 0 : i;
+  }
+
+  lessonNext() {
+    play("click");
+    const v = this.snap.lesson;
+    if (!v) return;
+    if (v.complete) {
+      if (v.index + 1 < v.total) this.startLesson(v.index + 1);
+      else this.openLearn();
+    } else this.tutor.next();
+  }
+
+  lessonRetry() {
+    play("click");
+    this.tutor.retry();
+  }
+
+  lessonHint() {
+    this.tutor.hint();
+  }
+
+  lessonChoose(contract: Contract) {
+    this.tutor.choose(contract);
+  }
+
+  /** Leaves the lessons for a first real match against the gentlest bots. */
+  playAfterLessons() {
+    this.updateSettings({ difficulty: "easy" });
+    this.leaveTable();
+    void this.newMatch();
+  }
+
+  private leaveTable() {
+    this.tutor.stop();
+    delete document.documentElement.dataset.lesson;
+    this.table.refit();
+    this.table.clear();
+    this.table.menu();
   }
 
   // --- store plumbing for React's useSyncExternalStore ---
@@ -257,8 +353,7 @@ export class Controller {
     this.runToken++;
     this.continueResolve?.();
     this.continueResolve = null;
-    this.table.clear();
-    this.table.menu();
+    this.leaveTable();
     this.set({ screen: "menu", state: null, dealResult: null, matchEnd: null, choosing: false, passing: null, drawing: false, viewingTrick: null, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
   }
 
@@ -501,11 +596,13 @@ export class Controller {
   }
 
   pass() {
+    if (this.snap.screen === "lesson") return this.tutor.pass();
     return this.human({ type: "pass" });
   }
 
   viewLastTrick() {
-    const t = this.model?.lastTrick;
+    if (this.snap.screen === "lesson") this.tutor.tapLastTrick();
+    const t = this.snap.screen === "lesson" ? this.tutor.shownTrick : this.model?.lastTrick;
     if (!t) return;
     play("click");
     this.set({ viewingTrick: { ...t, cards: [...t.cards] } });

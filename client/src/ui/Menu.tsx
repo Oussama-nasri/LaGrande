@@ -114,7 +114,11 @@ export function Menu({ controller, snap, onRules }: { controller: Controller; sn
               Continue
             </button>
           )}
-          <button className="btn" onClick={onRules}>How to play</button>
+          <button className={`btn learn-btn${snap.lessonsDone.length === 0 && !snap.hasSave ? " fresh" : ""}`} onClick={() => { play("click"); controller.openLearn(); }}>
+            Learn to play
+            {snap.lessonsDone.length === 0 && !snap.hasSave && <span className="new-tag">New? Start here</span>}
+          </button>
+          <button className="btn" onClick={onRules}>Rules</button>
         </div>
       </section>
     </div>

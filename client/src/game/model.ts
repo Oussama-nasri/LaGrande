@@ -22,6 +22,8 @@ export interface TableModel {
   playable: Card[] | null;
   /** Whether the human may pass in Jack's Ladder (see [[passingFor]]). */
   passing: Passing;
+  /** Lessons that are not about masters leave out the master's tag. */
+  hideMaster?: boolean;
 }
 
 /** "must": no card fits. "may": only aces fit, so the human may hold them back. */

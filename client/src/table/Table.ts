@@ -477,7 +477,9 @@ export class Table {
     const { width, height } = this.app.screen;
     // The HTML top bar, whose height the stylesheet may shrink on small screens.
     const bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--topbar-h"));
-    const top = (Number.isFinite(bar) ? bar : 56) + 2;
+    // During a lesson the coach's strip sits under the bar: the table starts below it.
+    const coach = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--coach-h"));
+    const top = (Number.isFinite(bar) ? bar : 56) + 2 + (Number.isFinite(coach) ? coach : 0);
     // Upright screens get the tall table.
     const geometry = height - top > width * 1.15 ? TALL : WIDE;
     if (geometry !== G) {
@@ -506,6 +508,11 @@ export class Table {
     root.setProperty("--corner-right", `${Math.round(width - corner.x)}px`);
     root.setProperty("--corner-top", `${Math.round(corner.y)}px`);
     root.setProperty("--corner-scale", `${Math.max(0.72, Math.min(1.25, s)).toFixed(3)}`);
+  }
+
+  /** Fits the table to the window again (after the space above it changed). */
+  refit() {
+    this.layout();
   }
 
   /** Puts the fixed scenery and every card where the current geometry wants them. */
@@ -1066,7 +1073,7 @@ export class Table {
       const out = model.finished.indexOf(seat);
       const tags: string[] = [];
       if (out >= 0) tags.push(out === 0 ? "OUT 1ST" : "OUT 2ND");
-      if (model.master === seat) tags.push("MASTER x2");
+      if (model.master === seat && !model.hideMaster) tags.push("MASTER x2");
       if (model.dealer === seat && out < 0 && model.phase !== "playing") tags.push("DEALER");
       const lit = ladder ? 8 - model.handSizes[seat] : model.tricksWon[seat];
       plate.update(

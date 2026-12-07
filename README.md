@@ -17,6 +17,9 @@ Built and tested:
   (`training/`). See [training/README.md](training/README.md).
 - The web client (`client/`): play in the browser against Apprentice, Navigator (the trained
   network) or Astronomer bots, offline. See [client/README.md](client/README.md).
+- Learn to play (main menu): 15 short interactive lessons on the real table, from
+  taking a trick to the master's choice. Lessons use their own scripted setups
+  (`client/src/game/lessons.ts`, run by `tutor.ts`); real matches always use the engine.
 
 The online server comes next.
 

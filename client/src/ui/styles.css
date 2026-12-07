@@ -283,7 +283,7 @@ b { color: var(--gold); font-weight: 700; }
   .segmented button { padding: 0.25rem 0.4rem 0.35rem; font-size: 0.88rem; }
   .menu-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1rem; }
   .menu-actions > :first-child { grid-column: 1 / -1; }
-  .menu-actions > :last-child:nth-child(2) { grid-column: 1 / -1; }
+  .menu-actions > :last-child:nth-child(even) { grid-column: 1 / -1; }
   .btn.big { font-size: 2rem; padding: 0.3rem 1.3rem 0.45rem; }
   .menu-actions .btn:not(.big) { font-size: 1.15rem; padding: 0.3rem 0.8rem 0.4rem; }
 }
@@ -771,3 +771,168 @@ b { color: var(--gold); font-weight: 700; }
 .mg-tile.now { background: var(--slate); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--gold); animation: mg-pulse 1.6s steps(4) infinite; }
 @keyframes mg-pulse { 50% { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--gold-pale, #ffe9a8); } }
 @keyframes picker-fade { from { opacity: 0; transform: scale(var(--corner-scale, 1)) translateY(-8px); } }
+
+/* ---------- Learn to play ---------- */
+.learn-btn { position: relative; }
+.learn-btn.fresh { background: var(--crimson); }
+.new-tag {
+  position: absolute;
+  top: -0.75rem;
+  right: -0.4rem;
+  transform: rotate(4deg);
+  padding: 0.12rem 0.45rem 0.18rem;
+  border-radius: 5px;
+  background: var(--gold);
+  color: var(--ink);
+  font-family: var(--ui);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 0 0 2px var(--ink), 0 3px 0 2px var(--ink);
+  animation: tag-bob 1.4s steps(4) infinite;
+}
+@keyframes tag-bob { 50% { transform: rotate(4deg) translateY(-3px); } }
+
+/* The lessons map. */
+.learn {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  padding: 1.4rem max(4vw, 1rem) 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  animation: fade 0.4s ease both;
+}
+.learn-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; }
+.learn-head .chip { justify-self: start; }
+.learn-title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(2.6rem, 6vw, 4.2rem);
+  line-height: 0.9;
+  color: var(--gold);
+  text-shadow: 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink), 0 8px 0 var(--crimson-deep), 0 11px 0 var(--ink);
+}
+.learn-progress { justify-self: end; font-family: var(--display); font-size: 1.6rem; color: var(--muted); }
+.learn-progress b { color: var(--gold); font-weight: 400; }
+.learn-lede { margin: 0 auto; max-width: 46ch; text-align: center; color: var(--paper); text-shadow: 0 2px 0 var(--ink); }
+.learn-chapters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 1.1rem 1.4rem;
+  width: min(1180px, 100%);
+  margin: 0 auto;
+}
+.chapter { background: rgba(21, 16, 46, 0.78); border-radius: 10px; padding: 0.7rem 0.8rem 0.9rem; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--edge), 0 7px 0 4px var(--ink); }
+.chapter-name { margin: 0 0 0.6rem; display: flex; align-items: center; gap: 0.55rem; font-family: var(--display); font-weight: 400; font-size: 1.7rem; line-height: 1; color: var(--paper); }
+.chapter-no { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 5px; background: var(--crimson); font-size: 1.25rem; box-shadow: 0 0 0 2px var(--ink); }
+.lesson-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0.6rem; }
+.lesson-tile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  padding: 0.55rem 0.4rem 0.6rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--paper);
+  box-shadow: 0 0 0 2px var(--ink), 0 5px 0 2px var(--ink);
+  transition: transform 0.18s var(--pop), background 0.15s;
+}
+.lesson-tile:hover { transform: translateY(-3px) rotate(-1deg); background: var(--slate); }
+.lesson-tile:active { transform: translateY(2px); }
+.tile-no { position: absolute; top: 4px; left: 6px; font-family: var(--display); font-size: 1.05rem; color: var(--muted); }
+.tile-icon { height: 58px; display: grid; place-items: center; }
+.tile-icon .mini-card { width: 40px; height: 56px; }
+.tile-title { font-family: var(--display); font-size: 1.25rem; line-height: 1; text-align: center; }
+.tile-tick { position: absolute; top: 2px; right: 6px; font-family: var(--display); font-size: 1.5rem; line-height: 1; color: var(--gold); text-shadow: 0 2px 0 var(--ink); }
+.lesson-tile.done { background: var(--ink); }
+.lesson-tile.done .tile-icon { opacity: 0.55; }
+.lesson-tile.next { background: var(--slate); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--gold), 0 6px 0 4px var(--ink); animation: mg-pulse 1.6s steps(4) infinite; }
+.learn-foot { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; padding-top: 0.4rem; }
+
+.mini-card { display: block; width: 30px; height: 42px; image-rendering: pixelated; border-radius: 3px; box-shadow: 0 0 0 2px var(--ink), 0 3px 0 2px var(--ink); }
+.mini-card.mark { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--gold), 0 4px 0 4px var(--ink); transform: translateY(-3px); }
+
+/* During a lesson: the coach's strip sits under the top bar, and the table
+   starts below it (the table reads --coach-h). */
+[data-lesson] { --coach-h: 86px; }
+.coach {
+  position: fixed;
+  top: var(--topbar-h);
+  left: 0;
+  right: 0;
+  height: var(--coach-h);
+  z-index: 19;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0 1rem;
+  background: rgba(21, 16, 46, 0.92);
+  border-bottom: 3px solid var(--edge);
+  box-shadow: 0 3px 0 var(--ink);
+  transition: background 0.2s, border-color 0.2s;
+}
+.coach.success { border-bottom-color: var(--gold); background: rgba(40, 30, 20, 0.94); }
+.coach.fail { border-bottom-color: var(--crimson); background: rgba(48, 14, 34, 0.94); }
+.coach-steps { display: flex; gap: 6px; }
+.step-dot { width: 12px; height: 12px; background: var(--ink); box-shadow: 0 0 0 2px var(--edge); }
+.step-dot.now { box-shadow: 0 0 0 2px var(--gold); }
+.step-dot.done { background: var(--gold); box-shadow: 0 0 0 2px var(--ink); }
+.coach-main { min-width: 0; animation: coach-in 0.35s var(--pop) both; }
+@keyframes coach-in { from { opacity: 0; transform: translateY(-6px); } }
+.coach-text { margin: 0; font-family: var(--display); font-size: 1.75rem; line-height: 1.02; color: var(--paper); text-shadow: 0 2px 0 var(--ink); }
+.coach.success .coach-text { color: var(--gold); }
+.coach.fail .coach-text { color: #ffb3bd; }
+.coach-sub { min-height: 1.3rem; margin-top: 0.25rem; }
+.coach-goal {
+  display: inline-block;
+  padding: 0.08rem 0.5rem 0.14rem;
+  border-radius: 5px;
+  background: var(--cyan-deep);
+  color: var(--paper);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.coach-goal::before { content: "▸ "; color: var(--gold); }
+.coach-goal.watch { background: var(--slate); animation: mg-pulse 1.2s steps(3) infinite; }
+.coach-nudge { color: #ffb3bd; font-weight: 700; font-size: 0.9rem; animation: shake-x 0.3s steps(3); }
+@keyframes shake-x { 33% { transform: translateX(-4px); } 66% { transform: translateX(4px); } }
+.coach-cards { margin: 0; display: grid; justify-items: center; gap: 2px; }
+.coach-card-row { display: flex; gap: 5px; }
+.coach-cards figcaption { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.coach-actions { display: flex; gap: 0.6rem; }
+.coach-actions .btn { font-size: 1.2rem; padding: 0.25rem 0.9rem 0.4rem; white-space: nowrap; }
+.coach-actions kbd { font-size: 0.7rem; opacity: 0.7; }
+.lesson-bar .contract-name { font-size: 1.8rem; }
+
+@media (max-width: 760px) {
+  [data-lesson] { --coach-h: 112px; }
+  .coach { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0.35rem 0.6rem; padding: 0.4rem 0.7rem; align-content: center; }
+  .coach-steps { display: none; }
+  .coach-main { grid-column: 1 / -1; }
+  .coach-text { font-size: 1.3rem; }
+  .coach-sub { min-height: 0; margin-top: 0.2rem; }
+  .coach-cards { grid-column: 1; grid-row: 2; justify-items: start; }
+  .coach-cards figcaption { display: none; }
+  .coach-card-row { gap: 3px; }
+  .coach-card-row .mini-card { width: 20px; height: 28px; }
+  .coach-actions { grid-column: 2; grid-row: 2; justify-self: end; }
+  .coach-actions .btn { font-size: 1rem; }
+  .coach-actions kbd { display: none; }
+  .lesson-bar .contract-name { font-size: 1.35rem; }
+  .lesson-bar .topbar-right .chip:nth-child(2) { display: none; }
+}
+@media (max-width: 520px) {
+  .lesson-bar .topbar-left { display: none; }
+}
+[data-lesson] .picker { top: calc(var(--topbar-h) + var(--coach-h) + 10px); max-height: calc(var(--hand-top, 70vh) - var(--topbar-h) - var(--coach-h) - 20px); }
+[data-lesson] .notice { top: calc(var(--topbar-h) + var(--coach-h) + 14px); }
