@@ -1,35 +1,216 @@
-# La Grande
+<p align="center">
+  <img src="docs/media/banner.jpg" alt="La Grande: a trick-taking card game for four, under the night sky" width="100%">
+</p>
 
-An online 4-player card game with AI opponents: seven trick-avoidance games
-plus Jack's Ladder, a race to empty your hand. Each player is master for all
-eight games, and the master's points count double.
+<p align="center">
+  <b>Seven games where every point hurts. One race to empty your hand.<br>
+  Four masters, thirty-two deals, and a single question: who takes the fewest points?</b>
+</p>
 
-- Rules: [docs/RULES.md](docs/RULES.md)
-- Architecture and roadmap: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Bot benchmarks: [docs/BENCHMARKS.md](docs/BENCHMARKS.md)
+<p align="center">
+  <img alt="Engine: Rust" src="https://img.shields.io/badge/engine-Rust-b7410e?style=flat-square&logo=rust&logoColor=white">
+  <img alt="Runs in the browser: WebAssembly" src="https://img.shields.io/badge/browser-WebAssembly-654ff0?style=flat-square&logo=webassembly&logoColor=white">
+  <img alt="Table: PixiJS 8" src="https://img.shields.io/badge/table-PixiJS%208-e72264?style=flat-square">
+  <img alt="UI: React and TypeScript" src="https://img.shields.io/badge/UI-React%20%2B%20TypeScript-3178c6?style=flat-square&logo=typescript&logoColor=white">
+  <img alt="AI: PyTorch" src="https://img.shields.io/badge/AI-PyTorch-ee4c2c?style=flat-square&logo=pytorch&logoColor=white">
+  <img alt="46 tests passing" src="https://img.shields.io/badge/tests-46%20passing-3fe3bf?style=flat-square">
+</p>
 
-## Status
+<p align="center">
+  <a href="#how-to-play">How to play</a> ·
+  <a href="#the-eight-games">The eight games</a> ·
+  <a href="#inside-the-game">Inside the game</a> ·
+  <a href="#the-ai">The AI</a> ·
+  <a href="#play-it-yourself">Play it yourself</a> ·
+  <a href="docs/RULES.md">Full rules</a>
+</p>
 
-Built and tested:
-- The rules engine (`crates/core`).
-- Bots: `random`, `heuristic`, `ismcts` (search-based) and `nn:PATH` (a trained network).
-- A bot-vs-bot simulator (`crates/sim`).
-- The training pipeline: self-play data (`crates/train`) and PyTorch training
-  (`training/`). See [training/README.md](training/README.md).
-- The web client (`client/`): play in the browser against Apprentice, Navigator (the trained
-  network) or Astronomer bots, offline. See [client/README.md](client/README.md).
-- Learn to play (main menu): 15 short interactive lessons on the real table, from
-  taking a trick to the master's choice. Lessons use their own scripted setups
-  (`client/src/game/lessons.ts`, run by `tutor.ts`); real matches always use the engine.
-- Stats (main menu): your record, a per-game breakdown against a fair share, and 29
-  achievements (`client/src/game/stats.ts`), all kept in the browser.
+<p align="center">
+  <img src="docs/media/la-grande.jpg" alt="A deal of La Grande in progress: three opponents around a golden astrolabe, cards in the trick, the player's hand below" width="100%">
+</p>
 
-The online server comes next.
+## What is La Grande?
 
-## How strong are the bots?
+La Grande is a card game for four players with a 32-card deck. Each player
+takes a turn as **master** and leads the table through **eight different
+games**. In seven of them, every card you collect costs you points. In the
+eighth you race to get rid of your cards first. After 32 deals, the **lowest
+total wins**.
 
-Every bot below plays full 32-deal matches against **three rule-based bots**.
-Points are bad, and with four players **25% wins is an even match**:
+This repository is the whole game, built from scratch:
+
+- **A rules engine in Rust** that runs everywhere the game does: in the
+  browser (through WebAssembly), in the simulator, and in AI training.
+- **A pixel-art web client.** It is a night-sky observatory: a living nebula,
+  a golden astrolabe for a table, and a deck drawn pixel by pixel in code.
+- **AI opponents at three levels**, including a neural network that learned by
+  watching a search engine play 4,000 matches against itself.
+- **15 interactive lessons**, so nobody needs to read the rules first, plus
+  stats and 29 achievements to keep you coming back.
+
+Everything runs offline in your browser, on a desktop, a tablet or a phone.
+
+## How to play
+
+### The deck and the trick
+
+Eight cards per suit, 32 in all. In every trick game the highest card of the
+suit that was led wins the trick. **The 10 is the second strongest card**,
+above the King:
+
+<p align="center">
+  <img src="docs/media/trick-order.png" alt="Trick order: Ace, 10, King, Queen, Jack, 9, 8, 7" width="720">
+</p>
+
+- You must **follow the suit that was led** if you can. If you can't, play
+  anything: that's your chance to get rid of a dangerous card.
+- There are **no trumps**. The winner collects the four cards and leads next.
+- Collected cards stay **face down**. Only the last trick may be looked at, so
+  you have to remember what has been played.
+
+### The match: four masters, eight games each
+
+| | |
+|---|---|
+| **The master** | The first master is drawn: everyone picks a card, and the highest one wins. The master then plays all eight games, **choosing their order**, deal by deal, after seeing their hand. After eight deals the role passes to the left. |
+| **Double or nothing** | **The master's points count double**, penalties and rewards alike. Choosing the right game for the right hand is the heart of the match. |
+| **The match** | 4 masters × 8 games = **32 deals**. The lowest total wins. Totals can go below zero, thanks to Jack's Ladder and the grand sweep. |
+
+## The eight games
+
+| | Game | What it costs you | Points in play |
+|:---:|---|---|---:|
+| <img src="docs/media/sigils/diamond_rush.svg" width="40" alt=""> | **Diamond Rush** | 5 points for every ♦ you collect | 40 |
+| <img src="docs/media/sigils/kill_the_king.svg" width="40" alt=""> | **Kill the King** | 60 points for collecting the K♥. The deal stops the moment it falls | 60 |
+| <img src="docs/media/sigils/cursed_eight.svg" width="40" alt=""> | **The Cursed Eight** | 60 points for collecting the 8♣. The deal stops the moment it falls | 60 |
+| <img src="docs/media/sigils/last_call.svg" width="40" alt=""> | **Last Call** | 40 points for winning the eighth and final trick | 40 |
+| <img src="docs/media/sigils/ladies_night.svg" width="40" alt=""> | **Ladies' Night** | 20 points for every Queen you collect | 80 |
+| <img src="docs/media/sigils/greedy_hands.svg" width="40" alt=""> | **Greedy Hands** | 5 points for every trick you win | 40 |
+| <img src="docs/media/sigils/la_grande.svg" width="40" alt=""> | **La Grande** | **All six rules at once.** A card counts for every rule it breaks, so the Q♦ costs 5 + 20 = 25. All eight tricks are played | 320 |
+| <img src="docs/media/sigils/jacks_ladder.svg" width="40" alt=""> | **Jack's Ladder** | No tricks: a race. The first player out scores **−100**, the second **−50** | −150 |
+
+<sub>Points before the master's doubling. The master scores twice as much: 120 for the K♥, −200 for winning Jack's Ladder.</sub>
+
+### The grand sweep
+
+In La Grande, a player who wins **every trick, all 32 cards**, doesn't take
+the 320 points. They score **−320** instead (**−640** for the master). One
+hand can turn the whole match around, if you dare to try.
+
+### Jack's Ladder
+
+Nobody takes tricks here. The four players build one row per suit on the
+table, and each row starts with its Jack:
+
+<p align="center">
+  <img src="docs/media/ladder-order.png" alt="Jack's Ladder: a row runs 7, 8, 9, 10, Jack, Queen, King, Ace, and grows outwards from the Jack" width="720">
+</p>
+
+- Any **Jack** can be laid at any time. After that, a card fits only right
+  next to its row's ends: the 10 or Q beside the Jack, then the 9 or K, and so
+  on outwards.
+- **If a card fits, you must play it.** If none fits, you pass.
+- **An Ace gives you another turn.** Aces chain, but they aren't wild: an Ace
+  still needs its King on the row. If your only playable cards are Aces, you
+  may hold them back, unless an Ace is your last card.
+- The deal ends when **two players** are out.
+
+Every rule, with all the edge cases: **[docs/RULES.md](docs/RULES.md)**.
+
+### Four tips from the bots
+
+1. **Duck.** Play just under the card that is winning the trick. You get rid
+   of a high card without taking anything.
+2. **Empty a suit early.** Once you can't follow suit, every K♥, Queen and 8♣
+   in your hand can be dumped on someone else.
+3. **Choose your games well.** As master you see your hand before choosing.
+   Low cards everywhere? Play La Grande now, while it can't hurt you. Jacks
+   and Aces? Save them for Jack's Ladder.
+4. **Count the cards.** Piles stay face down, but the game announces when a
+   danger is gone ("No more queens"). The bots remember every card played,
+   and so should you.
+
+## Inside the game
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/choose-game.jpg" alt="The master chooses the next game, with their hand dealt below"></td>
+    <td width="50%"><img src="docs/media/jacks-ladder.jpg" alt="Jack's Ladder in progress: four suit rows growing out from their Jacks"></td>
+  </tr>
+  <tr>
+    <td><b>Pick your poison.</b> As master you see your hand, then choose which of your remaining games to play.</td>
+    <td><b>Jack's Ladder.</b> The rows grow outwards from their Jacks, and the board shows where each card can go.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/lesson.jpg" alt="A lesson: a one-line coach above the real table, showing the trick order"></td>
+    <td><img src="docs/media/learn.jpg" alt="The lessons map: five chapters from your first trick to the master's choice"></td>
+  </tr>
+  <tr>
+    <td><b>Learn by playing.</b> Fifteen short lessons on the real table. A coach gives one line at a time, and you try it right away. Mistakes cost nothing.</td>
+    <td><b>From the first trick to the master's choice.</b> Five chapters, each building on the one before.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/stats.jpg" alt="The stats screen: matches, wins, best score, streak, next goals and a breakdown of the eight games"></td>
+    <td><img src="docs/media/achievements.jpg" alt="Achievements with pixel badges in three tiers"></td>
+  </tr>
+  <tr>
+    <td><b>Know your game.</b> Your record, your next goals, and how you do in each of the eight games compared to a fair share.</td>
+    <td><b>29 achievements</b> in three tiers, from <i>Royal Escape</i> (hold the K♥ and never take it) to <i>Absolute Zero</i> (finish a match below zero).</td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/deal-result.jpg" alt="The end of a deal: the piles are revealed and the scores counted"></td>
+    <td><img src="docs/media/menu.jpg" alt="The main menu: opponents, speed and the pixel slider"></td>
+  </tr>
+  <tr>
+    <td><b>The reveal.</b> Piles stay hidden until the deal ends. Then the points are counted.</td>
+    <td><b>Your table, your way.</b> Pick your opponents and the speed, and turn the pixel slider from crisp to arcade.</td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/media/phone-table.jpg" alt="La Grande on a phone: the table stands upright, hand at the bottom" width="260">
+  &nbsp;&nbsp;
+  <img src="docs/media/phone-menu.jpg" alt="The main menu on a phone" width="260">
+  <br>
+  <sub><b>Made for phones too.</b> On a tall screen the table stands upright and the panels fold away.</sub>
+</p>
+
+### What makes it feel good
+
+- **A deck drawn in code.** All 32 cards are drawn pixel by pixel at 100 × 140
+  in `cardArt.ts`. The court cards are double-headed portraits, each with a
+  celestial body: the King's sun, the Queen's moon, the Jack's comet. The Aces
+  are ringed planets.
+- **Juice everywhere.** Cards sway, tilt and land with a punch. Penalty cards
+  shake the table, and a grand sweep sets off a celebration. A CRT shader and
+  scanlines sit over everything, and you choose how strong they are.
+- **Three opponents with different personalities:**
+
+  | | Opponent | Plays with | Thinks for |
+  |---|---|---|---|
+  | ★ | **Apprentice** | Hand-written rules | an instant |
+  | ★★ | **Navigator** | The trained neural network | about 1 ms |
+  | ★★★ | **Astronomer** | A tree search over thousands of possible deals | a moment |
+
+- **The little things:** a hint button, a score sheet, save and resume, and
+  keyboard shortcuts (`H` hint, `S` scores, `R` rules, `P` pass, `Enter`
+  continue). Sounds are synthesized by a script, so they're as original as
+  the art.
+
+## The AI
+
+The bots don't cheat. They see exactly what a player sees, and they remember
+every card played, as a sharp player would.
+
+```mermaid
+flowchart LR
+    A["Tree search (ISMCTS)<br/>guesses the hidden hands,<br/>plays each move out<br/>hundreds of times"] -->|"4,000 self-play matches<br/>2.5 million decisions"| B["PyTorch<br/>a network learns to<br/>copy the search's moves"]
+    B -->|"gen2.lgw<br/>656k weights"| C["Rust engine<br/>one forward pass<br/>per move"]
+    C --> D["Your browser<br/>Navigator bots,<br/>offline, through WASM"]
+```
+
+Every bot plays full 32-deal matches against **three rule-based bots**. Points
+are bad, and with four players **25% wins is an even match**:
 
 | Bot | Points per match | Win % | | Time per move |
 |---|---|---|---|---|
@@ -52,47 +233,108 @@ Points are bad, and with four players **25% wins is an even match**:
   steers the search, so each new generation can beat its teacher.
 
 **[All benchmarks, training curves and how to reproduce them →](docs/BENCHMARKS.md)**
+&nbsp;·&nbsp; **[Train your own network →](training/README.md)**
 
-## Requirements
+## Under the hood
 
-- Rust (stable), installed with [rustup](https://rustup.rs).
-- On Windows without the Windows SDK, use the GNU toolchain for this folder:
-  `rustup override set stable-x86_64-pc-windows-gnu`.
+The rules are written **once**, in Rust, as a pure and deterministic engine:
+no I/O, no clock, no graphics. A match is fully defined by its seed and its
+moves, so any match can be replayed exactly. The same code plays in the
+browser, in the simulator and in training.
 
-## Play in the browser
-
-Needs Node.js 20+ and, once, `rustup target add wasm32-unknown-unknown`. From `client/`:
-
+```mermaid
+flowchart TB
+    core["<b>lagrande-core</b> (Rust)<br/>cards as 32-bit sets · legal moves · tricks · scoring<br/>match flow · player views without hidden cards · bots · AI encoding"]
+    core -->|WebAssembly, in a Web Worker| web["<b>client/</b><br/>PixiJS 8 table · GSAP animation<br/>React UI · Howler sound"]
+    core -->|native| sim["<b>crates/sim</b><br/>bot-vs-bot benchmarks<br/>on every core"]
+    core -->|native| train["<b>crates/train</b><br/>self-play data"]
+    train -->|.lgd files| py["<b>training/</b><br/>PyTorch on a GPU or Colab"]
+    py -->|.lgw network| core
 ```
-npm install
-npm run dev
+
+| Path | What it is |
+|---|---|
+| [`crates/core`](crates/core) | The rules engine, player views, the bots (random, heuristic, ISMCTS, neural) and the AI's input encoding |
+| [`crates/wasm`](crates/wasm) | WebAssembly bindings: the whole engine and its bots, offline in the browser |
+| [`crates/sim`](crates/sim) | Bot-vs-bot simulator: seats rotate, matches run on every core, results come with error bars |
+| [`crates/train`](crates/train) | Self-play training-data generator and model tools |
+| [`training/`](training) | PyTorch training, `.lgw` and ONNX export, and a Colab notebook ([guide](training/README.md)) |
+| [`client/`](client) | The web client ([guide](client/README.md)) |
+| [`docs/`](docs) | [Rules](docs/RULES.md), [architecture](docs/ARCHITECTURE.md), [benchmarks](docs/BENCHMARKS.md) |
+
+**About 5,500 lines of Rust and 6,500 of TypeScript.** Cards are numbers from
+0 to 31, so a hand is a single 32-bit mask, and following suit or finding a
+trick's winner is one bit operation. That speed matters when the AI trains on
+millions of positions.
+
+## Play it yourself
+
+You need [Rust](https://rustup.rs) (stable) and [Node.js](https://nodejs.org) 20+.
+
+```powershell
+rustup target add wasm32-unknown-unknown
+```
+```powershell
+cd client; npm install; npm run dev
 ```
 
-Then open http://localhost:5173.
+Then open **http://localhost:5173**. `npm run dev` builds the engine to
+WebAssembly first. On Windows without the Windows SDK, use the GNU toolchain
+for this folder: `rustup override set stable-x86_64-pc-windows-gnu`.
 
-## Commands
+### More commands
 
-Run the tests:
+Run the engine's tests:
 
-```
+```powershell
 cargo test
 ```
 
-Simulate 1,000 matches (one heuristic bot against three random bots):
+Pit the search AI against three rule-based bots (seats rotate, every core is
+used, and `ismcts:N` sets the simulations per move):
 
-```
-cargo run --release -p lagrande-sim -- --matches 1000 --bots heuristic,random,random,random
-```
-
-Pit the search AI against three heuristic bots. Seats rotate, matches run on all
-cores, and `ismcts:N` sets the search iterations per card:
-
-```
+```powershell
 cargo run --release -p lagrande-sim -- --matches 400 --bots ismcts,heuristic,heuristic,heuristic
 ```
 
-Print one full match, move by move:
+Watch one full match, move by move:
 
-```
+```powershell
 cargo run --release -p lagrande-sim -- --matches 1 --verbose
 ```
+
+Refresh every screenshot and image in this README. It plays the game in a
+headless Chrome while `npm run dev` runs:
+
+```powershell
+cd client; npm run media
+```
+
+## Roadmap
+
+- [x] Rules engine with tests, and a bot-vs-bot simulator
+- [x] Rule-based and tree-search bots
+- [x] Training pipeline and two network generations (gen2 plays in the game)
+- [x] Web client: offline play, phones and tablets, lessons, stats and achievements
+- [ ] **Network-guided search:** the network steers the tree search, and each
+      generation trains the next, so the AI can go beyond its teacher
+- [ ] Online play: an authoritative server with rooms and reconnects
+- [ ] iOS and Android apps
+
+## Credits
+
+The game, the card art and the sound effects are original to this project.
+The cards are drawn in code, and the sounds are synthesized by
+[`client/scripts/gen_sounds.py`](client/scripts/gen_sounds.py). The pixel
+fonts are [Jersey 10](https://fonts.google.com/specimen/Jersey+10) and
+[Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans), both under
+the SIL Open Font License. The banner, logo and card strips above are made
+from the game's own assets by [`client/press.html`](client/press.html).
+
+All rights reserved.
+
+<p align="center">
+  <img src="docs/media/logo.png" alt="La Grande logo" width="160">
+  <br>
+  <sub>Take as few points as you can.</sub>
+</p>

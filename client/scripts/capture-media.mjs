@@ -99,7 +99,8 @@ async function newMatch(seed) {
 async function playUntil(stop, { stopAtResult = false, choose = [] } = {}) {
   for (let guard = 0; guard < 120; guard++) {
     await b.until(idle, 120000);
-    const s = await snapshot("({ result: !!s.dealResult, choosing: s.choosing, legal: s.state.view.legal })");
+    const s = await snapshot("({ result: !!s.dealResult, choosing: s.choosing, legal: s.state.view.legal, contract: s.state.view.contract, trick: s.state.view.current_trick.length, tricks: s.state.view.tricks.length, table: s.state.view.table.length })");
+    if (process.env.MEDIA_DEBUG) console.log("   turn", JSON.stringify({ ...s, legal: s.legal.length }));
     if (s.result) {
       if (stopAtResult) return;
       await b.eval("window.lagrande.continueDeal()");
@@ -139,7 +140,7 @@ if (want("game")) {
   await playUntil("s.choosing");
   await shot("choose-game.jpg");
   // La Grande, mid-trick: two or three cards down and the player to move.
-  await playUntil("v.phase === 'playing' && v.contract === 'la_grande' && v.current_trick.length >= 2 && v.tricks.length >= 2", { choose: ["la_grande"] });
+  await playUntil("v.phase === 'playing' && v.contract === 'la_grande' && v.current_trick.length >= 2 && v.tricks_won.reduce((a, b) => a + b, 0) >= 2", { choose: ["la_grande"] });
   await shot("la-grande.jpg", 1400);
   await playUntil("false", { stopAtResult: true });
   await shot("deal-result.jpg", 1200);
@@ -204,7 +205,7 @@ if (want("phone")) {
   await b.viewport(390, 844, 2.5, true);
   await open("localStorage.clear()");
   await newMatch(7);
-  await playUntil("v.phase === 'playing' && v.contract !== 'jacks_ladder' && v.current_trick.length >= 2 && v.tricks.length >= 1", { choose: ["kill_the_king"] });
+  await playUntil("v.phase === 'playing' && v.contract !== 'jacks_ladder' && v.current_trick.length >= 2 && v.tricks_won.reduce((a, b) => a + b, 0) >= 1", { choose: ["kill_the_king"] });
   await shot("phone-table.jpg", 1400);
   await b.eval("window.lagrande.toMenu()");
   await b.eval("localStorage.removeItem('lagrande.save.v1')");
