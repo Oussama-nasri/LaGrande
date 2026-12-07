@@ -67,7 +67,8 @@ if (want("art")) {
 // ---------- the game ----------
 
 const snapshot = (expr) => b.eval(`(() => { const s = window.lagrande.getSnapshot(); return ${expr}; })()`);
-const idle = "(() => { const s = window.lagrande.getSnapshot(); return s.state && !s.busy && (s.dealResult || s.state.current_player === 0); })()";
+// The deal-result panel waits for the player while the game still counts as busy.
+const idle = "(() => { const s = window.lagrande.getSnapshot(); return s.state && (s.dealResult || (!s.busy && s.state.current_player === 0)); })()";
 
 async function open(setup = "") {
   await b.goto(`${URL_BASE}/`);

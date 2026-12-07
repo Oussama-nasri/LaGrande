@@ -135,11 +135,11 @@ Every rule, with all the edge cases: **[docs/RULES.md](docs/RULES.md)**.
 <table>
   <tr>
     <td width="50%"><img src="docs/media/choose-game.jpg" alt="The master chooses the next game, with their hand dealt below"></td>
-    <td width="50%"><img src="docs/media/jacks-ladder.jpg" alt="Jack's Ladder in progress: four suit rows growing out from their Jacks"></td>
+    <td width="50%"><img src="docs/media/menu.jpg" alt="The main menu: opponents, speed and the pixel slider"></td>
   </tr>
   <tr>
     <td><b>Pick your poison.</b> As master you see your hand, then choose which of your remaining games to play.</td>
-    <td><b>Jack's Ladder.</b> The rows grow outwards from their Jacks, and the board shows where each card can go.</td>
+    <td><b>Your table, your way.</b> Pick your opponents and the speed, and turn the pixel slider from crisp to arcade.</td>
   </tr>
   <tr>
     <td><img src="docs/media/lesson.jpg" alt="A lesson: a one-line coach above the real table, showing the trick order"></td>
@@ -149,31 +149,10 @@ Every rule, with all the edge cases: **[docs/RULES.md](docs/RULES.md)**.
     <td><b>Learn by playing.</b> Fifteen short lessons on the real table. A coach gives one line at a time, and you try it right away. Mistakes cost nothing.</td>
     <td><b>From the first trick to the master's choice.</b> Five chapters, each building on the one before.</td>
   </tr>
-  <tr>
-    <td><img src="docs/media/stats.jpg" alt="The stats screen: matches, wins, best score, streak, next goals and a breakdown of the eight games"></td>
-    <td><img src="docs/media/achievements.jpg" alt="Achievements with pixel badges in three tiers"></td>
-  </tr>
-  <tr>
-    <td><b>Know your game.</b> Your record, your next goals, and how you do in each of the eight games compared to a fair share.</td>
-    <td><b>29 achievements</b> in three tiers, from <i>Royal Escape</i> (hold the K♥ and never take it) to <i>Absolute Zero</i> (finish a match below zero).</td>
-  </tr>
-  <tr>
-    <td><img src="docs/media/deal-result.jpg" alt="The end of a deal: the piles are revealed and the scores counted"></td>
-    <td><img src="docs/media/menu.jpg" alt="The main menu: opponents, speed and the pixel slider"></td>
-  </tr>
-  <tr>
-    <td><b>The reveal.</b> Piles stay hidden until the deal ends. Then the points are counted.</td>
-    <td><b>Your table, your way.</b> Pick your opponents and the speed, and turn the pixel slider from crisp to arcade.</td>
-  </tr>
 </table>
 
-<p align="center">
-  <img src="docs/media/phone-table.jpg" alt="La Grande on a phone: the table stands upright, hand at the bottom" width="260">
-  &nbsp;&nbsp;
-  <img src="docs/media/phone-menu.jpg" alt="The main menu on a phone" width="260">
-  <br>
-  <sub><b>Made for phones too.</b> On a tall screen the table stands upright and the panels fold away.</sub>
-</p>
+**Know your game.** A stats screen keeps your record, sets your next goals, and shows how you do in each of the eight games compared to a fair share. On top of that come **29 achievements** in three tiers, from *Royal Escape* (hold the K♥ and never take it) to *Absolute Zero* (finish a match below zero).
+
 
 ### What makes it feel good
 
