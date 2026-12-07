@@ -20,6 +20,7 @@ import { cloneModel, modelFromView, passingFor, type LastTrick, type Passing, ty
 import { SUIT_SYMBOL, exhaustedSets, suitOf, type SuitLetter } from "./cards";
 import { Tutor, type LessonView } from "./tutor";
 import { LESSONS } from "./lessons";
+import { StatsKeeper, type MatchReport, type Stats } from "./stats";
 
 export type Difficulty = "easy" | "medium" | "hard";
 export type Speed = "slow" | "normal" | "fast";
@@ -53,7 +54,7 @@ export interface Banner {
 export interface Snapshot {
   ready: boolean;
   error: string | null;
-  screen: "menu" | "game" | "learn" | "lesson";
+  screen: "menu" | "game" | "learn" | "lesson" | "stats";
   contracts: ContractInfo[];
   state: EngineState | null;
   names: string[];
@@ -78,6 +79,12 @@ export interface Snapshot {
   lesson: LessonView | null;
   /** Ids of the lessons finished at least once. */
   lessonsDone: string[];
+  /** The player's record and achievements. */
+  stats: Stats;
+  /** An achievement just unlocked, shown for a few seconds. */
+  unlock: { id: number; achievement: string; duration: number } | null;
+  /** The finished match seen through the player's record. */
+  matchReport: MatchReport | null;
 }
 
 const BOT_NAMES = ["Nadia", "Karim", "Sofia"];
@@ -146,8 +153,14 @@ export class Controller {
     busy: false,
     lesson: null,
     lessonsDone: loadLessonsDone(),
+    stats: null as unknown as Stats,
+    unlock: null,
+    matchReport: null,
   };
   private tutor: Tutor;
+  private keeper = new StatsKeeper();
+  private unlockQueue: string[] = [];
+  private unlockId = 0;
 
   constructor(private table: Table) {
     table.setHandlers({
@@ -166,8 +179,50 @@ export class Controller {
         const lessonsDone = [...this.snap.lessonsDone, id];
         localStorage.setItem(LESSONS_KEY, JSON.stringify(lessonsDone));
         this.set({ lessonsDone });
+        this.announce(this.keeper.lessons(lessonsDone.length));
       },
     });
+    this.snap.stats = this.keeper.stats;
+    // Lessons finished before the achievements existed still count.
+    this.announce(this.keeper.lessons(this.snap.lessonsDone.length));
+  }
+
+  // --- stats and achievements ---
+
+  openStats() {
+    play("click");
+    this.leaveTable();
+    this.set({ screen: "stats", stats: { ...this.keeper.stats } });
+  }
+
+  resetStats() {
+    this.keeper.reset();
+    this.set({ stats: { ...this.keeper.stats } });
+  }
+
+  /** Shows newly unlocked achievements one after another. */
+  private announce(ids: string[]) {
+    this.set({ stats: { ...this.keeper.stats } });
+    if (!ids.length) return;
+    const idle = this.unlockQueue.length === 0 && !this.snap.unlock;
+    this.unlockQueue.push(...ids);
+    if (idle) this.nextUnlock();
+  }
+
+  private nextUnlock() {
+    const achievement = this.unlockQueue.shift();
+    if (!achievement) {
+      this.set({ unlock: null });
+      return;
+    }
+    const id = ++this.unlockId;
+    // A long queue (a first match can unlock many) moves faster.
+    const duration = this.unlockQueue.length >= 3 ? 2200 : this.unlockQueue.length ? 3000 : 4200;
+    play("win");
+    this.set({ unlock: { id, achievement, duration } });
+    setTimeout(() => {
+      if (this.snap.unlock?.id === id) this.nextUnlock();
+    }, duration);
   }
 
   // --- lessons ---
@@ -289,6 +344,7 @@ export class Controller {
     const bot = this.botsFor(this.snap.settings.difficulty);
     const seed = (Math.random() * 2 ** 32) >>> 0;
     // Everyone draws a card; the highest becomes the first master.
+    this.keeper.startMatch(this.snap.settings.difficulty);
     const draw = await this.engine.draw(seed);
     const state = await this.engine.newMatch(seed, HUMAN, ["human", bot, bot, bot], draw.master);
     await this.begin(state, draw);
@@ -303,6 +359,8 @@ export class Controller {
         saved.bots = saved.bots.map((b) => (b === "nn" ? "ismcts:200" : b));
       }
       const state = await this.engine.restore(saved);
+      const bot = saved.bots[1] ?? "";
+      this.keeper.resumeMatch(bot === "heuristic" ? "easy" : bot.startsWith("ismcts:2000") ? "hard" : "medium");
       await this.begin(state);
     } catch (e) {
       localStorage.removeItem(SAVE_KEY);
@@ -322,6 +380,7 @@ export class Controller {
       names: this.namesFor(),
       dealResult: null,
       matchEnd: null,
+      matchReport: null,
       choosing: false,
       passing: null,
       busy: true,
@@ -425,6 +484,7 @@ export class Controller {
         this.announced.clear();
         m.contract = ev.contract;
         m.phase = "playing";
+        this.keeper.contract(ev.contract, ev.master, m.hand);
         this.model = m;
         play("choose");
         this.showBanner(info?.name ?? ev.contract, `${this.who(ev.master)} ${ev.master === HUMAN ? "choose" : "chooses"} · ${info?.description ?? ""}`);
@@ -442,6 +502,7 @@ export class Controller {
         else m.handSizes[ev.seat] = Math.max(0, m.handSizes[ev.seat] - 1);
         if (ev.seat === HUMAN) m.handSizes[HUMAN] = m.hand.length;
         if (m.contract === "jacks_ladder") {
+          this.announce(this.keeper.ladderCard(ev.seat, ev.card));
           m.ladder.push(ev.card);
           this.table.lastLadderOrigin = this.table.seatAnchor(ev.seat);
         } else m.trick.push({ seat: ev.seat, card: ev.card });
@@ -481,6 +542,7 @@ export class Controller {
         // Only the last trick stays visible; the points stay secret until the deal ends.
         m.lastTrick = { leader: t.leader, winner: t.winner, cards: [...t.cards] };
         m.tricksWon[t.winner] += 1;
+        this.keeper.trick(t);
         m.toPlay = t.winner;
         this.model = m;
         play(t.points >= 60 ? "penalty_big" : t.points > 0 ? "penalty" : "collect");
@@ -517,6 +579,7 @@ export class Controller {
           dealNumber: view.deals_played,
           sweptBy: this.sweptBy,
         };
+        this.announce(this.keeper.dealEnded(ev.contract, ev.points, ev.totals, view.deals_played, m.master, this.sweptBy));
         this.sweptBy = null;
         const humanPts = ev.points[HUMAN];
         play(humanPts < 0 || (humanPts === 0 && ev.contract !== "jacks_ladder") ? "chime" : humanPts > 0 ? "penalty" : "collect");
@@ -535,7 +598,9 @@ export class Controller {
         return;
       }
       case "match_ended": {
-        this.set({ matchEnd: { totals: ev.totals, winners: ev.winners } });
+        const { unlocked, report } = this.keeper.matchEnded(ev.totals, ev.winners);
+        this.set({ matchEnd: { totals: ev.totals, winners: ev.winners }, matchReport: report });
+        this.announce(unlocked);
         localStorage.removeItem(SAVE_KEY);
         play(ev.winners.includes(HUMAN) ? "win" : "lose");
         return;
@@ -646,6 +711,7 @@ export class Controller {
     const state = this.snap.state;
     if (!state || this.snap.busy || state.current_player !== HUMAN) return;
     const action = await this.engine.hint();
+    this.keeper.hint();
     if (action.type === "play_card") this.table.pulse(action.value);
     else if (action.type === "choose_contract") {
       const info = this.snap.contracts.find((c) => c.id === action.value);

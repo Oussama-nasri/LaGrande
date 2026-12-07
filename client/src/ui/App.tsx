@@ -6,6 +6,7 @@ import { Spark } from "./icons";
 import { ContractPicker, DealResultPanel, MasterGames, MatchEndPanel } from "./panels";
 import { LastTrickModal, RulesModal, ScoreSheet, SettingsModal } from "./modals";
 import { Coach, LearnScreen, LessonBar } from "./learn";
+import { StatsScreen, UnlockToast } from "./stats";
 import { play } from "../audio/sound";
 
 type Modal = "scores" | "rules" | "settings" | null;
@@ -78,6 +79,8 @@ export function App({ controller }: { controller: Controller }) {
       {snap.screen === "menu" && <Menu controller={controller} snap={snap} onRules={() => open("rules")} />}
 
       {snap.screen === "learn" && <LearnScreen controller={controller} snap={snap} />}
+
+      {snap.screen === "stats" && <StatsScreen controller={controller} snap={snap} />}
 
       {snap.screen === "lesson" && snap.lesson && (
         <>
@@ -177,6 +180,7 @@ export function App({ controller }: { controller: Controller }) {
               onAgain={() => controller.newMatch()}
               onMenu={() => controller.toMenu()}
               onScores={() => open("scores")}
+              onStats={() => controller.openStats()}
             />
           )}
         </>
@@ -187,6 +191,8 @@ export function App({ controller }: { controller: Controller }) {
           <Spark size={10} /> {snap.notice.text} <Spark size={10} />
         </div>
       )}
+
+      {snap.unlock && <UnlockToast key={snap.unlock.id} id={snap.unlock.achievement} duration={snap.unlock.duration} />}
 
       {snap.toast && (
         <div className="toast" key={snap.toast.id} role="status">

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Contract } from "../engine/protocol";
 import type { DealResult, Snapshot } from "../game/controller";
 import { GameSigil, Spark } from "./icons";
+import { MatchReportBlock } from "./stats";
 
 const ORDINAL = ["1st", "2nd", "3rd", "4th"];
 
@@ -87,11 +88,13 @@ export function MatchEndPanel({
   onAgain,
   onMenu,
   onScores,
+  onStats,
 }: {
   snap: Snapshot;
   onAgain: () => void;
   onMenu: () => void;
   onScores: () => void;
+  onStats: () => void;
 }) {
   const { totals, winners } = snap.matchEnd!;
   const order = [0, 1, 2, 3].sort((a, b) => totals[a] - totals[b]);
@@ -110,6 +113,7 @@ export function MatchEndPanel({
             </li>
           ))}
         </ol>
+        {snap.matchReport && <MatchReportBlock report={snap.matchReport} onStats={onStats} />}
         <div className="row-actions">
           <button className="btn" onClick={onScores}>Score sheet</button>
           <button className="btn" onClick={onMenu}>Menu</button>

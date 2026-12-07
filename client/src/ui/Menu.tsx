@@ -110,15 +110,19 @@ export function Menu({ controller, snap, onRules }: { controller: Controller; sn
             {snap.ready ? "Play" : "Loading…"}
           </button>
           {snap.hasSave && (
-            <button className="btn blue" disabled={!snap.ready} onClick={() => { play("click"); controller.resume(); }}>
+            <button className="btn blue half" disabled={!snap.ready} onClick={() => { play("click"); controller.resume(); }}>
               Continue
             </button>
           )}
-          <button className={`btn learn-btn${snap.lessonsDone.length === 0 && !snap.hasSave ? " fresh" : ""}`} onClick={() => { play("click"); controller.openLearn(); }}>
+          <button className={`btn learn-btn${snap.hasSave ? " half" : ""}${snap.lessonsDone.length === 0 && !snap.hasSave ? " fresh" : ""}`} onClick={() => { play("click"); controller.openLearn(); }}>
             Learn to play
             {snap.lessonsDone.length === 0 && !snap.hasSave && <span className="new-tag">New? Start here</span>}
           </button>
-          <button className="btn" onClick={onRules}>Rules</button>
+          <button className="btn half" onClick={onRules}>Rules</button>
+          <button className="btn half stats-btn" onClick={() => controller.openStats()}>
+            Stats
+            {Object.keys(snap.stats.unlocked).length > 0 && <span className="stats-count">{Object.keys(snap.stats.unlocked).length}<Spark size={5} /></span>}
+          </button>
         </div>
       </section>
     </div>

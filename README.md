@@ -20,6 +20,8 @@ Built and tested:
 - Learn to play (main menu): 15 short interactive lessons on the real table, from
   taking a trick to the master's choice. Lessons use their own scripted setups
   (`client/src/game/lessons.ts`, run by `tutor.ts`); real matches always use the engine.
+- Stats (main menu): your record, a per-game breakdown against a fair share, and 29
+  achievements (`client/src/game/stats.ts`), all kept in the browser.
 
 The online server comes next.
 
