@@ -23,7 +23,7 @@ skipped):
 | `obs` | The player's view encoded as 490 numbers (`crates/core/src/encode.rs`) |
 | `policy` | The teacher's move preferences over 41 actions (32 cards + 8 games + pass). For cards: ISMCTS visit counts, normalized. For choosing a game: the game the simulation picked |
 | `mask` | Which of the 41 actions were legal |
-| `value` | The points this player scored in that deal, master's doubling included, divided by 320. Lower is better: from −0.625 (master wins Jack's Ladder) to 2.0 (master takes every point of La Grande) |
+| `value` | The points this player scored in that deal, master's doubling included, divided by 320. Lower is better: from −2.0 (the master takes all 32 cards in La Grande: −640) to 2.0 (the master takes every point of La Grande without the sweep: +640) |
 
 The network is an MLP (default hidden layers 512-512-256) with two outputs:
 - **Policy head:** trained with cross-entropy against the teacher's move preferences, counting legal moves only.
@@ -31,6 +31,48 @@ The network is an MLP (default hidden layers 512-512-256) with two outputs:
 
 The Rust `NeuralBot` currently plays the policy head only. The value head is
 there for the next step: guiding ISMCTS with the network.
+
+## Retraining on the final rules (gen2): the short version
+
+`models/gen1.lgw` was trained on 2 December, before three rule changes: aces in
+Jack's Ladder give another turn (and may be held back), the La Grande sweep
+(now −320, −640 for the master), and face-down piles. It still loads, because
+the encoding did not change, but it never learned those rules. Measured on the
+current rules (6 December): 357 points and 52% wins against 3 heuristic bots,
+560 points and 11.7% wins against 3 ISMCTS bots (25% would be equal).
+
+1. **Put the old data aside.** `data/gen0-s1.lgd.gz` was played under the old
+   rules. Never mix it with new data. Remove it from Google Drive too.
+   ```powershell
+   New-Item -ItemType Directory -Force data/old-rules; Move-Item data/gen0-s1.lgd.gz data/old-rules/
+   ```
+2. **Generate new data on your PC.** Four files of 1,000 matches, one seed
+   each: about 13 minutes per file on 4 cores (about 50 minutes in all),
+   2.5 million samples, about 160 MB.
+   ```powershell
+   foreach ($s in 11..14) { cargo run --release -p lagrande-train -- generate --matches 1000 --teacher ismcts:300 --seed $s --out data/gen2-s$s.lgd.gz }
+   ```
+3. **Train in Colab.** Upload the four files to `MyDrive/LaGrande/data/`. Open
+   `training/colab.ipynb` and set `NAME = 'gen2'` in the first cell. Run the
+   cells with a GPU runtime. Start from scratch: no `--resume`, so nothing
+   learned under the old rules carries over.
+4. **Benchmark on your PC.** Download `gen2.lgw` into `models/`, then:
+   ```powershell
+   cargo run --release -p lagrande-sim -- --matches 1000 --bots nn:models/gen2.lgw,heuristic,heuristic,heuristic
+   ```
+   ```powershell
+   cargo run --release -p lagrande-sim -- --matches 1000 --bots nn:models/gen2.lgw,nn:models/gen1.lgw,heuristic,heuristic
+   ```
+   Keep gen2 if it scores fewer points than gen1 in the head-to-head, with
+   error bars that don't overlap.
+5. **Ship it to the browser.** From `client/`:
+   ```powershell
+   $env:LAGRANDE_MODEL = "../models/gen2.lgw"; npm run engine
+   ```
+   This copies the network to `client/public/models/bot.lgw`, which the
+   Navigator bots play.
+
+The rest of this file explains each step in detail.
 
 ## Step 1: generate data (on your PC)
 

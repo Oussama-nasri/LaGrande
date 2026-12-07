@@ -11,10 +11,11 @@ CELLS = [
 3. **Runtime → Change runtime type → GPU** (T4 is fine), then run the cells in order.
 
 The trained model lands in `MyDrive/LaGrande/models/`. Download the `.lgw` file and play it
-locally with `nn:models/gen1.lgw`."""),
+locally with `nn:models/NAME.lgw`."""),
     ("code", """from google.colab import drive
 drive.mount('/content/drive')
 PROJECT = '/content/drive/MyDrive/LaGrande'
+NAME = 'gen2'  # the generation to train: the model is saved as models/NAME.lgw
 %cd {PROJECT}
 !ls data models 2>/dev/null; nvidia-smi --query-gpu=name --format=csv,noheader || echo 'no GPU: training will be slow'"""),
     ("code", """# PyTorch and numpy are preinstalled on Colab; this adds onnx for --onnx.
@@ -32,11 +33,11 @@ if GENERATE:
 
 About 620 samples per match. 1,000 matches (about 620k samples) trains in a few minutes on a T4.
 Watch `agree%`: how often the network picks the same card as the search teacher."""),
-    ("code", """!cd training && python train.py --data '../data/*.lgd.gz' --out ../models/gen1.lgw --epochs 20 --onnx"""),
+    ("code", """!cd training && python train.py --data '../data/*.lgd.gz' --out ../models/{NAME}.lgw --epochs 20 --onnx"""),
     ("markdown", """## Continue training on new data
 
 Fine-tune the previous generation instead of starting from scratch:"""),
-    ("code", """# !cd training && python train.py --data '../data/*.lgd.gz' --resume ../models/gen1.pt --out ../models/gen2.lgw --epochs 10 --lr 3e-4"""),
+    ("code", """# !cd training && python train.py --data '../data/*.lgd.gz' --resume ../models/gen2.pt --out ../models/gen3.lgw --epochs 10 --lr 3e-4"""),
     ("markdown", """## Optional: benchmark here
 
 Builds the simulator and pits the network against the heuristic and ISMCTS bots."""),
@@ -44,7 +45,7 @@ Builds the simulator and pits the network against the heuristic and ISMCTS bots.
 if BENCHMARK:
     !curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal > /dev/null
     !~/.cargo/bin/cargo build --release -p lagrande-sim -q --target-dir /content/target
-    !/content/target/release/lagrande-sim --matches 400 --bots nn:models/gen1.lgw,heuristic,heuristic,heuristic"""),
+    !/content/target/release/lagrande-sim --matches 400 --bots nn:models/{NAME}.lgw,heuristic,heuristic,heuristic"""),
 ]
 
 
