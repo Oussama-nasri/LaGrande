@@ -147,7 +147,7 @@ def main():
             loss.backward()
             opt.step()
             sched.step()
-            running += float(loss) * len(idx)
+            running += float(loss.detach()) * len(idx)
             seen += len(idx)
         vp, vv, agree, vmae = evaluate()
         val_loss = vp + args.value_weight * vv
