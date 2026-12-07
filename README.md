@@ -6,6 +6,7 @@ eight games, and the master's points count double.
 
 - Rules: [docs/RULES.md](docs/RULES.md)
 - Architecture and roadmap: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Bot benchmarks: [docs/BENCHMARKS.md](docs/BENCHMARKS.md)
 
 ## Status
 
@@ -24,6 +25,33 @@ Built and tested:
   achievements (`client/src/game/stats.ts`), all kept in the browser.
 
 The online server comes next.
+
+## How strong are the bots?
+
+Every bot below plays full 32-deal matches against **three rule-based bots**.
+Points are bad, and with four players **25% wins is an even match**:
+
+| Bot | Points per match | Win % | | Time per move |
+|---|---|---|---|---|
+| Random moves | about 745 | about 5%¹ | `█▎` | 0.006 ms |
+| Rule-based *(Apprentice)* | about 600 | about 15%² | `███▊` | 0.08 ms |
+| Neural network gen1 | 357 | 52% | `█████████████` | 1.4 ms |
+| Tree search, 1,000 simulations *(the teacher)* | 294 | 58.5% | `██████████████▋` | 14 ms |
+| **Neural network gen2** *(Navigator)* | **309** | **59.5%** | `██████████████▉` | **1.4 ms** |
+
+<sub>¹ At a table with one rule-based bot and two other random bots. ² The rule-based bots seated against the bots below them. Final rules, measured on 6 December 2026.</sub>
+
+- **The network learned by watching search play.** It studied 2.5 million
+  decisions from 4,000 self-play matches by the search bot. It now wins about
+  as often as its teacher against the rule-based bots, and moves **10× faster**,
+  fast enough to run in your browser.
+- **Each generation is stronger.** gen2 takes about 40 to 80 fewer points per
+  match than gen1 when they meet at the same table.
+- **The teacher still wins head to head** (gen2 takes 19% of matches against
+  three search bots). Next comes network-guided search, where the network
+  steers the search, so each new generation can beat its teacher.
+
+**[All benchmarks, training curves and how to reproduce them →](docs/BENCHMARKS.md)**
 
 ## Requirements
 

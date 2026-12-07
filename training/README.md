@@ -1,7 +1,8 @@
 # Training La Grande's neural bot
 
 The pipeline teaches a neural network to play like the ISMCTS search bot, but
-about 100× faster. Each generation can then become the teacher for the next.
+about 10× faster (measured: about 1.4 ms per move against about 14 ms; see
+[docs/BENCHMARKS.md](../docs/BENCHMARKS.md)). Each generation can then become the teacher for the next.
 
 ```
  ┌──────────────── your PC (Rust, fast) ────────────────┐      ┌──── GPU machine / Colab ────┐
@@ -145,7 +146,7 @@ cargo run --release -p lagrande-sim -- --matches 400 --bots nn:models/gen1.lgw,i
 ```
 
 Seats rotate between matches and the table shows 95% error bars. A network that
-learned well beats the heuristic bot clearly while playing about 100× faster
+learned well beats the heuristic bot clearly while playing about 10× faster
 than ISMCTS. That makes it the right bot for many simultaneous online tables,
 and later for the browser through WASM.
 
