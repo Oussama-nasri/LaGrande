@@ -23,7 +23,7 @@ npm run dev
 
 Open http://localhost:5173. `npm run dev` first builds the engine
 (`crates/wasm`) and copies it to `public/engine/lagrande.wasm`. If
-`models/gen1.lgw` exists, it is copied to `public/models/bot.lgw`, and the
+`models/gen2.lgw` exists, it is copied to `public/models/bot.lgw`, and the
 **Navigator** bots play that trained network. Without it, Navigator uses a light
 search bot instead.
 
@@ -86,7 +86,7 @@ lots of "juice") but all the art and the theme are La Grande's own.
 | Level | Bot | Notes |
 |---|---|---|
 | Apprentice | `heuristic` | Rule-based play |
-| Navigator | `nn` | The trained network (`gen1`), instant |
+| Navigator | `nn` | The trained network (`gen2`), instant |
 | Astronomer | `ismcts:2000` | Search with 2,000 iterations per card; a few milliseconds per move in WebAssembly |
 
 ## How it is built

@@ -33,8 +33,8 @@ if (existsSync(wasmOut)) {
   process.exit(1);
 }
 
-// The Medium bots play the trained network when models/gen1.lgw exists.
-const model = process.env.LAGRANDE_MODEL ?? join(root, "models/gen1.lgw");
+// The Medium bots play the trained network: the current generation, models/gen2.lgw.
+const model = process.env.LAGRANDE_MODEL ?? join(root, "models/gen2.lgw");
 mkdirSync(join(client, "public/models"), { recursive: true });
 if (existsSync(model)) {
   copyFileSync(model, join(client, "public/models/bot.lgw"));
