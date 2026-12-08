@@ -14,6 +14,7 @@ import type { TableModel } from "../game/model";
 import { LADDER_ORDER, SUITS, TRICK_ORDER, rankOf, sortHand, suitOf } from "../game/cards";
 import { CARD_H, CARD_W, cardTextures, suitCanvas, type CardTextures } from "./cardArt";
 import { CrtFilter, NebulaSky, type Mood } from "./fx";
+import { t } from "../i18n";
 import { P, Pix, hex, pixelTextureFrom, pixelate, type Bitmap } from "./pixel";
 
 type Point = { x: number; y: number };
@@ -142,17 +143,41 @@ const CONSTELLATION_LINES: [number, number][][] = [
 
 const STAR: Bitmap = ["...X...", "...X...", "..XXX..", "XXXXXXX", "..XXX..", "...X...", "...X..."];
 
+/** Fonts for the scripts the pixel faces lack: Arabic falls back to these. */
+const FALLBACK: Record<string, string[]> = {
+  "Jersey 10": ["Jersey 10", "Lalezar", "sans-serif"],
+  "Pixelify Sans": ["Pixelify Sans", "Noto Kufi Arabic", "sans-serif"],
+};
+const ARABIC = /[؀-ۿ]/;
+
 /** Chunky type with a hard drop shadow, never a soft glow. */
 function pixelText(text: string, opts: TextStyleOptions & { shadow?: number }): Text {
   const { shadow = 3, ...style } = opts;
-  return new Text({
+  const family = typeof style.fontFamily === "string" ? FALLBACK[style.fontFamily] ?? style.fontFamily : style.fontFamily;
+  const label = new Text({
     text,
     style: {
       ...style,
+      fontFamily: family,
       dropShadow: shadow ? { color: "#05030c", alpha: 0.9, blur: 0, distance: shadow, angle: Math.PI / 2 } : undefined,
     },
     resolution: 2,
   });
+  spacing.set(label, style.letterSpacing ?? 0);
+  fitScript(label);
+  return label;
+}
+
+const spacing = new WeakMap<Text, number>();
+/** Arabic letters join up, so letter spacing would break the words apart. */
+function fitScript(label: Text) {
+  label.style.letterSpacing = ARABIC.test(label.text) ? 0 : (spacing.get(label) ?? 0);
+}
+/** Sets a label's text, keeping its spacing right for the script. */
+function setText(label: Text, text: string) {
+  if (label.text === text) return;
+  label.text = text;
+  fitScript(label);
 }
 
 function hash(s: string): number {
@@ -265,8 +290,8 @@ class Constellation extends Container {
   }
 
   update(name: string, total: number, lit: number, tags: string[], active: boolean) {
-    this.nameText.text = name;
-    this.tagText.text = tags.join("  ·  ");
+    setText(this.nameText, name);
+    setText(this.tagText, tags.join("  ·  "));
     if (total !== this.total) {
       const up = total > this.total;
       this.total = total;
@@ -275,7 +300,7 @@ class Constellation extends Container {
         total,
         duration: 0.9,
         ease: "power3.inOut",
-        onUpdate: () => (this.totalText.text = `${Math.round(this.shown.total)} PTS`),
+        onUpdate: () => setText(this.totalText, t("t.pts", Math.round(this.shown.total))),
         onComplete: () => {
           this.totalText.style.fill = up ? "#ff5470" : P.mint;
           gsap.fromTo(this.totalText.scale, { x: 1.6, y: 1.6 }, { x: 1, y: 1, duration: 0.6, ease: "elastic.out(1, 0.4)" });
@@ -283,7 +308,7 @@ class Constellation extends Container {
         },
       });
     } else {
-      this.totalText.text = `${total} PTS`;
+      setText(this.totalText, t("t.pts", total));
     }
     const pts = CONSTELLATIONS[this.rel];
     this.lines.clear();
@@ -712,6 +737,12 @@ export class Table {
     gsap.to(this.alidade, { rotation: target, duration: 0.6 * this.speed, ease: "back.out(2.2)" });
   }
 
+  /** After a language switch: redraw the words painted on the table. */
+  relabel() {
+    for (const child of this.ladderGuide.removeChildren()) child.destroy();
+    this.buildLadderGuide();
+  }
+
   private buildLadderGuide() {
     const w = 8 * G.ladderDX + 140, h = 4 * G.ladderDY + 60;
     const x0 = 100, y0 = 40;
@@ -742,7 +773,7 @@ export class Table {
         this.ladderGuide.addChild(t);
       });
     });
-    const label = pixelText("JACKS OPEN THE ROWS", { fontFamily: "Pixelify Sans", fontWeight: "700", fontSize: 13, fill: P.gold, letterSpacing: 2, shadow: 2 });
+    const label = pixelText(t("t.jacks"), { fontFamily: "Pixelify Sans", fontWeight: "700", fontSize: 13, fill: P.gold, letterSpacing: 2, shadow: 2 });
     label.anchor.set(0.5);
     label.position.set(G.ladderCenter.x + 0.5 * G.ladderDX, G.ladderCenter.y - 1.5 * G.ladderDY - (CARD_H * G.ladderScale) / 2 - 12);
     this.ladderGuide.addChild(label);
@@ -1072,9 +1103,9 @@ export class Table {
       plate.visible = true;
       const out = model.finished.indexOf(seat);
       const tags: string[] = [];
-      if (out >= 0) tags.push(out === 0 ? "OUT 1ST" : "OUT 2ND");
-      if (model.master === seat && !model.hideMaster) tags.push("MASTER x2");
-      if (model.dealer === seat && out < 0 && model.phase !== "playing") tags.push("DEALER");
+      if (out >= 0) tags.push(out === 0 ? t("t.out1") : t("t.out2"));
+      if (model.master === seat && !model.hideMaster) tags.push(t("t.master"));
+      if (model.dealer === seat && out < 0 && model.phase !== "playing") tags.push(t("t.dealer"));
       const lit = ladder ? 8 - model.handSizes[seat] : model.tricksWon[seat];
       plate.update(
         model.names[seat],
@@ -1243,7 +1274,7 @@ export class Table {
       layer.addChild(s);
       spread.push(s);
     }
-    const title = pixelText("Draw for master", { fontFamily: "Jersey 10", fontSize: 44, fill: P.gold, letterSpacing: 2, shadow: 4 });
+    const title = pixelText(t("t.draw"), { fontFamily: "Jersey 10", fontSize: 44, fill: P.gold, letterSpacing: 2, shadow: 4 });
     title.anchor.set(0.5);
     title.position.set(G.center.x, G.center.y - 110);
     title.scale.set(0.3);
@@ -1258,7 +1289,7 @@ export class Table {
     if (cancelled) return;
 
     const strength = (c: Card) => TRICK_ORDER.indexOf(rankOf(c));
-    const prompt = pixelText("Your turn: pick a card", { fontFamily: "Jersey 10", fontSize: 34, fill: P.cyan, letterSpacing: 1, shadow: 3 });
+    const prompt = pixelText(t("t.yourTurn"), { fontFamily: "Jersey 10", fontSize: 34, fill: P.cyan, letterSpacing: 1, shadow: 3 });
     prompt.anchor.set(0.5);
     prompt.position.set(G.center.x, G.center.y + 80);
     prompt.visible = false;
@@ -1291,7 +1322,7 @@ export class Table {
 
     for (let r = 0; r < rounds.length; r++) {
       const round = rounds[r];
-      title.text = r === 0 ? "Draw for master" : "Tie! Draw again";
+      setText(title, r === 0 ? t("t.draw") : t("t.tieAgain"));
       gsap.fromTo(title, { alpha: 0 }, { alpha: 1, duration: 0.25 * sp, ease: "steps(3)" });
       const drawn: { seat: Seat; card: Card; s: CardSprite }[] = [];
       // Clockwise from the human, among the players still drawing.
@@ -1347,10 +1378,10 @@ export class Table {
         else gsap.to(d.s, { alpha: 0.35, duration: 0.3 * sp });
       }
       if (top.length > 1) {
-        for (const d of top) this.floatText(d.seat, "Tie!", P.cyan, 34);
+        for (const d of top) this.floatText(d.seat, t("t.tie"), P.cyan, 34);
         this.crt.spike(2);
       } else {
-        this.floatText(master, "Master!", P.gold, 42);
+        this.floatText(master, t("t.masterBang"), P.gold, 42);
         this.sky.flash("#ffc23d", 0.3);
         this.crt.spike(3);
       }

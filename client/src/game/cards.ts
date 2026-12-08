@@ -1,9 +1,9 @@
 import type { Card, Contract } from "../engine/protocol";
+import { ltr, t } from "../i18n";
 
 export type SuitLetter = "S" | "H" | "D" | "C";
 export const SUITS: SuitLetter[] = ["S", "H", "D", "C"];
 export const SUIT_SYMBOL: Record<SuitLetter, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
-export const SUIT_NAME: Record<SuitLetter, string> = { S: "spades", H: "hearts", D: "diamonds", C: "clubs" };
 export const isRed = (s: SuitLetter) => s === "H" || s === "D";
 
 /** Ranks from weakest to strongest in a trick (A > 10 > K > Q > J > 9 > 8 > 7). */
@@ -27,13 +27,8 @@ export function sortHand(cards: Card[], ladder = false): Card[] {
   });
 }
 
-export function cardName(card: Card): string {
-  const names: Record<string, string> = { A: "Ace", K: "King", Q: "Queen", J: "Jack" };
-  const r = rankOf(card);
-  return `${names[r] ?? r} of ${SUIT_NAME[suitOf(card)]}`;
-}
-
-export const cardLabel = (card: Card) => `${rankOf(card)}${SUIT_SYMBOL[suitOf(card)]}`;
+/** "10♥", kept in reading order inside right-to-left text. */
+export const cardLabel = (card: Card) => ltr(`${rankOf(card)}${SUIT_SYMBOL[suitOf(card)]}`);
 
 /** Cards that cost points in a contract: shown face up beside the player who took them. */
 export function isPenaltyCard(contract: Contract | null, card: Card): boolean {
@@ -48,18 +43,6 @@ export function isPenaltyCard(contract: Contract | null, card: Card): boolean {
     default: return false;
   }
 }
-
-/** One-line reminders shown in the top bar during a deal. */
-export const CONTRACT_SHORT: Record<Contract, string> = {
-  diamond_rush: "Avoid diamonds — 5 each",
-  kill_the_king: "Avoid the K♥ — 60, then the deal stops",
-  cursed_eight: "Avoid the 8♣ — 60, then the deal stops",
-  last_call: "Avoid the last trick — 40",
-  ladies_night: "Avoid queens — 20 each",
-  greedy_hands: "Avoid tricks — 5 each",
-  la_grande: "Every trick rule at once",
-  jacks_ladder: "Out first −100, second −50 · aces play again",
-};
 
 /** A motif per game, used on the game-choice cards. */
 export const CONTRACT_GLYPH: Record<Contract, string> = {
@@ -78,11 +61,11 @@ export const CONTRACT_GLYPH: Record<Contract, string> = {
  * happens. La Grande is left out on purpose: there, players keep count
  * themselves.
  */
-const PENALTY_SETS: { id: string; contracts: Contract[]; cards: Card[]; text: string }[] = [
-  { id: "diamonds", contracts: ["diamond_rush"], cards: TRICK_ORDER.map((r) => r + "D"), text: "No more diamonds" },
-  { id: "queens", contracts: ["ladies_night"], cards: ["QS", "QH", "QD", "QC"], text: "No more queens" },
-  { id: "king", contracts: ["kill_the_king"], cards: ["KH"], text: "The K♥ is gone" },
-  { id: "eight", contracts: ["cursed_eight"], cards: ["8C"], text: "The 8♣ is gone" },
+const PENALTY_SETS: { id: "diamonds" | "queens" | "king" | "eight"; contracts: Contract[]; cards: Card[] }[] = [
+  { id: "diamonds", contracts: ["diamond_rush"], cards: TRICK_ORDER.map((r) => r + "D") },
+  { id: "queens", contracts: ["ladies_night"], cards: ["QS", "QH", "QD", "QC"] },
+  { id: "king", contracts: ["kill_the_king"], cards: ["KH"] },
+  { id: "eight", contracts: ["cursed_eight"], cards: ["8C"] },
 ];
 
 /**
@@ -96,7 +79,7 @@ export function exhaustedSets(contract: Contract | null, collected: Set<Card>, a
     if (!set.contracts.includes(contract) || announced.has(set.id)) continue;
     if (!set.cards.every((c) => collected.has(c))) continue;
     announced.add(set.id);
-    out.push(`${set.text} · the deal stops`);
+    out.push(`${t(`gone.${set.id}`)} · ${t("gone.stops")}`);
   }
   return out;
 }

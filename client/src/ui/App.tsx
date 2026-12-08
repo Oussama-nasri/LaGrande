@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Controller } from "../game/controller";
-import { CONTRACT_SHORT } from "../game/cards";
+import { gameName, gameShort, t } from "../i18n";
+import { Rich } from "../i18n/Rich";
 import { Menu } from "./Menu";
 import { Spark } from "./icons";
 import { ContractPicker, DealResultPanel, MasterGames, MatchEndPanel } from "./panels";
@@ -62,9 +63,9 @@ export function App({ controller }: { controller: Controller }) {
     return (
       <div className="screen-center">
         <div className="panel error-panel">
-          <h2>The instruments could not be aligned</h2>
+          <h2>{t("error.title")}</h2>
           <p>{snap.error}</p>
-          <p className="muted">Build the engine with <code>npm run engine</code>, then reload.</p>
+          <p className="muted">{t("error.buildA")} <code>npm run engine</code>{t("error.buildB")}</p>
         </div>
       </div>
     );
@@ -72,7 +73,7 @@ export function App({ controller }: { controller: Controller }) {
 
   const view = snap.state?.view;
   const contract = snap.contracts.find((c) => c.id === view?.contract);
-  const masterName = view ? (view.master === 0 ? "You" : snap.names[view.master]) : "";
+  const masterName = view ? (view.master === 0 ? t("you") : snap.names[view.master]) : "";
 
   return (
     <>
@@ -92,8 +93,8 @@ export function App({ controller }: { controller: Controller }) {
           )}
           {snap.passing && snap.lesson.status === "playing" && (
             <div className="pass-dock panel">
-              <span>{snap.passing === "must" ? "No card fits a row" : "Only an ace fits: play it, or hold it back"}</span>
-              <button className="btn primary" onClick={() => controller.pass()}>Pass <kbd>P</kbd></button>
+              <span>{snap.passing === "must" ? t("pass.must") : t("pass.may")}</span>
+              <button className="btn primary" onClick={() => controller.pass()}>{t("pass.btn")} <kbd>P</kbd></button>
             </div>
           )}
           {snap.banner && (
@@ -111,42 +112,40 @@ export function App({ controller }: { controller: Controller }) {
             <div className="topbar-left">
               <span className="wordmark">LA <em>GRANDE</em></span>
               <span className="deal-count">
-                Deal <b>{Math.min(view.deals_played + (view.phase === "finished" ? 0 : 1), 32)}</b> / 32
-                <span className="sep">·</span>
-                Master <b>{masterName}</b> · game {Math.min(9 - view.remaining.length, 8)} / 8
+                <Rich text={t("bar.status", Math.min(view.deals_played + (view.phase === "finished" ? 0 : 1), 32), masterName, Math.min(9 - view.remaining.length, 8))} />
               </span>
             </div>
             <div className="topbar-center">
               {snap.drawing ? (
-                <span className="contract-rule">Draw for the first master</span>
+                <span className="contract-rule">{t("bar.draw")}</span>
               ) : contract && view.phase === "playing" ? (
                 <>
-                  <span className="contract-name">{contract.name}</span>
-                  <span className="contract-rule">{CONTRACT_SHORT[contract.id]}</span>
+                  <span className="contract-name">{gameName(contract.id)}</span>
+                  <span className="contract-rule">{gameShort(contract.id)}</span>
                 </>
               ) : view.phase === "choosing_contract" ? (
-                <span className="contract-rule">{view.master === 0 ? "Your choice of game" : `${masterName} is choosing a game…`}</span>
+                <span className="contract-rule">{view.master === 0 ? t("bar.yourChoice") : t("bar.choosing", masterName)}</span>
               ) : null}
             </div>
             <nav className="topbar-right">
-              <button className="chip hot" onClick={() => controller.hint()} disabled={snap.busy || snap.state?.current_player !== 0} title="Hint (H)">
-                Hint
+              <button className="chip hot" onClick={() => controller.hint()} disabled={snap.busy || snap.state?.current_player !== 0} title={t("bar.hintTitle")}>
+                {t("bar.hint")}
               </button>
-              <button className="chip icon bar-more" onClick={() => setMore((m) => !m)} aria-expanded={more} aria-label="More">
+              <button className="chip icon bar-more" onClick={() => setMore((m) => !m)} aria-expanded={more} aria-label={t("bar.more")}>
                 <Burger />
               </button>
               <div className={`bar-buttons${more ? " open" : ""}`}>
-                <button className="chip" onClick={() => open("scores")} title="Score sheet (S)">Scores</button>
-                <button className="chip" onClick={() => open("rules")} title="Rules (R)">Rules</button>
-                <button className="chip icon" onClick={() => controller.updateSettings({ muted: !snap.settings.muted })} title={snap.settings.muted ? "Unmute" : "Mute"} aria-label="Toggle sound">
+                <button className="chip" onClick={() => open("scores")} title={t("bar.scoresTitle")}>{t("bar.scores")}</button>
+                <button className="chip" onClick={() => open("rules")} title={t("bar.rulesTitle")}>{t("bar.rules")}</button>
+                <button className="chip icon" onClick={() => controller.updateSettings({ muted: !snap.settings.muted })} title={snap.settings.muted ? t("bar.unmute") : t("bar.mute")} aria-label={t("bar.toggleSound")}>
                   {snap.settings.muted ? <SpeakerOff /> : <SpeakerOn />}
-                  <span className="bar-label">{snap.settings.muted ? "Sound off" : "Sound on"}</span>
+                  <span className="bar-label">{snap.settings.muted ? t("bar.soundOff") : t("bar.soundOn")}</span>
                 </button>
-                <button className="chip icon" onClick={() => open("settings")} title="Settings" aria-label="Settings">
+                <button className="chip icon" onClick={() => open("settings")} title={t("bar.settings")} aria-label={t("bar.settings")}>
                   <Gear />
-                  <span className="bar-label">Settings</span>
+                  <span className="bar-label">{t("bar.settings")}</span>
                 </button>
-                <button className="chip" onClick={() => { setMore(false); controller.toMenu(); }}>Menu</button>
+                <button className="chip" onClick={() => { setMore(false); controller.toMenu(); }}>{t("bar.menu")}</button>
               </div>
             </nav>
           </header>
@@ -159,8 +158,8 @@ export function App({ controller }: { controller: Controller }) {
 
           {snap.passing && (
             <div className="pass-dock panel">
-              <span>{snap.passing === "must" ? "No card fits a row" : "Only an ace fits: play it, or hold it back"}</span>
-              <button className="btn primary" onClick={() => controller.pass()}>Pass <kbd>P</kbd></button>
+              <span>{snap.passing === "must" ? t("pass.must") : t("pass.may")}</span>
+              <button className="btn primary" onClick={() => controller.pass()}>{t("pass.btn")} <kbd>P</kbd></button>
             </div>
           )}
 

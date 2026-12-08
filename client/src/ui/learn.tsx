@@ -1,7 +1,9 @@
 // The lessons: a map of short interactive lessons, and, during one, a slim
 // coach strip under the top bar that says one thing at a time.
 import type { Controller, Snapshot } from "../game/controller";
-import { CHAPTERS, LESSONS, type Lesson } from "../game/lessons";
+import { LESSONS, type Lesson } from "../game/lessons";
+import { localLesson, t } from "../i18n";
+import { Rich } from "../i18n/Rich";
 import type { LessonView } from "../game/tutor";
 import { cardImage } from "../table/cardArt";
 import { GameSigil, Spark } from "./icons";
@@ -18,26 +20,27 @@ export function LearnScreen({ controller, snap }: { controller: Controller; snap
   const done = new Set(snap.lessonsDone);
   const next = controller.nextLessonIndex();
   const all = LESSONS.every((l) => done.has(l.id));
+  const lessons = LESSONS.map(localLesson);
   return (
     <div className="learn">
       <header className="learn-head">
-        <button className="chip" onClick={() => controller.toMenu()}>‹ Menu</button>
-        <h1 className="learn-title">Learn to play</h1>
-        <div className="learn-progress" aria-label={`${done.size} of ${LESSONS.length} lessons done`}>
+        <button className="chip" onClick={() => controller.toMenu()}>{t("learn.back")}</button>
+        <h1 className="learn-title">{t("learn.title")}</h1>
+        <div className="learn-progress" aria-label={t("learn.progress", done.size, LESSONS.length)}>
           <b>{done.size}</b> / {LESSONS.length}
         </div>
       </header>
       <p className="learn-lede">
-        Short lessons on the real table. Play each one, from your first trick to the master's choice.
+        {t("learn.lede")}
       </p>
       <div className="learn-chapters">
-        {CHAPTERS.map((name, ch) => (
+        {[0, 1, 2, 3, 4].map((ch) => t(`chapter.${ch}` as "chapter.0")).map((name, ch) => (
           <section className="chapter" key={name}>
             <h2 className="chapter-name">
               <span className="chapter-no">{ch + 1}</span> {name}
             </h2>
             <div className="lesson-row">
-              {LESSONS.map((l, i) =>
+              {lessons.map((l, i) =>
                 l.chapter !== ch ? null : (
                   <button
                     key={l.id}
@@ -47,7 +50,7 @@ export function LearnScreen({ controller, snap }: { controller: Controller; snap
                     <span className="tile-no">{i + 1}</span>
                     <span className="tile-icon"><LessonIcon lesson={l} /></span>
                     <span className="tile-title">{l.title}</span>
-                    {done.has(l.id) && <span className="tile-tick" aria-label="done">✓</span>}
+                    {done.has(l.id) && <span className="tile-tick" aria-label={t("learn.done")}>✓</span>}
                   </button>
                 ),
               )}
@@ -58,12 +61,12 @@ export function LearnScreen({ controller, snap }: { controller: Controller; snap
       <footer className="learn-foot">
         {all ? (
           <>
-            <button className="btn primary big" onClick={() => controller.playAfterLessons()}>Play a match</button>
-            <button className="btn" onClick={() => controller.startLesson(0)}>Start over</button>
+            <button className="btn primary big" onClick={() => controller.playAfterLessons()}>{t("learn.playMatch")}</button>
+            <button className="btn" onClick={() => controller.startLesson(0)}>{t("learn.startOver")}</button>
           </>
         ) : (
           <button className="btn primary big" onClick={() => controller.startLesson(next)}>
-            {done.size ? "Continue" : "Start"} · {LESSONS[next].title}
+            {done.size ? t("learn.continue") : t("learn.start")} · {lessons[next].title}
           </button>
         )}
       </footer>
@@ -76,16 +79,16 @@ export function LessonBar({ controller, lesson }: { controller: Controller; less
   return (
     <header className="topbar lesson-bar">
       <div className="topbar-left">
-        <span className="wordmark">LEARN</span>
-        <span className="deal-count">Lesson <b>{lesson.index + 1}</b> / {lesson.total} · {lesson.chapter}</span>
+        <span className="wordmark">{t("lesson.word")}</span>
+        <span className="deal-count"><Rich text={t("lesson.of", lesson.index + 1, lesson.total, lesson.chapter)} /></span>
       </div>
       <div className="topbar-center">
         <span className="contract-name">{lesson.title}</span>
       </div>
       <nav className="topbar-right">
-        <button className="chip hot" onClick={() => controller.lessonHint()} disabled={lesson.status !== "playing"} title="Hint (H)">Hint</button>
-        <button className="chip" onClick={() => controller.lessonRetry()} title="Restart this step">↺</button>
-        <button className="chip" onClick={() => controller.openLearn()}>Lessons</button>
+        <button className="chip hot" onClick={() => controller.lessonHint()} disabled={lesson.status !== "playing"} title={t("bar.hintTitle")}>{t("bar.hint")}</button>
+        <button className="chip" onClick={() => controller.lessonRetry()} title={t("lesson.restart")}>↺</button>
+        <button className="chip" onClick={() => controller.openLearn()}>{t("lesson.lessons")}</button>
       </nav>
     </header>
   );
@@ -98,7 +101,7 @@ export function Coach({ controller, lesson }: { controller: Controller; lesson: 
   const lastOfAll = lesson.complete && lesson.index + 1 >= lesson.total;
   return (
     <div className={`coach ${lesson.status}`} role="status" aria-live="polite">
-      <div className="coach-steps" aria-label={`Step ${lesson.step + 1} of ${lesson.steps}`}>
+      <div className="coach-steps" aria-label={t("coach.step", lesson.step + 1, lesson.steps)}>
         {Array.from({ length: lesson.steps }, (_, i) => (
           <span key={i} className={`step-dot${i < lesson.step || (i === lesson.step && lesson.status === "success") ? " done" : ""}${i === lesson.step ? " now" : ""}`} />
         ))}
@@ -111,7 +114,7 @@ export function Coach({ controller, lesson }: { controller: Controller; lesson: 
           {lesson.nudge ? (
             <span className="coach-nudge">{lesson.nudge}</span>
           ) : lesson.status === "watching" ? (
-            <span className="coach-goal watch">Watch</span>
+            <span className="coach-goal watch">{t("coach.watch")}</span>
           ) : !after && lesson.goal ? (
             <span className="coach-goal">{lesson.goal}</span>
           ) : null}
@@ -127,20 +130,20 @@ export function Coach({ controller, lesson }: { controller: Controller; lesson: 
       )}
       <div className="coach-actions">
         {lesson.status === "fail" && (
-          <button className="btn red" onClick={() => controller.lessonRetry()}>Try again</button>
+          <button className="btn red" onClick={() => controller.lessonRetry()}>{t("coach.retry")}</button>
         )}
         {lesson.status === "success" && lesson.watch && (
-          <button className="btn" onClick={() => controller.lessonRetry()}>Watch again</button>
+          <button className="btn" onClick={() => controller.lessonRetry()}>{t("coach.watchAgain")}</button>
         )}
         {lesson.status === "success" && !lastOfAll && (
           <button className="btn primary" onClick={() => controller.lessonNext()}>
-            {lesson.complete ? "Next lesson" : "Next"} <kbd>↵</kbd>
+            {lesson.complete ? t("coach.nextLesson") : t("coach.next")} <kbd>↵</kbd>
           </button>
         )}
         {lastOfAll && (
           <>
-            <button className="btn" onClick={() => controller.openLearn()}>Lessons</button>
-            <button className="btn primary" onClick={() => controller.playAfterLessons()}>Play a match</button>
+            <button className="btn" onClick={() => controller.openLearn()}>{t("lesson.lessons")}</button>
+            <button className="btn primary" onClick={() => controller.playAfterLessons()}>{t("learn.playMatch")}</button>
           </>
         )}
       </div>

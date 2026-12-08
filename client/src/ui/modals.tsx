@@ -3,6 +3,9 @@ import type { DealSummary } from "../engine/protocol";
 import type { Controller, Snapshot, Speed } from "../game/controller";
 import type { LastTrick } from "../game/model";
 import { cardImage } from "../table/cardArt";
+import { LANGS, gameDesc, gameName, t, type Lang } from "../i18n";
+import { Rich } from "../i18n/Rich";
+import { play } from "../audio/sound";
 
 function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   return (
@@ -10,7 +13,7 @@ function Modal({ title, onClose, children, wide }: { title: string; onClose: () 
       <div className={`panel modal ${wide ? "wide" : ""}`} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{title}</h2>
-          <button className="close" onClick={onClose} aria-label="Close">×</button>
+          <button className="close" onClick={onClose} aria-label={t("close")}>×</button>
         </div>
         <div className="modal-body">{children}</div>
       </div>
@@ -23,24 +26,23 @@ export function ScoreSheet({ controller, snap, onClose }: { controller: Controll
   useEffect(() => {
     if (snap.state) controller.history().then(setHistory);
   }, [controller, snap.state]);
-  const name = (id: string) => snap.contracts.find((c) => c.id === id)?.name ?? id;
-  const running = [0, 0, 0, 0];
+    const running = [0, 0, 0, 0];
   return (
-    <Modal title="Score sheet" onClose={onClose} wide>
+    <Modal title={t("sheet.title")} onClose={onClose} wide>
       {!snap.state ? (
-        <p className="muted">Start a match to keep score.</p>
+        <p className="muted">{t("sheet.noMatch")}</p>
       ) : !history ? (
-        <p className="muted">Adding up…</p>
+        <p className="muted">{t("sheet.adding")}</p>
       ) : history.length === 0 ? (
-        <p className="muted">No deal finished yet.</p>
+        <p className="muted">{t("sheet.none")}</p>
       ) : (
         <div className="sheet-scroll">
           <table className="sheet">
             <thead>
               <tr>
                 <th>#</th>
-                <th>Master</th>
-                <th>Game</th>
+                <th>{t("sheet.master")}</th>
+                <th>{t("sheet.game")}</th>
                 {snap.names.map((n, i) => <th key={i} className={i === 0 ? "me" : ""}>{n}</th>)}
               </tr>
             </thead>
@@ -53,8 +55,8 @@ export function ScoreSheet({ controller, snap, onClose }: { controller: Controll
                     <td className="muted">{i + 1}</td>
                     <td>{snap.names[d.master]}</td>
                     <td>
-                      {name(d.contract)}
-                      {d.swept_by != null && <span className="swept" title={`${snap.names[d.swept_by]} took all 32 cards`}> ✦ sweep</span>}
+                      {gameName(d.contract)}
+                      {d.swept_by != null && <span className="swept" title={t("sheet.sweepTitle", snap.names[d.swept_by], d.swept_by === 0)}> ✦ {t("sheet.sweep")}</span>}
                     </td>
                     {d.points.map((p, s) => (
                       <td key={s} className={`${s === 0 ? "me" : ""} ${p > 0 ? "bad" : p < 0 ? "good" : "zero"}`}>
@@ -67,7 +69,7 @@ export function ScoreSheet({ controller, snap, onClose }: { controller: Controll
             </tbody>
             <tfoot>
               <tr>
-                <td colSpan={3}>Total</td>
+                <td colSpan={3}>{t("sheet.total")}</td>
                 {running.map((t, s) => <td key={s} className={s === 0 ? "me" : ""}>{t}</td>)}
               </tr>
             </tfoot>
@@ -79,74 +81,51 @@ export function ScoreSheet({ controller, snap, onClose }: { controller: Controll
 }
 
 export function RulesModal({ snap, onClose }: { snap: Snapshot; onClose: () => void }) {
+  const p = (key: Parameters<typeof t>[0]) => <p><Rich text={t(key as "rules.goal")} /></p>;
   return (
-    <Modal title="How to play" onClose={onClose} wide>
+    <Modal title={t("rules.title")} onClose={onClose} wide>
       <div className="rules">
         <section>
-          <h3>The goal</h3>
-          <p>
-            Four players, a 32-card deck (A, 10, K, Q, J, 9, 8, 7). <b>Points are bad:</b> the lowest total after
-            32 deals wins.
-          </p>
-          <h3>Masters</h3>
-          <p>
-            Each player is <b>master</b> for eight deals in a row and picks one of the eight games for each, in any
-            order. The master plays first, and <b>the master's points count double</b>. Then the role passes
-            clockwise.
-          </p>
-          <h3>Tricks</h3>
-          <p>
-            In games 1–7 everyone plays one card per trick. You must <b>follow the suit led</b> if you can; there are
-            no trumps. The highest card of the led suit wins: <b>A &gt; 10 &gt; K &gt; Q &gt; J &gt; 9 &gt; 8 &gt; 7</b>.
-            The winner leads the next trick.
-          </p>
-          <h3>Face-down piles</h3>
-          <p>
-            The cards you collect stay <b>face down</b>. Only the <b>last trick</b> may be looked at, whoever took it,
-            and nobody's points are shown until the deal ends. Count the cards in your head.
-          </p>
+          <h3>{t("rules.goal.h")}</h3>
+          {p("rules.goal")}
+          <h3>{t("rules.masters.h")}</h3>
+          {p("rules.masters")}
+          <h3>{t("rules.tricks.h")}</h3>
+          {p("rules.tricks")}
+          <h3>{t("rules.piles.h")}</h3>
+          {p("rules.piles")}
         </section>
         <section>
-          <h3>The eight games</h3>
+          <h3>{t("rules.games.h")}</h3>
           <ol className="games-list">
             {snap.contracts.map((c) => (
               <li key={c.id}>
-                <b>{c.name}.</b> {c.description}
+                <b>{gameName(c.id)}.</b> {gameDesc(c.id)}
               </li>
             ))}
           </ol>
-          <h3>Jack's Ladder</h3>
-          <p>
-            Each suit builds a row 7 · 8 · 9 · 10 · J · Q · K · A, starting from its Jack and growing outwards. Any
-            Jack may be laid at any time. If a card of yours fits you must play one; if none fits you pass.
-          </p>
-          <p>
-            <b>Aces.</b> Laying an ace earns you another turn straight away, and aces can chain. An ace still needs
-            its King on the row. If the only cards that fit are aces you may hold them back and pass, unless the ace
-            is your last card.
-          </p>
-          <h3>The grand sweep</h3>
-          <p>
-            In La Grande, a player who takes <b>all 32 cards</b> turns all 320 penalty points
-            into a reward and scores <b>−320</b> (−640 for the master).
-          </p>
+          <h3>{t("rules.ladder.h")}</h3>
+          {p("rules.ladder")}
+          {p("rules.aces")}
+          <h3>{t("rules.sweep.h")}</h3>
+          {p("rules.sweep")}
         </section>
         <section className="keys">
-          <h3>Keys</h3>
-          <p><kbd>H</kbd> hint · <kbd>S</kbd> score sheet · <kbd>R</kbd> rules · <kbd>P</kbd> pass · <kbd>Enter</kbd> next deal · <kbd>Esc</kbd> close</p>
+          <h3>{t("rules.keys.h")}</h3>
+          <p>
+            <kbd>H</kbd> {t("key.hint")} · <kbd>S</kbd> {t("key.sheet")} · <kbd>R</kbd> {t("key.rules")} · <kbd>P</kbd> {t("key.pass")} · <kbd>Enter</kbd> {t("key.next")} · <kbd>Esc</kbd> {t("key.close")}
+          </p>
         </section>
       </div>
     </Modal>
   );
 }
 
-const PIXEL_NAMES = ["Crisp", "Soft", "Arcade", "Chunky", "Retro"];
-
 /** The pixel level, from crisp to very coarse. */
 export function PixelSlider({ controller, value }: { controller: Controller; value: number }) {
   return (
     <label className="setting pixel-setting">
-      <span>Pixels</span>
+      <span>{t("pixel.label")}</span>
       <input
         type="range"
         min={0}
@@ -155,7 +134,7 @@ export function PixelSlider({ controller, value }: { controller: Controller; val
         value={value}
         onChange={(e) => controller.updateSettings({ pixel: Number(e.target.value) })}
       />
-      <span className="pixel-name">{PIXEL_NAMES[value] ?? ""}</span>
+      <span className="pixel-name">{t(`pixel.${value}` as "pixel.0")}</span>
     </label>
   );
 }
@@ -163,7 +142,7 @@ export function PixelSlider({ controller, value }: { controller: Controller; val
 /** The last trick, big: the cards in the order they were played, and who took it. */
 export function LastTrickModal({ snap, trick, onClose }: { snap: Snapshot; trick: LastTrick; onClose: () => void }) {
   return (
-    <Modal title="Last trick" onClose={onClose} wide>
+    <Modal title={t("trick.title")} onClose={onClose} wide>
       <div className="trick-view" onClick={onClose}>
         {trick.cards.map((card, i) => {
           const seat = (trick.leader + i) % 4;
@@ -173,14 +152,14 @@ export function LastTrickModal({ snap, trick, onClose }: { snap: Snapshot; trick
               <img src={cardImage(card)} alt={card} draggable={false} />
               <figcaption>
                 <span className="who">{snap.names[seat]}</span>
-                <span className="trick-tag">{[i === 0 && "led", won && "took it"].filter(Boolean).join(" · ") || " "}</span>
+                <span className="trick-tag">{[i === 0 && t("trick.led"), won && t("trick.took")].filter(Boolean).join(" · ") || " "}</span>
               </figcaption>
             </figure>
           );
         })}
       </div>
       <p className="muted small trick-foot">
-        {snap.names[trick.winner]} took this trick. Older tricks stay face down.
+        {t("trick.foot", snap.names[trick.winner], trick.winner === 0)}
       </p>
     </Modal>
   );
@@ -189,10 +168,10 @@ export function LastTrickModal({ snap, trick, onClose }: { snap: Snapshot; trick
 export function SettingsModal({ controller, snap, onClose }: { controller: Controller; snap: Snapshot; onClose: () => void }) {
   const s = snap.settings;
   return (
-    <Modal title="Settings" onClose={onClose}>
+    <Modal title={t("settings.title")} onClose={onClose}>
       <div className="settings">
         <label className="setting">
-          <span>Volume</span>
+          <span>{t("settings.volume")}</span>
           <input
             type="range"
             min={0}
@@ -204,21 +183,48 @@ export function SettingsModal({ controller, snap, onClose }: { controller: Contr
         </label>
         <PixelSlider controller={controller} value={s.pixel} />
         <label className="setting">
-          <span>Sound</span>
+          <span>{t("settings.sound")}</span>
           <input type="checkbox" checked={!s.muted} onChange={(e) => controller.updateSettings({ muted: !e.target.checked })} />
         </label>
         <div className="setting">
-          <span>Pace</span>
+          <span>{t("settings.pace")}</span>
           <div className="segmented small">
             {(["slow", "normal", "fast"] as Speed[]).map((sp) => (
               <button key={sp} className={s.speed === sp ? "on" : ""} onClick={() => controller.updateSettings({ speed: sp })}>
-                {sp[0].toUpperCase() + sp.slice(1)}
+                {t(`speed.${sp}`)}
               </button>
             ))}
           </div>
         </div>
-        <p className="muted small">Opponent difficulty is set when a match starts, from the menu.</p>
+        <LanguagePicker controller={controller} value={s.lang} />
+        <p className="muted small">{t("settings.note")}</p>
       </div>
     </Modal>
+  );
+}
+
+/** The game's languages, each written in itself. */
+export function LanguagePicker({ controller, value }: { controller: Controller; value: Lang }) {
+  return (
+    <div className="setting lang-setting">
+      <span>{t("menu.language")}</span>
+      <div className="segmented small" role="radiogroup" aria-label={t("menu.language")}>
+        {LANGS.map((l) => (
+          <button
+            key={l.id}
+            role="radio"
+            lang={l.id}
+            aria-checked={value === l.id}
+            className={value === l.id ? "on" : ""}
+            onClick={() => {
+              play("click");
+              controller.updateSettings({ lang: l.id });
+            }}
+          >
+            {l.label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

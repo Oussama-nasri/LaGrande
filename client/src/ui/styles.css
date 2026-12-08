@@ -20,8 +20,9 @@
   --mint: #5dffb0;
   --bad: #ff5470;
   --good: #5dffb0;
-  --display: "Jersey 10", "Pixelify Sans", monospace;
-  --ui: "Pixelify Sans", monospace;
+  /* Arabic has no pixel face here: Lalezar and Noto Kufi Arabic take over for its letters only. */
+  --display: "Jersey 10", "Lalezar", "Pixelify Sans", monospace;
+  --ui: "Pixelify Sans", "Noto Kufi Arabic", monospace;
   --pop: cubic-bezier(.34, 1.56, .64, 1);
 }
 
@@ -64,7 +65,7 @@ kbd {
   background: rgba(0, 0, 0, 0.3);
   border-radius: 3px;
   padding: 0 0.35em;
-  margin-left: 0.5em;
+  margin-inline-start: 0.5em;
   vertical-align: 0.1em;
 }
 code { color: var(--gold); }
@@ -244,7 +245,7 @@ b { color: var(--gold); font-weight: 700; }
 .rank {
   display: grid;
   grid-template-columns: 1fr auto;
-  text-align: left;
+  text-align: start;
   border: none;
   background: var(--panel-2);
   padding: 0.35rem 0.75rem 0.5rem;
@@ -340,7 +341,7 @@ b { color: var(--gold); font-weight: 700; }
     display: none;
     position: fixed;
     top: calc(var(--topbar-h) + 8px);
-    right: 0.6rem;
+    inset-inline-end: 0.6rem;
     flex-direction: column;
     gap: 0.6rem;
     min-width: 170px;
@@ -392,7 +393,7 @@ b { color: var(--gold); font-weight: 700; }
   grid-template-columns: 44px 1fr;
   grid-template-rows: auto 1fr auto;
   column-gap: 0.55rem;
-  text-align: left;
+  text-align: start;
   padding: 0.5rem 0.6rem;
   border: none;
   border-radius: 9px;
@@ -417,8 +418,8 @@ b { color: var(--gold); font-weight: 700; }
 .game-card.played { opacity: 0.32; filter: saturate(0.3); }
 .sigil { grid-row: 1 / 4; align-self: center; width: 44px; height: auto; filter: drop-shadow(0 3px 0 var(--ink)); }
 .game-card:hover:not(:disabled) .sigil { animation: wobble 0.8s ease-in-out infinite; }
-.game-no { position: absolute; top: 0.3rem; right: 0.5rem; font-family: var(--display); font-size: 1.1rem; color: var(--edge); }
-.game-name { font-family: var(--display); font-size: 1.4rem; line-height: 0.95; color: var(--paper); padding-right: 1.1rem; text-shadow: 0 2px 0 var(--ink); }
+.game-no { position: absolute; top: 0.3rem; inset-inline-end: 0.5rem; font-family: var(--display); font-size: 1.1rem; color: var(--edge); }
+.game-name { font-family: var(--display); font-size: 1.4rem; line-height: 0.95; color: var(--paper); padding-inline-end: 1.1rem; text-shadow: 0 2px 0 var(--ink); }
 .game-desc { font-size: 0.72rem; color: var(--muted); line-height: 1.25; margin-top: 0.2rem; }
 .game-total { font-weight: 700; font-size: 0.68rem; color: var(--gold); margin-top: 0.25rem; text-transform: uppercase; letter-spacing: 0.05em; }
 
@@ -542,8 +543,8 @@ b { color: var(--gold); font-weight: 700; }
 .result-table { width: 100%; border-collapse: separate; border-spacing: 0 6px; margin: 0.2rem 0 1.3rem; }
 .result-table th { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0 0.4rem; }
 .result-table td { padding: 0.25rem 0.5rem 0.35rem; background: var(--panel-2); font-family: var(--display); font-size: 1.7rem; line-height: 1; }
-.result-table td:first-child { text-align: left; border-radius: 7px 0 0 7px; }
-.result-table td:last-child { border-radius: 0 7px 7px 0; }
+.result-table td:first-child { text-align: start; border-start-start-radius: 7px; border-end-start-radius: 7px; }
+.result-table td:last-child { border-start-end-radius: 7px; border-end-end-radius: 7px; }
 .result-table tbody tr { animation: deal-in 0.4s var(--pop) both; }
 .result-table tbody tr:nth-child(2) { animation-delay: 0.08s; }
 .result-table tbody tr:nth-child(3) { animation-delay: 0.16s; }
@@ -554,7 +555,7 @@ b { color: var(--gold); font-weight: 700; }
 .pts.bad { color: var(--bad); }
 .pts.good { color: var(--good); }
 .tag {
-  margin-left: 0.5rem;
+  margin-inline-start: 0.5rem;
   font-family: var(--ui);
   font-weight: 700;
   font-size: 0.65rem;
@@ -585,8 +586,8 @@ b { color: var(--gold); font-weight: 700; }
 .standings li.winner { background: var(--gold-deep); }
 .standings li.me .who { color: var(--gold); }
 .standings li.winner.me .who { color: var(--paper); }
-.standings .place { font-family: var(--display); font-size: 1.5rem; color: var(--cyan); text-align: left; }
-.standings .who { text-align: left; font-family: var(--display); font-size: 1.9rem; text-shadow: 0 2px 0 var(--ink); }
+.standings .place { font-family: var(--display); font-size: 1.5rem; color: var(--cyan); text-align: start; }
+.standings .who { text-align: start; font-family: var(--display); font-size: 1.9rem; text-shadow: 0 2px 0 var(--ink); }
 .standings .total { font-family: var(--display); font-size: 1.9rem; text-shadow: 0 2px 0 var(--ink); }
 .row-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
 
@@ -623,24 +624,24 @@ b { color: var(--gold); font-weight: 700; }
   text-transform: uppercase;
   color: var(--cyan);
   padding: 0.4rem;
-  text-align: right;
+  text-align: end;
 }
-.sheet th:nth-child(-n+3), .sheet td:nth-child(-n+3) { text-align: left; }
-.sheet td { padding: 0.28rem 0.4rem; border-top: 2px solid var(--ink); text-align: right; }
+.sheet th:nth-child(-n+3), .sheet td:nth-child(-n+3) { text-align: start; }
+.sheet td { padding: 0.28rem 0.4rem; border-top: 2px solid var(--ink); text-align: end; }
 .sheet td:nth-child(n+4) { font-family: var(--display); font-size: 1.25rem; line-height: 1; }
 .sheet tr.new-master td { border-top: 2px solid var(--edge); }
 .sheet .bad { color: var(--bad); }
 .sheet .good { color: var(--good); }
 .sheet .zero { color: var(--edge); }
 .sheet .me { background: rgba(255, 255, 255, 0.04); }
-.sheet .swept { font-weight: 700; font-size: 0.68rem; text-transform: uppercase; color: var(--ink); background: var(--gold); border-radius: 3px; padding: 0 0.25rem; margin-left: 0.3rem; }
+.sheet .swept { font-weight: 700; font-size: 0.68rem; text-transform: uppercase; color: var(--ink); background: var(--gold); border-radius: 3px; padding: 0 0.25rem; margin-inline-start: 0.3rem; }
 .sheet tfoot td { border-top: 3px solid var(--edge); padding-top: 0.5rem; color: var(--gold); }
 
 .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; line-height: 1.45; font-size: 0.95rem; }
 .rules h3 { font-family: var(--display); font-weight: 400; font-size: 1.8rem; line-height: 1; color: var(--cyan); margin: 0.9rem 0 0.2rem; }
 .rules p { margin: 0; color: var(--paper); opacity: 0.88; }
 .rules .keys { grid-column: 1 / -1; padding-top: 0.4rem; }
-.games-list { margin: 0; padding-left: 1.3rem; color: var(--paper); opacity: 0.88; }
+.games-list { margin: 0; padding-inline-start: 1.3rem; color: var(--paper); opacity: 0.88; }
 .games-list li { margin-bottom: 0.25rem; }
 .games-list li::marker { color: var(--gold); font-weight: 700; }
 @media (max-width: 720px) { .rules { grid-template-columns: 1fr; } }
@@ -650,7 +651,7 @@ b { color: var(--gold); font-weight: 700; }
 .setting input[type="range"] { accent-color: var(--gold); }
 .pixel-setting { display: flex; align-items: center; gap: 0.8rem; }
 .pixel-setting input[type="range"] { flex: 1; }
-.pixel-name { min-width: 4.5em; text-align: right; color: var(--gold); font-family: var(--display); font-size: 1.25rem; }
+.pixel-name { min-width: 4.5em; text-align: end; color: var(--gold); font-family: var(--display); font-size: 1.25rem; }
 
 /* The pixel level also sets how strong the scanlines are. */
 [data-pixel="0"] body::after { background: none; }
@@ -778,7 +779,7 @@ b { color: var(--gold); font-weight: 700; }
 .new-tag {
   position: absolute;
   top: -0.75rem;
-  right: -0.4rem;
+  inset-inline-end: -0.4rem;
   transform: rotate(4deg);
   padding: 0.12rem 0.45rem 0.18rem;
   border-radius: 5px;
@@ -845,11 +846,11 @@ b { color: var(--gold); font-weight: 700; }
 }
 .lesson-tile:hover { transform: translateY(-3px) rotate(-1deg); background: var(--slate); }
 .lesson-tile:active { transform: translateY(2px); }
-.tile-no { position: absolute; top: 4px; left: 6px; font-family: var(--display); font-size: 1.05rem; color: var(--muted); }
+.tile-no { position: absolute; top: 4px; inset-inline-start: 6px; font-family: var(--display); font-size: 1.05rem; color: var(--muted); }
 .tile-icon { height: 58px; display: grid; place-items: center; }
 .tile-icon .mini-card { width: 40px; height: 56px; }
 .tile-title { font-family: var(--display); font-size: 1.25rem; line-height: 1; text-align: center; }
-.tile-tick { position: absolute; top: 2px; right: 6px; font-family: var(--display); font-size: 1.5rem; line-height: 1; color: var(--gold); text-shadow: 0 2px 0 var(--ink); }
+.tile-tick { position: absolute; top: 2px; inset-inline-end: 6px; font-family: var(--display); font-size: 1.5rem; line-height: 1; color: var(--gold); text-shadow: 0 2px 0 var(--ink); }
 .lesson-tile.done { background: var(--ink); }
 .lesson-tile.done .tile-icon { opacity: 0.55; }
 .lesson-tile.next { background: var(--slate); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--gold), 0 6px 0 4px var(--ink); animation: mg-pulse 1.6s steps(4) infinite; }
@@ -940,7 +941,7 @@ b { color: var(--gold); font-weight: 700; }
 /* ---------- Stats and achievements ---------- */
 .stats-btn { position: relative; }
 .stats-count {
-  position: absolute; top: -0.6rem; right: -0.4rem;
+  position: absolute; top: -0.6rem; inset-inline-end: -0.4rem;
   display: inline-flex; align-items: center; gap: 3px;
   padding: 0.05rem 0.4rem 0.12rem; border-radius: 5px;
   background: var(--gold); color: var(--ink);
@@ -949,7 +950,7 @@ b { color: var(--gold); font-weight: 700; }
 }
 .stats-tabs { justify-content: center; }
 .stats-tabs button { font-size: 1.05rem; padding: 0.3rem 1.2rem 0.4rem; }
-.tab-count { opacity: 0.75; font-size: 0.85em; margin-left: 0.25rem; }
+.tab-count { opacity: 0.75; font-size: 0.85em; margin-inline-start: 0.25rem; }
 .stats-body { width: min(1180px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 1.1rem; animation: fade 0.3s ease both; }
 .btn.quiet { background: transparent; box-shadow: none; color: var(--muted); font-size: 1.1rem; }
 .link-btn { background: none; border: none; color: var(--cyan); font-family: var(--ui); font-weight: 700; font-size: 0.9rem; cursor: pointer; padding: 0.2rem; }
@@ -1000,7 +1001,7 @@ b { color: var(--gold); font-weight: 700; }
 .gr-tag { font-family: var(--ui); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.05rem 0.35rem 0.1rem; border-radius: 4px; color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
 .gr-tag.good { background: var(--good); }
 .gr-tag.bad { background: var(--bad); }
-.gr-avg { font-family: var(--display); font-size: 1.45rem; line-height: 1; text-align: right; color: var(--paper); }
+.gr-avg { font-family: var(--display); font-size: 1.45rem; line-height: 1; text-align: end; color: var(--paper); }
 .gr-avg.strong { color: var(--good); }
 .gr-avg.weak { color: var(--bad); }
 .gr-meter { position: relative; height: 12px; background: var(--ink); border-radius: 3px; overflow: hidden; }
@@ -1009,7 +1010,7 @@ b { color: var(--gold); font-weight: 700; }
 .gr-bar.good { background: var(--good); transform-origin: right; }
 .gr-bar.bad { background: var(--bad); transform-origin: left; }
 @keyframes grow { from { transform: scaleX(0); } }
-.gr-clean { font-size: 0.8rem; color: var(--muted); text-align: right; white-space: nowrap; }
+.gr-clean { font-size: 0.8rem; color: var(--muted); text-align: end; white-space: nowrap; }
 .gr-empty { font-size: 0.8rem; color: var(--muted); }
 
 .rival-list { display: flex; flex-direction: column; gap: 0.5rem; }
@@ -1055,7 +1056,7 @@ b { color: var(--gold); font-weight: 700; }
 
 .ach-groups { columns: 3 340px; column-gap: 1.4rem; }
 .ach-group { break-inside: avoid; margin-bottom: 1.3rem; }
-.ach-count { margin-left: auto; font-size: 1.2rem; color: var(--muted); }
+.ach-count { margin-inline-start: auto; font-size: 1.2rem; color: var(--muted); }
 .ach-list { display: flex; flex-direction: column; gap: 0.5rem; }
 
 /* Unlock pop-up: slides in at the top left, under the top bar. */
@@ -1100,3 +1101,23 @@ b { color: var(--gold); font-weight: 700; }
   .learn.stats .learn-title { font-size: 2.3rem; }
   .badge { width: 48px; height: 48px; }
 }
+
+/* ---------- Right to left (Arabic) ---------- */
+/* Arabic letters join, so letter spacing would pull every word apart. */
+[dir="rtl"] *, [dir="rtl"] *::before, [dir="rtl"] *::after { letter-spacing: 0 !important; }
+/* Lalezar is taller than the pixel face: give display lines room to breathe. */
+:lang(ar) .panel h2, :lang(ar) .contract-name, :lang(ar) .coach-text, :lang(ar) .banner-title,
+:lang(ar) .rank-name, :lang(ar) .chapter-name, :lang(ar) .learn-title, :lang(ar) .block-title,
+:lang(ar) .tile-title, :lang(ar) .gr-name, :lang(ar) .game-name, :lang(ar) .rules h3,
+:lang(ar) .stats-callout h2, :lang(ar) .unlock-name, :lang(ar) .ach-name, :lang(ar) .finale-title,
+:lang(ar) .standings .who, :lang(ar) .trick-card .who, :lang(ar) .wordmark { line-height: 1.3; }
+:lang(ar) .coach-text { font-size: 1.45rem; }
+:lang(ar) .game-desc, :lang(ar) .rank-note, :lang(ar) .ach-desc, :lang(ar) .rules p { line-height: 1.7; }
+/* Rows of cards read left to right in every language: their captions say so. */
+.coach-card-row, .press-strip .strip-cards { direction: ltr; }
+/* The fair-share meter is a number line: better to the left, worse to the right. */
+[dir="rtl"] .gr-meter { direction: ltr; }
+/* Counts like "6 / 15" keep their order inside Arabic. */
+.learn-progress, .mg-count, .tab-count, .ach-count, .meter-text, .rp-total { unicode-bidi: isolate; direction: ltr; }
+/* A lone "−320" keeps its minus sign in front, without moving the cell's alignment. */
+[dir="rtl"] :is(.total, .pts, .gr-avg, .hs-value, .sheet td, .rp-total) { unicode-bidi: plaintext; }

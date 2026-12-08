@@ -5,10 +5,11 @@
 import type { Card, Contract, Seat } from "../engine/protocol";
 import type { Table } from "../table/Table";
 import { play } from "../audio/sound";
-import { SUIT_SYMBOL, TRICK_ORDER, rankOf, suitOf } from "./cards";
+import { SUIT_SYMBOL, TRICK_ORDER, cardLabel, rankOf, suitOf } from "./cards";
 import type { LastTrick, Passing, TableModel } from "./model";
 import { ladderPassing, legalForLadder, legalForTrick, trickPoints, trickWinner } from "./rules";
-import { CHAPTERS, LESSONS, type Step, type StepLog } from "./lessons";
+import { LESSONS, type Lesson, type Step, type StepLog } from "./lessons";
+import { localLesson, t } from "../i18n";
 
 export type LessonStatus = "dealing" | "watching" | "playing" | "success" | "fail";
 
@@ -50,7 +51,7 @@ export interface TutorHost {
 
 const HUMAN: Seat = 0;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-const label = (c: Card) => `${rankOf(c)}${SUIT_SYMBOL[suitOf(c)]}`;
+const label = cardLabel;
 
 export class Tutor {
   private lessonIndex = 0;
@@ -100,7 +101,7 @@ export class Tutor {
   /** Next step, or the end of the lesson. */
   next() {
     if (!this.view || this.view.status !== "success") return;
-    const lesson = LESSONS[this.lessonIndex];
+    const lesson = this.lesson();
     if (this.stepIndex + 1 < lesson.steps.length) {
       this.stepIndex++;
       void this.runStep();
@@ -163,8 +164,31 @@ export class Tutor {
 
   // ---------- running a step ----------
 
+  /** The lesson being played, in the current language. */
+  private lesson(): Lesson {
+    return localLesson(LESSONS[this.lessonIndex]);
+  }
+
   private step(): Step {
-    return LESSONS[this.lessonIndex].steps[this.stepIndex];
+    return this.lesson().steps[this.stepIndex];
+  }
+
+  /** After a language switch: the same moment, in the new words. */
+  relabel() {
+    if (!this.view) return;
+    const lesson = this.lesson();
+    const step = this.step();
+    const after = this.view.status === "success" || this.view.status === "fail";
+    this.update({
+      title: lesson.title,
+      chapter: t(`chapter.${lesson.chapter}` as "chapter.0"),
+      coach: step.coach,
+      goal: step.goal,
+      show: step.show,
+      // A reaction to the player's move cannot be rebuilt; drop it rather than mix languages.
+      ...(after ? { feedback: this.view.status === "success" ? resolve(step.success, this.log, this.host.names()) : (step.fail ? step.fail(this.log, this.host.names()) : t("lesson.notQuite")) } : {}),
+      nudge: null,
+    });
   }
 
   private isLadder() {
@@ -175,7 +199,7 @@ export class Tutor {
     const token = ++this.token;
     this.awaiting = false;
     clearTimeout(this.idleTimer);
-    const lesson = LESSONS[this.lessonIndex];
+    const lesson = this.lesson();
     const step = this.step();
     this.hands = step.hands.map((h) => [...h]);
     this.trick = (step.trick ?? []).map(([seat, card]) => ({ seat, card }));
@@ -192,7 +216,7 @@ export class Tutor {
       index: this.lessonIndex,
       total: LESSONS.length,
       title: lesson.title,
-      chapter: CHAPTERS[lesson.chapter],
+      chapter: t(`chapter.${lesson.chapter}` as "chapter.0"),
       step: this.stepIndex,
       steps: lesson.steps.length,
       status: "dealing",
@@ -306,7 +330,7 @@ export class Tutor {
       this.toPlay = again ? seat : (seat + 1) % 4;
       play("play");
       await this.host.table.render(this.model(false));
-      if (again) this.host.table.floatText(seat, "Again!", "#ffc23d", 28);
+      if (again) this.host.table.floatText(seat, t("float.again"), "#ffc23d", 28);
       return;
     }
     this.trick.push({ seat, card });
@@ -320,7 +344,7 @@ export class Tutor {
   private async passes(seat: Seat) {
     play("pass");
     if (seat === HUMAN) this.log.moves++;
-    this.host.table.floatText(seat, "Pass", "#e9dcc0", 26);
+    this.host.table.floatText(seat, t("float.pass"), "#e9dcc0", 26);
     this.toPlay = (seat + 1) % 4;
     await this.host.table.render(this.model(false));
     await sleep(380 * this.host.pace());
@@ -350,20 +374,20 @@ export class Tutor {
     this.host.table.impact(points);
     await this.host.table.render(this.model(false));
     if (token !== this.token) return;
-    const who = winner === HUMAN ? "You" : this.host.names()[winner];
+    const who = winner === HUMAN ? t("you") : this.host.names()[winner];
     if (step.sweep) {
       // The sweep banner says it all.
     } else if (step.contract && step.contract !== "jacks_ladder") {
       this.host.table.floatText(winner, points > 0 ? `+${points}` : "0", points > 0 ? "#ff6b7a" : "#bfe8d0", 34);
     } else {
-      this.host.table.floatText(winner, winner === HUMAN ? "You take it" : `${who} takes it`, "#ffe39a", 26);
+      this.host.table.floatText(winner, winner === HUMAN ? t("float.youTake") : t("float.takes", who), "#ffe39a", 26);
     }
-    if (step.contract === "kill_the_king" && cards.includes("KH")) this.host.notice("The K♥ is gone · the deal stops");
-    if (step.contract === "cursed_eight" && cards.includes("8C")) this.host.notice("The 8♣ is gone · the deal stops");
+    if (step.contract === "kill_the_king" && cards.includes("KH")) this.host.notice(`${t("gone.king")} · ${t("gone.stops")}`);
+    if (step.contract === "cursed_eight" && cards.includes("8C")) this.host.notice(`${t("gone.eight")} · ${t("gone.stops")}`);
     if (step.sweep) {
       play("win");
       this.host.table.celebrate(winner);
-      this.host.banner(`${who} took all 32 cards`, "The grand sweep · −320 instead of +320");
+      this.host.banner(t("banner.sweep", who, winner === HUMAN), t("banner.sweepLesson"));
     }
     await sleep(500 * this.host.pace());
   }
@@ -372,13 +396,13 @@ export class Tutor {
     if (token !== this.token || !this.view) return;
     const step = this.step();
     const ok = step.watch || !step.check || step.check(this.log);
-    const lesson = LESSONS[this.lessonIndex];
+    const lesson = this.lesson();
     const last = this.stepIndex === lesson.steps.length - 1;
-    const text = ok ? resolve(step.success, this.log, this.host.names()) : (step.fail ? step.fail(this.log, this.host.names()) : "Not quite. Try again.");
+    const text = ok ? resolve(step.success, this.log, this.host.names()) : (step.fail ? step.fail(this.log, this.host.names()) : t("lesson.notQuite"));
     if (ok && last) {
       this.host.completed(lesson.id);
       const final = this.lessonIndex === LESSONS.length - 1;
-      this.host.banner(final ? "You're ready to play!" : "Lesson complete", final ? "Every lesson done" : lesson.title);
+      this.host.banner(final ? t("lesson.ready") : t("lesson.complete"), final ? t("lesson.allDone") : lesson.title);
     }
     play(ok ? (last ? "win" : "chime") : "penalty");
     this.update({ status: ok ? "success" : "fail", feedback: text, passing: null, nudge: null, complete: ok && last });
@@ -413,10 +437,10 @@ export class Tutor {
   }
 
   private whyNot(card: Card): string {
-    if (this.isLadder()) return `The ${label(card)} does not touch a row yet`;
+    if (this.isLadder()) return t("why.noTouch", label(card));
     const led = this.trick[0]?.card;
-    if (led) return `${SUIT_SYMBOL[suitOf(led)]} was led: play a ${SUIT_SYMBOL[suitOf(led)]}`;
-    return "You cannot play that card";
+    if (led) return t("why.led", SUIT_SYMBOL[suitOf(led)]);
+    return t("why.cannot");
   }
 
   /** After a few idle seconds, the right card glows on its own. */

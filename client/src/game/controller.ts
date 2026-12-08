@@ -17,7 +17,8 @@ import type {
 import { play, setVolume } from "../audio/sound";
 import type { Table } from "../table/Table";
 import { cloneModel, modelFromView, passingFor, type LastTrick, type Passing, type TableModel } from "./model";
-import { SUIT_SYMBOL, exhaustedSets, suitOf, type SuitLetter } from "./cards";
+import { SUIT_SYMBOL, cardLabel, exhaustedSets, suitOf, type SuitLetter } from "./cards";
+import { botNames, browserLang, gameDesc, gameName, loadScriptFonts, playerName, setLang, t, type Lang } from "../i18n";
 import { Tutor, type LessonView } from "./tutor";
 import { LESSONS } from "./lessons";
 import { StatsKeeper, type MatchReport, type Stats } from "./stats";
@@ -33,6 +34,7 @@ export interface Settings {
   name: string;
   /** How pixelated the screen looks, 0 (crisp) to 4 (very coarse). */
   pixel: number;
+  lang: Lang;
 }
 
 export interface DealResult {
@@ -87,7 +89,6 @@ export interface Snapshot {
   matchReport: MatchReport | null;
 }
 
-const BOT_NAMES = ["Nadia", "Karim", "Sofia"];
 const SAVE_KEY = "lagrande.save.v1";
 const SETTINGS_KEY = "lagrande.settings.v1";
 const LESSONS_KEY = "lagrande.lessons.v1";
@@ -111,12 +112,19 @@ const SPEED = {
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 function loadSettings(): Settings {
-  const defaults: Settings = { difficulty: "medium", speed: "normal", volume: 0.8, muted: false, name: "You", pixel: 2 };
+  // The language follows the browser until the player picks one.
+  const defaults: Settings = { difficulty: "medium", speed: "normal", volume: 0.8, muted: false, name: "", pixel: 2, lang: browserLang() };
+  let s = defaults;
   try {
-    return { ...defaults, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") };
+    s = { ...defaults, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") };
   } catch {
-    return defaults;
+    // keep the defaults
   }
+  // Older saves stored the English default as the name; an empty name now
+  // shows "You" in the player's language.
+  if (s.name === "You") s.name = "";
+  setLang(s.lang);
+  return s;
 }
 
 export class Controller {
@@ -318,10 +326,26 @@ export class Controller {
     const settings = { ...this.snap.settings, ...patch };
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
     this.applySettings(settings);
+    if (patch.lang || patch.name !== undefined) {
+      // The names and the table's labels are in the language too.
+      const names = this.snap.names.length ? [playerName(settings.name), ...botNames()] : [];
+      this.set({ settings, names });
+      if (this.snap.screen === "lesson") this.tutor.relabel();
+      // The table paints its words on a canvas: redraw them once the fonts are in.
+      void loadScriptFonts().then(() => {
+        if (patch.lang) this.table.relabel();
+        if (this.model) {
+          this.model = { ...this.model, names };
+          void this.table.render(this.model);
+        }
+      });
+      return;
+    }
     this.set({ settings });
   }
 
   private applySettings(s: Settings) {
+    setLang(s.lang);
     setVolume(s.volume, s.muted);
     this.table.speed = SPEED[s.speed].table;
     this.table.setPixelLevel(s.pixel);
@@ -335,7 +359,7 @@ export class Controller {
   }
 
   private namesFor(): string[] {
-    return [this.snap.settings.name || "You", ...BOT_NAMES];
+    return [playerName(this.snap.settings.name), ...botNames()];
   }
 
   // --- match lifecycle ---
@@ -365,7 +389,7 @@ export class Controller {
     } catch (e) {
       localStorage.removeItem(SAVE_KEY);
       this.set({ hasSave: false });
-      this.toast(`Could not resume: ${e instanceof Error ? e.message : e}`);
+      this.toast(t("toast.resume", e instanceof Error ? e.message : String(e)));
     }
   }
 
@@ -394,8 +418,8 @@ export class Controller {
       this.set({ drawing: false });
       const ties = draw.rounds.length - 1;
       this.showBanner(
-        `${this.who(draw.master)} ${draw.master === HUMAN ? "draw" : "draws"} the highest card`,
-        `${draw.master === HUMAN ? "You are" : `${this.who(draw.master)} is`} the first master${ties ? ` · after ${ties} redraw${ties > 1 ? "s" : ""}` : ""}`,
+        t("draw.highest", this.who(draw.master), draw.master === HUMAN),
+        t("draw.first", this.who(draw.master), draw.master === HUMAN, ties),
       );
       await sleep(this.speed.banner);
       if (token !== this.runToken) return;
@@ -479,7 +503,6 @@ export class Controller {
         return;
       }
       case "contract_chosen": {
-        const info = this.snap.contracts.find((c) => c.id === ev.contract);
         this.collected.clear();
         this.announced.clear();
         m.contract = ev.contract;
@@ -487,13 +510,12 @@ export class Controller {
         this.keeper.contract(ev.contract, ev.master, m.hand);
         this.model = m;
         play("choose");
-        this.showBanner(info?.name ?? ev.contract, `${this.who(ev.master)} ${ev.master === HUMAN ? "choose" : "chooses"} · ${info?.description ?? ""}`);
+        this.showBanner(gameName(ev.contract), t("banner.chooses", this.who(ev.master), ev.master === HUMAN, gameDesc(ev.contract)));
         await this.table.render(m);
         await sleep(this.speed.banner);
         // La Grande carries the one big reward: say it at the start of the deal.
         if (ev.contract === "la_grande") {
-          const master = ev.master === HUMAN ? "−640 for you, the master" : "master −640";
-          this.notice(`Grand sweep: take all 32 cards and score −320 instead (${master})`, 6000);
+          this.notice(t("notice.sweep", ev.master === HUMAN), 6000);
         }
         return;
       }
@@ -510,7 +532,7 @@ export class Controller {
         // In Jack's Ladder an ace earns another turn, unless it was the last card.
         const again = m.contract === "jacks_ladder" && ev.card.startsWith("A") && m.handSizes[ev.seat] > 0;
         m.toPlay = again ? ev.seat : (ev.seat + 1) % 4;
-        if (again) this.table.floatText(ev.seat, "Again!", "#ffc23d", 28);
+        if (again) this.table.floatText(ev.seat, t("float.again"), "#ffc23d", 28);
         this.model = m;
         // Each card of a trick lands a little higher in pitch.
         play("play", { rate: 1 + 0.07 * (m.contract === "jacks_ladder" ? 0 : m.trick.length - 1) });
@@ -519,7 +541,7 @@ export class Controller {
       }
       case "passed": {
         play("pass");
-        this.table.floatText(ev.seat, "Pass", "#e9dcc0", 26);
+        this.table.floatText(ev.seat, t("float.pass"), "#e9dcc0", 26);
         m.toPlay = (ev.seat + 1) % 4;
         this.model = m;
         await this.table.render(m);
@@ -530,7 +552,7 @@ export class Controller {
         m.finished.push(ev.seat);
         this.model = m;
         play("chime");
-        this.table.floatText(ev.seat, `${ev.place === 0 ? "Out first" : "Out second"} · ${ev.points}`, "#bfe8d0", 30);
+        this.table.floatText(ev.seat, t("float.out", ev.place === 0, ev.points), "#bfe8d0", 30);
         await this.table.render(m);
         await sleep(this.speed.trick);
         return;
@@ -558,8 +580,8 @@ export class Controller {
         play("win");
         this.table.celebrate(ev.seat);
         this.showBanner(
-          `${this.who(ev.seat)} took all 32 cards`,
-          `The grand sweep · ${ev.points} points instead of the penalties`,
+          t("banner.sweep", this.who(ev.seat), ev.seat === HUMAN),
+          t("banner.sweepSub", ev.points),
         );
         await sleep(this.speed.banner);
         return;
@@ -593,7 +615,7 @@ export class Controller {
       case "master_changed": {
         m.master = ev.master;
         this.model = m;
-        this.showBanner(`${this.who(ev.master)} ${ev.master === HUMAN ? "are" : "is"} the master`, "Eight new games to choose · points count double");
+        this.showBanner(t("banner.master", this.who(ev.master), ev.master === HUMAN), t("banner.masterSub"));
         await sleep(this.speed.banner);
         return;
       }
@@ -609,7 +631,7 @@ export class Controller {
   }
 
   private who(seat: Seat): string {
-    return seat === HUMAN ? "You" : this.snap.names[seat];
+    return seat === HUMAN ? t("you") : this.snap.names[seat];
   }
 
   private showBanner(title: string, sub?: string) {
@@ -681,7 +703,7 @@ export class Controller {
     const state = this.snap.state;
     if (!state || this.snap.busy) return;
     if (state.current_player !== HUMAN || state.view.phase !== "playing") {
-      this.toast(state.view.phase === "choosing_contract" && state.view.master === HUMAN ? "Choose a game first" : "Wait for your turn");
+      this.toast(state.view.phase === "choosing_contract" && state.view.master === HUMAN ? t("toast.chooseFirst") : t("toast.wait"));
       return;
     }
     if (!playable) {
@@ -696,15 +718,15 @@ export class Controller {
     const view = this.snap.state!.view;
     if (view.contract === "jacks_ladder") {
       return passingFor(view) === "must"
-        ? "No card fits: you must pass"
-        : `The ${card.slice(0, -1)}${SUIT_SYMBOL[suitOf(card)]} does not fit a row yet`;
+        ? t("why.mustPass")
+        : t("why.noFit", cardLabel(card));
     }
     const led = view.current_trick[0]?.[1];
     if (led) {
       const s = suitOf(led) as SuitLetter;
-      return `You must follow suit: play a ${SUIT_SYMBOL[s]}`;
+      return t("why.follow", SUIT_SYMBOL[s]);
     }
-    return "You cannot play that card";
+    return t("why.cannot");
   }
 
   async hint() {
@@ -714,9 +736,8 @@ export class Controller {
     this.keeper.hint();
     if (action.type === "play_card") this.table.pulse(action.value);
     else if (action.type === "choose_contract") {
-      const info = this.snap.contracts.find((c) => c.id === action.value);
-      this.toast(`Suggestion: ${info?.name ?? action.value}`);
-    } else this.toast("Suggestion: pass");
+      this.toast(t("suggest", gameName(action.value)));
+    } else this.toast(t("suggest.pass"));
   }
 
   continueDeal() {
