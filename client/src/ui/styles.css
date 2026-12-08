@@ -1121,3 +1121,8 @@ b { color: var(--gold); font-weight: 700; }
 .learn-progress, .mg-count, .tab-count, .ach-count, .meter-text, .rp-total { unicode-bidi: isolate; direction: ltr; }
 /* A lone "−320" keeps its minus sign in front, without moving the cell's alignment. */
 [dir="rtl"] :is(.total, .pts, .gr-avg, .hs-value, .sheet td, .rp-total) { unicode-bidi: plaintext; }
+
+/* ---------- Language picker: six names, two rows of three ---------- */
+.lang-setting { align-items: start; }
+.lang-setting .segmented { display: grid; grid-template-columns: repeat(3, 1fr); flex: 1; }
+.lang-setting .segmented button { padding-inline: 0.3rem; white-space: nowrap; }

@@ -14,6 +14,7 @@
   <img alt="UI: React and TypeScript" src="https://img.shields.io/badge/UI-React%20%2B%20TypeScript-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="AI: PyTorch" src="https://img.shields.io/badge/AI-PyTorch-ee4c2c?style=flat-square&logo=pytorch&logoColor=white">
   <img alt="46 tests passing" src="https://img.shields.io/badge/tests-46%20passing-3fe3bf?style=flat-square">
+  <img alt="Six languages" src="https://img.shields.io/badge/languages-6-ffc23d?style=flat-square">
 </p>
 
 <p align="center">
@@ -23,6 +24,10 @@
   <a href="#the-ai">The AI</a> ·
   <a href="#play-it-yourself">Play it yourself</a> ·
   <a href="docs/RULES.md">Full rules</a>
+</p>
+
+<p align="center">
+  <sub><b>Play it in</b> English · Español · Português · Français · Deutsch · العربية</sub>
 </p>
 
 <p align="center">
@@ -47,6 +52,8 @@ This repository is the whole game, built from scratch:
   watching a search engine play 4,000 matches against itself.
 - **15 interactive lessons**, so nobody needs to read the rules first, plus
   stats and 29 achievements to keep you coming back.
+- **Six languages:** English, Spanish, Portuguese, French, German and Arabic,
+  with the whole layout mirrored right to left for Arabic.
 
 Everything runs offline in your browser, on a desktop, a tablet or a phone.
 
@@ -171,6 +178,15 @@ Every rule, with all the edge cases: **[docs/RULES.md](docs/RULES.md)**.
   | ★★ | **Navigator** | The trained neural network | about 1 ms |
   | ★★★ | **Astronomer** | A tree search over thousands of possible deals | a moment |
 
+- **Your language, all the way down.** Not just the menus: every lesson, rule,
+  achievement and table message is translated, in each language's own card
+  vocabulary (*pli* in French, *Stich* in German, *vaza* in Portuguese, *أكلة*
+  in Arabic). The grand sweep even gets the name players already use at the
+  table: *el gran barrido*, *o capote*, *der Durchmarsch*. The game starts in
+  your browser's language and switches instantly, even mid-match. In Arabic the
+  whole interface mirrors right to left, the opponents get Arabic names, and
+  Arabic text falls back to Lalezar and Noto Kufi Arabic, which download only
+  when needed.
 - **The little things:** a hint button, a score sheet, save and resume, and
   keyboard shortcuts (`H` hint, `S` scores, `R` rules, `P` pass, `Enter`
   continue). Sounds are synthesized by a script, so they're as original as
@@ -239,9 +255,11 @@ flowchart TB
 | [`crates/train`](crates/train) | Self-play training-data generator and model tools |
 | [`training/`](training) | PyTorch training, `.lgw` and ONNX export, and a Colab notebook ([guide](training/README.md)) |
 | [`client/`](client) | The web client ([guide](client/README.md)) |
+| [`client/src/i18n`](client/src/i18n) | The six languages: one typed catalog per language, so a missing line fails the build |
 | [`docs/`](docs) | [Rules](docs/RULES.md), [architecture](docs/ARCHITECTURE.md), [benchmarks](docs/BENCHMARKS.md) |
 
-**About 5,500 lines of Rust and 6,500 of TypeScript.** Cards are numbers from
+**About 5,500 lines of Rust and 6,600 of TypeScript, plus 2,700 lines of
+translations.** Cards are numbers from
 0 to 31, so a hand is a single 32-bit mask, and following suit or finding a
 trick's winner is one bit operation. That speed matters when the AI trains on
 millions of positions.
@@ -295,10 +313,20 @@ cd client; npm run media
 - [x] Rule-based and tree-search bots
 - [x] Training pipeline and two network generations (gen2 plays in the game)
 - [x] Web client: offline play, phones and tablets, lessons, stats and achievements
+- [x] Six languages, including right-to-left Arabic
 - [ ] **Network-guided search:** the network steers the tree search, and each
       generation trains the next, so the AI can go beyond its teacher
 - [ ] Online play: an authoritative server with rooms and reconnects
 - [ ] iOS and Android apps
+
+## Help translate
+
+Each language lives in one file under
+[`client/src/i18n`](client/src/i18n): `es.ts`, `pt.ts`, `fr.ts`, `de.ts` and
+`ar.ts`, next to the English source `en.ts`. If you're a native speaker and a
+line reads wrong, a pull request that edits one file is all it takes. A new
+language is one new file: copy `en.ts`, translate it, and add it to the list in
+`index.ts`. TypeScript then flags every line you missed.
 
 ## Credits
 
@@ -306,8 +334,10 @@ The game, the card art and the sound effects are original to this project.
 The cards are drawn in code, and the sounds are synthesized by
 [`client/scripts/gen_sounds.py`](client/scripts/gen_sounds.py). The pixel
 fonts are [Jersey 10](https://fonts.google.com/specimen/Jersey+10) and
-[Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans), both under
-the SIL Open Font License. The banner, logo and card strips above are made
+[Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans), with
+[Lalezar](https://fonts.google.com/specimen/Lalezar) and
+[Noto Kufi Arabic](https://fonts.google.com/noto/specimen/Noto+Kufi+Arabic)
+for Arabic, all under the SIL Open Font License. The banner, logo and card strips above are made
 from the game's own assets by [`client/press.html`](client/press.html).
 
 All rights reserved.

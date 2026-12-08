@@ -7,19 +7,25 @@ import type { Lesson } from "../game/lessons";
 import { en, type Catalog } from "./en";
 import { fr, frContent } from "./fr";
 import { ar, arContent } from "./ar";
+import { es, esContent } from "./es";
+import { pt, ptContent } from "./pt";
+import { de, deContent } from "./de";
 import type { Content } from "./types";
 
-export type Lang = "en" | "fr" | "ar";
+export type Lang = "en" | "es" | "pt" | "fr" | "de" | "ar";
 
 /** Each language named in itself, as players look for it. */
 export const LANGS: { id: Lang; label: string }[] = [
   { id: "en", label: "English" },
+  { id: "es", label: "Español" },
+  { id: "pt", label: "Português" },
   { id: "fr", label: "Français" },
+  { id: "de", label: "Deutsch" },
   { id: "ar", label: "العربية" },
 ];
 
-const CATALOGS: Record<Lang, Catalog> = { en, fr, ar };
-const CONTENT: Record<Lang, Content | null> = { en: null, fr: frContent, ar: arContent };
+const CATALOGS: Record<Lang, Catalog> = { en, es, pt, fr, de, ar };
+const CONTENT: Record<Lang, Content | null> = { en: null, es: esContent, pt: ptContent, fr: frContent, de: deContent, ar: arContent };
 
 let current: Lang = "en";
 
@@ -52,7 +58,7 @@ export async function loadScriptFonts(): Promise<void> {
 export function browserLang(): Lang {
   for (const tag of navigator.languages ?? [navigator.language]) {
     const base = tag.slice(0, 2).toLowerCase();
-    if (base === "fr" || base === "ar" || base === "en") return base;
+    if (base in CATALOGS) return base as Lang;
   }
   return "en";
 }
