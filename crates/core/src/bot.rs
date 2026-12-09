@@ -9,8 +9,11 @@ use crate::contract::{Contract, MASTER_MULTIPLIER};
 use crate::deal::{ladder_position, winning_position, Deal, LADDER_START};
 use crate::determinize::sample_hidden_hands;
 use crate::game::{Action, Phase};
+use std::sync::Arc;
+
+use crate::guided::{parse_options, GuidedBot};
 use crate::ismcts::IsmctsBot;
-use crate::nn::{load_shared, NeuralBot};
+use crate::nn::{load_shared, NeuralBot, PolicyValueNet};
 use crate::seat::NUM_PLAYERS;
 use crate::view::PlayerView;
 
@@ -28,6 +31,8 @@ pub trait Bot: Send {
 /// - `random`, `heuristic`, `ismcts`
 /// - `ismcts:N`: ISMCTS with N search iterations per card
 /// - `nn:PATH`: a trained network (`.lgw` file) playing its policy directly
+/// - `guided:N:PATH`: network-guided search with N simulations per move;
+///   tuning options go after N, as in `guided:200+c=1.5+rollout=0.3:PATH`
 pub fn bot_by_name(name: &str, seed: u64) -> Result<Box<dyn Bot>, String> {
     match name.split_once(':') {
         Some(("ismcts", n)) => {
@@ -37,6 +42,14 @@ pub fn bot_by_name(name: &str, seed: u64) -> Result<Box<dyn Bot>, String> {
                 .filter(|&n| n > 0)
                 .ok_or_else(|| format!("{name:?}: iterations must be a positive number"))?;
             Ok(Box::new(IsmctsBot::new(seed).with_iterations(iterations)))
+        }
+        Some(("guided", rest)) => {
+            let (spec, path) = rest
+                .split_once(':')
+                .filter(|(_, p)| !p.is_empty())
+                .ok_or_else(|| format!("{name:?}: expected guided:N:PATH"))?;
+            let net = load_shared(path).map_err(|e| format!("{path}: {e}"))?;
+            Ok(Box::new(guided_bot(net, spec, seed)?))
         }
         Some(("nn", path)) if !path.is_empty() => {
             let net = load_shared(path).map_err(|e| format!("{path}: {e}"))?;
@@ -54,7 +67,16 @@ pub fn bot_by_name(name: &str, seed: u64) -> Result<Box<dyn Bot>, String> {
     }
 }
 
-pub const BOT_NAMES: [&str; 5] = ["random", "heuristic", "ismcts", "ismcts:N", "nn:PATH"];
+pub const BOT_NAMES: [&str; 6] = ["random", "heuristic", "ismcts", "ismcts:N", "nn:PATH", "guided:N:PATH"];
+
+/// A [`GuidedBot`] from the options part of its name (`N[+c=X][+rollout=Y]`).
+pub fn guided_bot(net: Arc<PolicyValueNet>, spec: &str, seed: u64) -> Result<GuidedBot, String> {
+    let (simulations, c, rollout) = parse_options(spec)?;
+    Ok(GuidedBot::new(net, seed)
+        .with_simulations(simulations)
+        .with_c_puct(c)
+        .with_rollout(rollout))
+}
 
 /// Plays a uniformly random legal action. The baseline every bot must beat.
 pub struct RandomBot {

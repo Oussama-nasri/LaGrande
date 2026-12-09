@@ -313,3 +313,106 @@ fn ismcts_plays_jacks_ladder_with_passes() {
         assert_eq!(bot.choose(&view), Action::Pass);
     }
 }
+
+mod guided {
+    use std::sync::Arc;
+
+    use super::*;
+    use lagrande_core::encode::OBS_SIZE;
+    use lagrande_core::guided::{parse_options, view_in_deal, GuidedBot};
+    use lagrande_core::nn::{load_shared, PolicyValueNet};
+
+    #[test]
+    fn the_search_sees_exactly_what_each_player_would_see() {
+        for_each_decision(2, |game, _, _| {
+            let Some(deal) = game.deal() else { return };
+            if game.phase() != Phase::Playing {
+                return;
+            }
+            let base = game.view(0);
+            for seat in 0..NUM_PLAYERS {
+                let mut real = game.view(seat);
+                let mut built = view_in_deal(&base, deal, seat);
+                // Only the order of the legal moves may differ.
+                real.legal.sort_by_key(|a| format!("{a:?}"));
+                built.legal.sort_by_key(|a| format!("{a:?}"));
+                assert_eq!(built, real);
+            }
+        });
+    }
+
+    #[test]
+    fn a_batched_pass_matches_single_passes() {
+        let net = PolicyValueNet::random(&[24, 16], 5);
+        let obs: Vec<Vec<f32>> = (0..3)
+            .map(|k| (0..OBS_SIZE).map(|i| ((i * 7 + k) % 5) as f32 / 4.0).collect())
+            .collect();
+        for (one, (logits, value)) in obs.iter().zip(net.forward_batch(&obs)) {
+            let (l, v) = net.forward(one);
+            assert!((v - value).abs() < 1e-5);
+            assert!(l.iter().zip(&logits).all(|(a, b)| (a - b).abs() < 1e-5));
+        }
+    }
+
+    #[test]
+    fn options_are_parsed_from_the_name() {
+        assert_eq!(parse_options("200").unwrap(), (200, 1.5, 0.0));
+        assert_eq!(parse_options("50+c=2+rollout=0.25").unwrap(), (50, 2.0, 0.25));
+        assert!(parse_options("0").is_err());
+        assert!(parse_options("10+speed=3").is_err());
+    }
+
+    #[test]
+    fn plays_a_whole_match_legally_even_with_an_untrained_network() {
+        let net = Arc::new(PolicyValueNet::random(&[16], 9));
+        let mut game = Match::new(21, RuleConfig::default());
+        let mut bots: Vec<GuidedBot> = (0..4)
+            .map(|s| GuidedBot::new(net.clone(), s).with_simulations(12))
+            .collect();
+        while let Some(seat) = game.current_player() {
+            let action = bots[seat].choose(&game.view(seat));
+            game.apply(seat, action).unwrap();
+        }
+        assert!(game.is_finished());
+    }
+
+    #[test]
+    fn with_the_trained_network_it_throws_the_king_onto_someone_elses_trick() {
+        let Ok(net) = load_shared("../../models/gen2.lgw") else {
+            eprintln!("models/gen2.lgw not found: skipped");
+            return;
+        };
+        let hands = [
+            set("AS 7S JH 8C 7D 8D 9D JD"),
+            set("10S 9S AH 7H AC 10C QD KD"),
+            set("KS QS 10H QH KC 9C AD 10D"),
+            set("JS 8S KH 9H 8H QC JC 7C"),
+        ];
+        let mut deal = Deal::new(Contract::KillTheKing, 0, hands);
+        deal.play(0, card("7D")).unwrap();
+        deal.play(1, card("QD")).unwrap();
+        deal.play(2, card("AD")).unwrap();
+        let view = view_of(&deal, 3);
+        let mut bot = GuidedBot::new(net.clone(), 7).with_simulations(100);
+        eprintln!("visits {:?}", GuidedBot::new(net.clone(), 7).with_simulations(100).analyse(&view));
+        let (l, v) = net.forward(&lagrande_core::encode::encode(&view));
+        eprintln!("value {v} JS {} KH {} 8S {}", l[card("JS").index()], l[Card::KING_OF_HEARTS.index()], l[card("8S").index()]);
+        assert_eq!(bot.choose(&view), Action::PlayCard(Card::KING_OF_HEARTS));
+    }
+}
+
+#[test]
+#[ignore]
+fn probe_network_outputs() {
+    let net = lagrande_core::nn::load_shared("../../models/gen2.lgw").unwrap();
+    let mut n = 0;
+    for_each_decision(1, |_, _, view| {
+        if view.phase != Phase::Playing || view.legal.len() < 3 || n > 12 {
+            return;
+        }
+        n += 1;
+        let (l, v) = net.forward(&lagrande_core::encode::encode(view));
+        let legal: Vec<f32> = view.legal.iter().map(|&a| l[lagrande_core::encode::action_index(a)]).collect();
+        eprintln!("{:?} trick {} value {v:.3} legal logits {:?}", view.contract, view.tricks.len(), legal.iter().map(|x| (x * 100.0).round() / 100.0).collect::<Vec<_>>());
+    });
+}

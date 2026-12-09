@@ -26,6 +26,7 @@ pub mod determinize;
 pub mod draw;
 pub mod encode;
 pub mod game;
+pub mod guided;
 pub mod ismcts;
 pub mod nn;
 pub mod seat;

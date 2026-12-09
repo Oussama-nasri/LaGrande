@@ -71,6 +71,22 @@ impl From<std::io::Error> for ModelError {
     }
 }
 
+/// `a · b` with eight running sums, so the compiler can use SIMD (a single
+/// running sum must add in order, which it cannot vectorize).
+#[inline]
+fn dot(a: &[f32], b: &[f32]) -> f32 {
+    let mut acc = [0f32; 8];
+    let (a8, a_rest) = a.as_chunks::<8>();
+    let (b8, b_rest) = b.as_chunks::<8>();
+    for (x, y) in a8.iter().zip(b8) {
+        for i in 0..8 {
+            acc[i] += x[i] * y[i];
+        }
+    }
+    let tail: f32 = a_rest.iter().zip(b_rest).map(|(x, y)| x * y).sum();
+    acc.iter().sum::<f32>() + tail
+}
+
 /// A fully connected layer: `y = W x + b`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Linear {
@@ -87,8 +103,20 @@ impl Linear {
         self.weights
             .chunks_exact(self.in_dim)
             .zip(&self.bias)
-            .map(|(row, b)| row.iter().zip(x).map(|(w, v)| w * v).sum::<f32>() + b)
+            .map(|(row, b)| dot(row, x) + b)
             .collect()
+    }
+
+    /// `forward` for several inputs at once: each weight row is read once for
+    /// all of them, which is most of the cost of a small network.
+    fn forward_batch(&self, xs: &[Vec<f32>]) -> Vec<Vec<f32>> {
+        let mut out = vec![Vec::with_capacity(self.out_dim); xs.len()];
+        for (row, b) in self.weights.chunks_exact(self.in_dim).zip(&self.bias) {
+            for (x, y) in xs.iter().zip(out.iter_mut()) {
+                y.push(dot(row, x) + b);
+            }
+        }
+        out
     }
 
     fn random(in_dim: usize, out_dim: usize, rng: &mut ChaCha8Rng) -> Linear {
@@ -140,6 +168,24 @@ impl PolicyValueNet {
         let logits = self.policy.forward(&x);
         let value = self.value.forward(&x)[0];
         (logits, value)
+    }
+
+    /// [`forward`](Self::forward) for several observations in one pass.
+    pub fn forward_batch(&self, obs: &[Vec<f32>]) -> Vec<(Vec<f32>, f32)> {
+        assert!(obs.iter().all(|o| o.len() == OBS_SIZE), "observation size");
+        let mut xs = obs.to_vec();
+        for layer in &self.trunk {
+            xs = layer.forward_batch(&xs);
+            xs.iter_mut()
+                .for_each(|x| x.iter_mut().for_each(|v| *v = v.max(0.0)));
+        }
+        let logits = self.policy.forward_batch(&xs);
+        let values = self.value.forward_batch(&xs);
+        logits
+            .into_iter()
+            .zip(values)
+            .map(|(l, v)| (l, v[0]))
+            .collect()
     }
 
     pub fn load(path: impl AsRef<Path>) -> Result<PolicyValueNet, ModelError> {
