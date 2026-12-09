@@ -28,6 +28,7 @@ first.
 | `ismcts:N` | Astronomer (`ismcts:2000`) | Information-Set Monte Carlo Tree Search with N simulations per move (default 1000). It guesses the hidden hands, plays the deal out with the heuristic, and keeps the move that does best |
 | `nn:gen1` | Navigator until 6 Dec | A neural network trained to imitate `ismcts:300`. One forward pass per move, no search |
 | `nn:gen2` | Navigator from 6 Dec | The same network shape, retrained on the final rules with 4× the data |
+| `guided:N:PATH` | (not yet) | ISMCTS steered by a network: its policy ranks the moves, its value head replaces the playouts. N simulations per move |
 
 How the networks are trained: [training/README.md](../training/README.md).
 
@@ -178,6 +179,40 @@ decisions, 164 MB compressed. Generated in 53 minutes on 4 cores.
 gen2 beat gen1 in every test, with intervals that do not overlap. It replaced
 gen1 as the Navigator bots in the game.
 
+### Network-guided search with gen2 (8 December)
+
+`guided:N` is ISMCTS steered by the network (`crates/core/src/guided.rs`):
+- **Priors (PUCT).** The policy ranks the moves at each new position.
+- **Leaf values.** The value head predicts every player's points, in one
+  batched pass over the four players' views, instead of a heuristic playout.
+  `+rollout=W` blends a playout back in.
+
+Each position in the tree is judged from the view its own player would have
+of the guessed deal, so the network never sees hidden cards.
+
+60 matches against three `ismcts` (1,000) bots, seed 500 (25% would be equal):
+
+| Bot | Avg points | Win % | Time per move |
+|---|---|---|---|
+| `nn:gen2` (from the table above, 200 matches) | 514 ± 41 | 19.0% | 1.4 ms |
+| `guided:100` (values only) | 556 ± 73 | 20.0% | about 50 ms |
+| `guided:100+rollout=0.5` | 513 ± 74 | 22.5% | about 50 ms |
+| `guided:100+c=3` | 511 ± 78 | 16.7% | about 50 ms |
+
+**With gen2, search does not beat the network alone.** There are two reasons,
+and both are about gen2 itself:
+- **The policy is nearly flat.** Its logits stay within about ±0.8, even in
+  real positions. That is enough to pick the top move, but as a prior it
+  spreads 100 simulations almost evenly over the moves.
+- **The value head misses risk.** In Kill the King, with no diamond to follow,
+  it sees almost no cost in keeping the K♥ with seven tricks to go (the ignored
+  test in `crates/core/tests/ai.rs`). Values are also clamped to the points
+  still possible, so a near-zero guess cannot beat a real zero by going
+  negative.
+
+So the next gain has to come from a better network. The guided search is ready
+for it.
+
 ## 5. Speed
 
 Four copies of the same bot at one table, final rules, 4 threads (6 Dec). The
@@ -191,10 +226,9 @@ time per move is per thread and includes the game engine.
 | `ismcts:300` | 843 | 4.7 ms |
 | `ismcts` (1,000) | 288 | 14 ms |
 
-The network is about 10× faster than the search it imitates. Its forward pass
-is a plain, unoptimised loop (about 656,000 multiply-adds per move). Faster
-matrix code could cut that time a lot, which matters most when the network
-later guides a search and runs thousands of times per move.
+The network is about 10× faster than the search it imitates. Each move takes
+about 656,000 multiply-adds. These figures were measured before the 8 December
+change to the dot products, which vectorizes them.
 
 ## Rule changes
 
@@ -210,12 +244,16 @@ are not strictly comparable. Compare results run on the same date.
 
 ## What's next
 
-1. **Network-guided search.** Use gen2's policy to decide which moves to try
-   first, and its value prediction instead of heuristic playouts. That should
-   lift the limit seen in [section 2](#does-more-search-help).
-2. **Expert iteration.** Generate data with that stronger search, train gen3,
-   and repeat. Each generation can then beat its teacher.
-3. **Faster inference.** Speed up the forward pass (see [Speed](#5-speed)).
+1. **gen3, with a value head that sees risk.** Network-guided search is built
+   but needs a stronger network (see
+   [the guided search results](#network-guided-search-with-gen2-8-december)).
+   Train on more data, and give the value loss more weight, so the value head
+   learns the outcome of the position rather than the average deal.
+2. **Expert iteration.** Once a network makes `guided:N` beat `ismcts`, generate
+   the next data with it and repeat. Each generation can then beat its teacher.
+3. **Faster inference.** The dot products now use eight running sums, so the
+   compiler can vectorize them (about 5× faster in the search). The first
+   layer could also skip the zero inputs, which are most of them.
 
 ## Reproduce
 
@@ -232,6 +270,9 @@ cargo run --release -p lagrande-sim -- --matches 1000 --bots nn:models/gen2.lgw,
 ```
 ```powershell
 cargo run --release -p lagrande-sim -- --matches 200 --bots nn:models/gen2.lgw,ismcts,ismcts,ismcts
+```
+```powershell
+cargo run --release -p lagrande-sim -- --matches 60 --seed 500 --bots guided:100+rollout=0.5:models/gen2.lgw,ismcts,ismcts,ismcts
 ```
 
 `--seed N` changes the deals; seats rotate automatically.
