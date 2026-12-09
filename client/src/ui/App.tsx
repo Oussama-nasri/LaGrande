@@ -73,7 +73,8 @@ export function App({ controller }: { controller: Controller }) {
 
   const view = snap.state?.view;
   const contract = snap.contracts.find((c) => c.id === view?.contract);
-  const masterName = view ? (view.master === 0 ? t("you") : snap.names[view.master]) : "";
+  // Until the opening draw ends, nobody is master yet.
+  const masterName = !view ? "" : snap.drawing ? "?" : (view.master === 0 ? t("you") : snap.names[view.master]);
 
   return (
     <>

@@ -77,7 +77,7 @@ async function open(setup = "") {
     await b.goto(`${URL_BASE}/`);
   }
   await b.until("window.lagrande && window.lagrande.getSnapshot().ready");
-  await b.eval("window.lagrande.updateSettings({ speed: 'fast', name: 'You' })");
+  await b.eval("window.lagrande.updateSettings({ speed: 'fast', name: '', lang: 'en' })");
 }
 
 /** A new match with the player as the first master, without the opening draw. */

@@ -408,11 +408,12 @@ export class Controller {
       choosing: false,
       passing: null,
       busy: true,
+      // Set with the screen, so no frame shows the master before the draw names one.
+      drawing: !!draw,
     });
     this.model = modelFromView(state.view, this.snap.names);
     if (draw) {
       play("shuffle");
-      this.set({ drawing: true });
       await this.table.playDraw(draw.rounds, draw.master, this.snap.names, HUMAN);
       if (token !== this.runToken) return;
       this.set({ drawing: false });

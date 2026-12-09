@@ -156,9 +156,22 @@ Every rule, with all the edge cases: **[docs/RULES.md](docs/RULES.md)**.
     <td><b>Learn by playing.</b> Fifteen short lessons on the real table. A coach gives one line at a time, and you try it right away. Mistakes cost nothing.</td>
     <td><b>From the first trick to the master's choice.</b> Five chapters, each building on the one before.</td>
   </tr>
+  <tr>
+    <td><img src="docs/media/stats.jpg" alt="The stats screen: record, next goals, a bar for each of the eight games, and results against each kind of opponent"></td>
+    <td><img src="docs/media/achievements.jpg" alt="The achievements tab: 29 achievements in six groups, each with a pixel badge"></td>
+  </tr>
+  <tr>
+    <td><b>Know your game.</b> Your record, your next goals, and how you do in each of the eight games compared to a fair share.</td>
+    <td><b>29 achievements</b> in three tiers, from <i>Royal Escape</i> (hold the K♥ and never take it) to <i>Absolute Zero</i> (finish a match below zero).</td>
+  </tr>
 </table>
 
-**Know your game.** A stats screen keeps your record, sets your next goals, and shows how you do in each of the eight games compared to a fair share. On top of that come **29 achievements** in three tiers, from *Royal Escape* (hold the K♥ and never take it) to *Absolute Zero* (finish a match below zero).
+<p align="center">
+  <img src="docs/media/phone-table.jpg" alt="A deal of Kill the King on a phone" width="260">
+  &nbsp;&nbsp;
+  <img src="docs/media/phone-menu.jpg" alt="The main menu on a phone" width="260">
+  <br><sub>The same game, the same table, on a phone.</sub>
+</p>
 
 
 ### What makes it feel good

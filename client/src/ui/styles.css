@@ -1124,5 +1124,9 @@ b { color: var(--gold); font-weight: 700; }
 
 /* ---------- Language picker: six names, two rows of three ---------- */
 .lang-setting { align-items: start; }
-.lang-setting .segmented { display: grid; grid-template-columns: repeat(3, 1fr); flex: 1; }
+.lang-setting .segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1; }
+/* On a phone the six names need the row's full width: the label goes on top. */
+@media (max-width: 520px) {
+  .lang-setting { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+}
 .lang-setting .segmented button { padding-inline: 0.3rem; white-space: nowrap; }
