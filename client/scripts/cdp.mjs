@@ -69,6 +69,11 @@ export async function launch({ port = 9333 } = {}) {
       pending.set(n, { resolve, reject });
       ws.send(JSON.stringify({ id: n, method, params }));
     });
+  // Chrome can go away mid-call (Browser.close never answers): fail what is left.
+  ws.onclose = () => {
+    for (const { reject } of pending.values()) reject(new Error("Chrome closed the connection"));
+    pending.clear();
+  };
   const on = (method, fn) => listeners.set(method, [...(listeners.get(method) ?? []), fn]);
 
   await send("Page.enable");
@@ -109,7 +114,7 @@ export async function launch({ port = 9333 } = {}) {
       return Buffer.from(r.data, "base64");
     },
     async close() {
-      try { await send("Browser.close"); } catch { /* already gone */ }
+      await Promise.race([send("Browser.close").catch(() => {}), sleep(2000)]);
       ws.close();
       await sleep(500);
       proc.kill();

@@ -66,6 +66,12 @@ if (want("art")) {
 
 // ---------- the game ----------
 
+/**
+ * Calls a controller action without waiting for it: a played card's promise
+ * settles only once the deal moves on, which can mean after the result panel
+ * this script has yet to dismiss.
+ */
+const act = (call) => b.eval(`void window.lagrande.${call}`);
 const snapshot = (expr) => b.eval(`(() => { const s = window.lagrande.getSnapshot(); return ${expr}; })()`);
 // The deal-result panel waits for the player while the game still counts as busy.
 const idle = "(() => { const s = window.lagrande.getSnapshot(); return s.state && (s.dealResult || (!s.busy && s.state.current_player === 0)); })()";
@@ -99,23 +105,26 @@ async function newMatch(seed) {
  */
 async function playUntil(stop, { stopAtResult = false, choose = [] } = {}) {
   for (let guard = 0; guard < 120; guard++) {
-    await b.until(idle, 120000);
+    await b.until(idle, process.env.MEDIA_DEBUG ? 20000 : 120000).catch(async (e) => {
+      console.log("   stuck:", JSON.stringify(await b.eval(`(() => { const s = window.lagrande.getSnapshot(); return { busy: s.busy, screen: s.screen, dealResult: !!s.dealResult, banner: s.banner, phase: s.state && s.state.view.phase, cur: s.state && s.state.current_player, keys: Object.keys(s).filter((k) => s[k] && typeof s[k] !== "function").join(",") }; })()`)));
+      throw e;
+    });
     const s = await snapshot("({ result: !!s.dealResult, choosing: s.choosing, legal: s.state.view.legal, contract: s.state.view.contract, trick: s.state.view.current_trick.length, tricks: s.state.view.tricks.length, table: s.state.view.table.length })");
     if (process.env.MEDIA_DEBUG) console.log("   turn", JSON.stringify({ ...s, legal: s.legal.length }));
     if (s.result) {
       if (stopAtResult) return;
-      await b.eval("window.lagrande.continueDeal()");
+      await act("continueDeal()");
       await b.sleep(400);
       continue;
     }
     if (await b.eval(`(() => { const s = window.lagrande.getSnapshot(); const v = s.state.view; return ${stop}; })()`)) return;
     if (s.choosing) {
       const pick = choose.shift() ?? s.legal[0].value;
-      await b.eval(`window.lagrande.chooseContract(${JSON.stringify(pick)})`);
+      await act(`chooseContract(${JSON.stringify(pick)})`);
     } else {
       const cards = s.legal.filter((a) => a.type === "play_card").map((a) => a.value);
-      if (cards.length) await b.eval(`window.lagrande.human({ type: "play_card", value: ${JSON.stringify(lowest(cards))} })`);
-      else await b.eval("window.lagrande.pass()");
+      if (cards.length) await act(`human({ type: "play_card", value: ${JSON.stringify(lowest(cards))} })`);
+      else await act("pass()");
     }
     await b.sleep(300);
   }
@@ -145,7 +154,7 @@ if (want("game")) {
   await shot("la-grande.jpg", 1400);
   await playUntil("false", { stopAtResult: true });
   await shot("deal-result.jpg", 1200);
-  await b.eval("window.lagrande.continueDeal()");
+  await act("continueDeal()");
   await playUntil("v.phase === 'playing' && v.contract === 'jacks_ladder' && v.table.length >= 11", { choose: ["jacks_ladder"] });
   await shot("jacks-ladder.jpg", 1400);
 }
