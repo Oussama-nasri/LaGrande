@@ -130,3 +130,67 @@ export type Request =
   | { cmd: "hint" }
   | { cmd: "history" }
   | { cmd: "save" };
+
+// ---------------------------------------------------------------------------
+// Online play: the messages to and from the room server
+// (crates/server/src/protocol.rs).
+// ---------------------------------------------------------------------------
+
+export type ClientMsg =
+  | { type: "create"; name: string }
+  | { type: "join"; room: string; name: string }
+  | { type: "rejoin"; room: string; token: string }
+  | { type: "start" }
+  | { type: "act"; action: Action }
+  | { type: "hint" }
+  | { type: "history" }
+  | { type: "takeover"; seat: Seat }
+  | { type: "leave" }
+  | { type: "ping" };
+
+export type SeatKind = "empty" | "human" | "bot";
+
+export interface SeatInfo {
+  kind: SeatKind;
+  /** Bots have none: each browser names them in its own language. */
+  name: string | null;
+  connected: boolean;
+  /** How long ago the player lost their connection, when the message was sent. */
+  away_ms: number | null;
+  /** A bot plays for this player until they come back. */
+  standin: boolean;
+}
+
+export interface RoomInfo {
+  room: string;
+  you: Seat;
+  host: Seat;
+  seats: SeatInfo[];
+  playing: boolean;
+}
+
+export type ErrorCode =
+  | "bad_request"
+  | "no_room"
+  | "room_full"
+  | "already_started"
+  | "bad_token"
+  | "not_in_room"
+  | "not_host"
+  | "not_playing"
+  | "not_your_turn"
+  | "illegal"
+  | "too_soon"
+  | "busy";
+
+export type ServerMsg =
+  | { type: "joined"; room: string; seat: Seat; token: string }
+  | ({ type: "room" } & RoomInfo)
+  | { type: "started"; draw: Draw; state: EngineState }
+  | { type: "step"; seat: Seat; action: Action; events: GameEvent[]; state: EngineState }
+  | { type: "resume"; state: EngineState }
+  | { type: "hint"; action: Action }
+  | { type: "history"; deals: DealSummary[] }
+  | { type: "left" }
+  | { type: "pong" }
+  | { type: "error"; code: ErrorCode; message: string };

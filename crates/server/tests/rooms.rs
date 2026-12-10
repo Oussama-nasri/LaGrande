@@ -1,0 +1,387 @@
+//! Rooms driven through the same entry point the servers use: JSON in,
+//! messages out, over the in-memory store.
+
+use std::collections::HashMap;
+
+use lagrande_server::hub::{disconnected, handle, MemoryStore};
+use lagrande_server::protocol::{ErrorCode, GameState, SeatKind, ServerMsg};
+use lagrande_server::room::{Bots, TAKEOVER_AFTER_MS};
+use rand::rngs::StdRng;
+use rand::SeedableRng;
+use serde_json::json;
+
+struct Harness {
+    store: MemoryStore,
+    bots: Bots,
+    rng: StdRng,
+    now: u64,
+    inbox: HashMap<String, Vec<ServerMsg>>,
+}
+
+impl Harness {
+    fn new() -> Harness {
+        Harness {
+            store: MemoryStore::default(),
+            bots: Bots::new(None),
+            rng: StdRng::seed_from_u64(1),
+            now: 1_000_000,
+            inbox: HashMap::new(),
+        }
+    }
+
+    /// Sends a message and returns what `conn` itself got back.
+    fn send(&mut self, conn: &str, msg: serde_json::Value) -> Vec<ServerMsg> {
+        let out = handle(
+            &mut self.store,
+            &self.bots,
+            &conn.to_string(),
+            &msg.to_string(),
+            self.now,
+            &mut self.rng,
+        );
+        let mut mine = Vec::new();
+        for o in out {
+            if o.to == conn {
+                mine.push(o.msg.clone());
+            }
+            self.inbox.entry(o.to).or_default().push(o.msg);
+        }
+        mine
+    }
+
+    fn drop_conn(&mut self, conn: &str) {
+        for o in disconnected(&mut self.store, &conn.to_string(), self.now) {
+            self.inbox.entry(o.to).or_default().push(o.msg);
+        }
+    }
+
+    fn take(&mut self, conn: &str) -> Vec<ServerMsg> {
+        self.inbox.remove(conn).unwrap_or_default()
+    }
+
+    /// Creates a room for `conn` and returns its code and the seat token.
+    fn create(&mut self, conn: &str, name: &str) -> (String, String) {
+        let got = self.send(conn, json!({ "type": "create", "name": name }));
+        match &got[0] {
+            ServerMsg::Joined {
+                room,
+                seat: 0,
+                token,
+            } => (room.clone(), token.clone()),
+            other => panic!("expected joined, got {other:?}"),
+        }
+    }
+}
+
+fn error_code(msgs: &[ServerMsg]) -> Option<ErrorCode> {
+    msgs.iter().find_map(|m| match m {
+        ServerMsg::Error { code, .. } => Some(*code),
+        _ => None,
+    })
+}
+
+fn last_state(msgs: &[ServerMsg]) -> Option<GameState> {
+    msgs.iter().rev().find_map(|m| match m {
+        ServerMsg::Started { state, .. }
+        | ServerMsg::Step { state, .. }
+        | ServerMsg::Resume { state } => Some(state.clone()),
+        _ => None,
+    })
+}
+
+#[test]
+fn two_friends_and_two_bots_play_a_whole_match() {
+    let mut h = Harness::new();
+    let (code, _) = h.create("a", "Amira");
+    // Codes are typed by people: lower case works.
+    let got = h.send(
+        "b",
+        json!({ "type": "join", "room": code.to_lowercase(), "name": "  Bruno  " }),
+    );
+    assert!(
+        matches!(got[0], ServerMsg::Joined { seat: 1, .. }),
+        "{got:?}"
+    );
+    let seating = h.take("a");
+    let ServerMsg::Room(info) = seating.last().unwrap() else {
+        panic!("{seating:?}")
+    };
+    assert_eq!(info.seats[1].name.as_deref(), Some("Bruno"));
+    assert_eq!(info.seats[2].kind, SeatKind::Empty);
+
+    // Only the host starts.
+    assert_eq!(
+        error_code(&h.send("b", json!({ "type": "start" }))),
+        Some(ErrorCode::NotHost)
+    );
+    h.take("b");
+    h.send("a", json!({ "type": "start" }));
+
+    let mut seen = 0;
+    let mut states: HashMap<&str, GameState> = HashMap::new();
+    loop {
+        for (conn, seat) in [("a", 0), ("b", 1)] {
+            let msgs = h.take(conn);
+            for m in &msgs {
+                if let ServerMsg::Room(info) = m {
+                    assert!(info.playing);
+                    assert_eq!(info.seats[3].kind, SeatKind::Bot, "empty seats get bots");
+                }
+                if let ServerMsg::Started { state, .. } | ServerMsg::Step { state, .. } = m {
+                    // Each player only ever sees from their own seat.
+                    assert_eq!(state.view.seat, seat);
+                    seen += 1;
+                }
+            }
+            if let Some(s) = last_state(&msgs) {
+                states.insert(conn, s);
+            }
+        }
+        let a = &states["a"];
+        if a.finished {
+            break;
+        }
+        let turn = a.current_player.expect("someone plays");
+        let conn = ["a", "b"][turn];
+        let action = states[conn].view.legal[0];
+        let got = h.send(conn, json!({ "type": "act", "action": action }));
+        assert_eq!(error_code(&got), None, "{got:?}");
+    }
+    assert!(seen > 400, "both players saw every step ({seen})");
+    assert!(states["b"].finished);
+
+    let got = h.send("b", json!({ "type": "history" }));
+    let ServerMsg::History { deals } = &got[0] else {
+        panic!("{got:?}")
+    };
+    assert_eq!(deals.len(), 32);
+
+    // A rematch once the match is over.
+    h.send("a", json!({ "type": "start" }));
+    assert!(h
+        .take("b")
+        .iter()
+        .any(|m| matches!(m, ServerMsg::Started { .. })));
+}
+
+#[test]
+fn joining_fails_politely() {
+    let mut h = Harness::new();
+    assert_eq!(
+        error_code(&h.send("x", json!({ "type": "join", "room": "NOPE1", "name": "X" }))),
+        Some(ErrorCode::NoRoom)
+    );
+    assert_eq!(
+        error_code(&h.send("x", json!({ "type": "create", "name": "   " }))),
+        Some(ErrorCode::BadRequest)
+    );
+    assert_eq!(
+        error_code(&h.send("x", json!({ "type": "act" }))),
+        Some(ErrorCode::BadRequest)
+    );
+    assert_eq!(
+        error_code(&h.send("x", json!({ "type": "start" }))),
+        Some(ErrorCode::NotInRoom)
+    );
+
+    let (code, _) = h.create("a", "A");
+    for c in ["b", "c", "d"] {
+        assert_eq!(
+            error_code(&h.send(c, json!({ "type": "join", "room": code, "name": c }))),
+            None
+        );
+    }
+    assert_eq!(
+        error_code(&h.send("e", json!({ "type": "join", "room": code, "name": "E" }))),
+        Some(ErrorCode::RoomFull)
+    );
+
+    let (code2, _) = h.create("f", "F");
+    h.send("f", json!({ "type": "start" }));
+    assert_eq!(
+        error_code(&h.send("g", json!({ "type": "join", "room": code2, "name": "G" }))),
+        Some(ErrorCode::AlreadyStarted)
+    );
+
+    // Long names are cut.
+    let (code3, _) = h.create("h", "H");
+    h.send(
+        "i",
+        json!({ "type": "join", "room": code3, "name": "A very long name indeed" }),
+    );
+    let ServerMsg::Room(info) = h
+        .take("i")
+        .into_iter()
+        .rev()
+        .find(|m| matches!(m, ServerMsg::Room(_)))
+        .unwrap()
+    else {
+        unreachable!()
+    };
+    assert_eq!(info.seats[1].name.as_deref(), Some("A very long na"));
+}
+
+#[test]
+fn an_absent_player_gets_a_bot_and_their_seat_back() {
+    let mut h = Harness::new();
+    let (code, _) = h.create("a", "A");
+    let got = h.send("b", json!({ "type": "join", "room": code, "name": "B" }));
+    let ServerMsg::Joined { token, .. } = &got[0] else {
+        panic!()
+    };
+    let token = token.clone();
+    h.send("a", json!({ "type": "start" }));
+    let mut a_state = last_state(&h.take("a")).unwrap();
+    h.take("b");
+
+    h.drop_conn("b");
+    let ServerMsg::Room(info) = h.take("a").pop().unwrap() else {
+        panic!()
+    };
+    assert!(!info.seats[1].connected);
+    assert_eq!(info.seats[1].away_ms, Some(0));
+
+    assert_eq!(
+        error_code(&h.send("a", json!({ "type": "takeover", "seat": 1 }))),
+        Some(ErrorCode::TooSoon)
+    );
+    h.now += TAKEOVER_AFTER_MS;
+    assert_eq!(
+        error_code(&h.send("a", json!({ "type": "takeover", "seat": 1 }))),
+        None
+    );
+
+    // Play on: B's turns are the bot's now, so A is the only one asked to move.
+    let mut b_state: Option<lagrande_server::protocol::GameState> = None;
+    loop {
+        if let Some(s) = last_state(&h.take("a")) {
+            a_state = s;
+        }
+        if let Some(s) = last_state(&h.take("b2")) {
+            b_state = Some(s);
+        }
+        if a_state.finished {
+            break;
+        }
+        if b_state.is_none() && a_state.view.deals_played == 3 {
+            // B reloads the page: the seat is theirs again, with the match as it stands.
+            let got = h.send(
+                "b2",
+                json!({ "type": "rejoin", "room": code, "token": token }),
+            );
+            assert!(
+                matches!(got[0], ServerMsg::Joined { seat: 1, .. }),
+                "{got:?}"
+            );
+            let resumed = last_state(&got).expect("resume");
+            assert_eq!(resumed.view.seat, 1);
+            assert_eq!(resumed.view.deals_played, 3);
+            continue;
+        }
+        let turn = a_state.current_player.unwrap();
+        let (conn, view) = match turn {
+            0 => ("a", &a_state.view),
+            1 => (
+                "b2",
+                &b_state
+                    .as_ref()
+                    .expect("only a back B is asked to play")
+                    .view,
+            ),
+            _ => panic!("bots never wait"),
+        };
+        let action = view.legal[0];
+        assert_eq!(
+            error_code(&h.send(conn, json!({ "type": "act", "action": action }))),
+            None
+        );
+    }
+    assert!(b_state.is_some_and(|s| s.finished));
+}
+
+#[test]
+fn reload_in_another_tab_moves_the_seat() {
+    let mut h = Harness::new();
+    let (code, token) = h.create("a", "A");
+    let got = h.send(
+        "a2",
+        json!({ "type": "rejoin", "room": code, "token": token }),
+    );
+    assert!(matches!(got[0], ServerMsg::Joined { seat: 0, .. }));
+    assert!(h.take("a").contains(&ServerMsg::Left));
+    // The old tab no longer speaks for the seat.
+    assert_eq!(
+        error_code(&h.send("a", json!({ "type": "start" }))),
+        Some(ErrorCode::NotInRoom)
+    );
+    assert_eq!(
+        error_code(&h.send(
+            "x",
+            json!({ "type": "rejoin", "room": code, "token": "nope" })
+        )),
+        Some(ErrorCode::BadToken)
+    );
+}
+
+#[test]
+fn leaving_passes_the_host_and_the_last_one_out_closes_the_room() {
+    let mut h = Harness::new();
+    let (code, _) = h.create("a", "A");
+    h.send("b", json!({ "type": "join", "room": code, "name": "B" }));
+    let got = h.send("a", json!({ "type": "leave" }));
+    assert_eq!(got, vec![ServerMsg::Left]);
+    let ServerMsg::Room(info) = h.take("b").pop().unwrap() else {
+        panic!()
+    };
+    assert_eq!(info.host, 1);
+    assert_eq!(info.seats[0].kind, SeatKind::Empty);
+    assert_eq!(h.store.rooms(), 1);
+    h.send("b", json!({ "type": "leave" }));
+    assert_eq!(h.store.rooms(), 0);
+}
+
+#[test]
+fn a_lost_save_race_is_retried_and_a_long_one_gives_up() {
+    let mut h = Harness::new();
+    let (code, _) = h.create("a", "A");
+    h.store.conflicts = 2;
+    assert_eq!(
+        error_code(&h.send("b", json!({ "type": "join", "room": code, "name": "B" }))),
+        None
+    );
+    h.store.conflicts = 100;
+    assert_eq!(
+        error_code(&h.send("c", json!({ "type": "join", "room": code, "name": "C" }))),
+        Some(ErrorCode::Busy)
+    );
+    h.store.conflicts = 0;
+}
+
+#[test]
+fn moves_out_of_turn_are_refused() {
+    let mut h = Harness::new();
+    let (code, _) = h.create("a", "A");
+    h.send("b", json!({ "type": "join", "room": code, "name": "B" }));
+    h.send("a", json!({ "type": "start" }));
+    let state = last_state(&h.take("a")).unwrap();
+    let turn = state.current_player.unwrap();
+    assert!(turn <= 1, "bots played up to a human's turn");
+    let other = ["b", "a"][turn];
+    let got = h.send(
+        other,
+        json!({ "type": "act", "action": { "type": "pass" } }),
+    );
+    assert_eq!(error_code(&got), Some(ErrorCode::NotYourTurn));
+    let hint = h.send(["a", "b"][turn], json!({ "type": "hint" }));
+    assert!(matches!(hint[0], ServerMsg::Hint { .. }));
+}
+
+#[test]
+fn rooms_expire() {
+    let mut h = Harness::new();
+    h.create("a", "A");
+    h.store.expire(h.now + 1000);
+    assert_eq!(h.store.rooms(), 1);
+    h.store.expire(h.now + 25 * 3600 * 1000);
+    assert_eq!(h.store.rooms(), 0);
+}

@@ -1219,7 +1219,7 @@ export class Table {
    * The cards themselves were decided by the engine; which back the human
    * clicks makes no difference, just as with a shuffled deck.
    */
-  async playDraw(rounds: (Card | null)[][], master: Seat, names: string[], human: Seat) {
+  async playDraw(rounds: (Card | null)[][], master: Seat, names: string[], human: Seat, autoPickMs = 0) {
     const sp = this.speed;
     const layer = new Container();
     layer.sortableChildren = true;
@@ -1295,12 +1295,17 @@ export class Table {
     prompt.visible = false;
     labels.addChild(prompt);
 
-    /** Waits for the human to click one of the spread cards. */
+    /**
+     * Waits for the human to click one of the spread cards. Online, a card is
+     * taken for them after `autoPickMs`, so nobody waits on a player who looked away.
+     */
     const humanPick = () =>
       new Promise<number>((resolve) => {
         prompt.visible = true;
         const pulse = gsap.to(prompt, { alpha: 0.45, duration: 0.5, yoyo: true, repeat: -1, ease: "steps(3)" });
+        const timer = autoPickMs > 0 ? window.setTimeout(() => done(Math.floor(Math.random() * spread.length)), autoPickMs) : 0;
         const done = (i: number) => {
+          window.clearTimeout(timer);
           pulse.kill();
           prompt.visible = false;
           prompt.alpha = 1;

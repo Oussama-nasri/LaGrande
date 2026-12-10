@@ -1,6 +1,7 @@
 // Runs a match: asks the engine for bot moves, turns events into animations
 // and sounds, and exposes a snapshot for the React UI.
 import { EngineClient } from "../engine/client";
+import { OnlineClient, serverUrl, type Link } from "../engine/online";
 import type {
   Draw,
   Action,
@@ -11,7 +12,9 @@ import type {
   EngineState,
   GameEvent,
   SavedGame,
+  RoomInfo,
   Seat,
+  ServerMsg,
   StepResult,
 } from "../engine/protocol";
 import { play, setVolume } from "../audio/sound";
@@ -47,6 +50,19 @@ export interface DealResult {
   sweptBy: Seat | null;
 }
 
+/** Online play, as the screens need it. */
+export interface OnlineView {
+  link: Link;
+  /** The seating, once in a room. */
+  room: RoomInfo | null;
+  /** When `room` arrived (ms), to count how long an absent player has been away. */
+  receivedAt: number;
+  /** A room code from an invite link, to prefill the form. */
+  code: string;
+  /** A request on its way, so its button can wait. */
+  pending: "create" | "join" | "rejoin" | null;
+}
+
 export interface Banner {
   id: number;
   title: string;
@@ -56,7 +72,11 @@ export interface Banner {
 export interface Snapshot {
   ready: boolean;
   error: string | null;
-  screen: "menu" | "game" | "learn" | "lesson" | "stats";
+  screen: "menu" | "game" | "learn" | "lesson" | "stats" | "online";
+  /** The player's seat: 0 offline, wherever the room put them online. */
+  me: Seat;
+  /** Set while playing with friends. */
+  online: OnlineView | null;
   contracts: ContractInfo[];
   state: EngineState | null;
   names: string[];
@@ -101,7 +121,22 @@ function loadLessonsDone(): string[] {
     return [];
   }
 }
-const HUMAN: Seat = 0;
+const SESSION_KEY = "lagrande.online.v1";
+
+/** The room and seat token kept for a reload or a lost connection. */
+interface OnlineSession {
+  room: string;
+  token: string;
+}
+
+function loadSession(): OnlineSession | null {
+  try {
+    const s = JSON.parse(localStorage.getItem(SESSION_KEY) ?? "null");
+    return s && typeof s.room === "string" && typeof s.token === "string" ? s : null;
+  } catch {
+    return null;
+  }
+}
 
 const SPEED = {
   slow: { table: 1.4, bot: 1100, trick: 1400, banner: 1700 },
@@ -143,6 +178,8 @@ export class Controller {
     ready: false,
     error: null,
     screen: "menu",
+    me: 0,
+    online: null,
     contracts: [],
     state: null,
     names: [],
@@ -167,6 +204,20 @@ export class Controller {
   };
   private tutor: Tutor;
   private keeper = new StatsKeeper();
+  /** The record to update: offline matches only. */
+  private get record(): StatsKeeper | null {
+    return this.online ? null : this.keeper;
+  }
+  private get me(): Seat {
+    return this.snap.me;
+  }
+  private online: OnlineClient | null = null;
+  /** Steps from the server not animated yet, and the loop waiting for one. */
+  private inbox: ServerMsg[] = [];
+  private wake: (() => void) | null = null;
+  /** Our own action is on its way to the server. */
+  private awaitingMine = false;
+  private replies = new Map<"hint" | "history", (msg: ServerMsg) => void>();
   private unlockQueue: string[] = [];
   private unlockId = 0;
 
@@ -313,6 +364,11 @@ export class Controller {
       const contracts = await this.engine.contracts();
       this.applySettings(this.snap.settings);
       this.set({ ready: true, contracts, modelLoaded: this.engine.model !== null });
+      // An invite link, or a seat kept from before a reload, opens online play.
+      const code = new URLSearchParams(location.search).get("room")?.trim().toUpperCase() ?? "";
+      const session = loadSession();
+      if (code && session && session.room !== code) localStorage.removeItem(SESSION_KEY);
+      if (code || loadSession()) this.openOnline(code);
     } catch (e) {
       this.set({ error: e instanceof Error ? e.message : String(e) });
     }
@@ -328,7 +384,7 @@ export class Controller {
     this.applySettings(settings);
     if (patch.lang || patch.name !== undefined) {
       // The names and the table's labels are in the language too.
-      const names = this.snap.names.length ? [playerName(settings.name), ...botNames()] : [];
+      const names = !this.snap.names.length ? [] : this.online ? this.onlineNames(this.snap.online?.room ?? null) : [playerName(settings.name), ...botNames()];
       this.set({ settings, names });
       if (this.snap.screen === "lesson") this.tutor.relabel();
       // The table paints its words on a canvas: redraw them once the fonts are in.
@@ -365,18 +421,22 @@ export class Controller {
   // --- match lifecycle ---
 
   async newMatch() {
+    this.leaveOnline();
+    this.set({ me: 0 });
     const bot = this.botsFor(this.snap.settings.difficulty);
     const seed = (Math.random() * 2 ** 32) >>> 0;
     // Everyone draws a card; the highest becomes the first master.
     this.keeper.startMatch(this.snap.settings.difficulty);
     const draw = await this.engine.draw(seed);
-    const state = await this.engine.newMatch(seed, HUMAN, ["human", bot, bot, bot], draw.master);
+    const state = await this.engine.newMatch(seed, this.me, ["human", bot, bot, bot], draw.master);
     await this.begin(state, draw);
   }
 
   async resume() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return;
+    this.leaveOnline();
+    this.set({ me: 0 });
     try {
       const saved = JSON.parse(raw) as SavedGame;
       if (saved.bots.includes("nn") && !this.engine.model) {
@@ -401,9 +461,9 @@ export class Controller {
     this.set({
       screen: "game",
       state,
-      names: this.namesFor(),
+      names: this.online ? this.onlineNames(this.snap.online?.room ?? null) : this.namesFor(),
       dealResult: null,
-      matchEnd: null,
+      matchEnd: this.online ? this.finalScores(state) : null,
       matchReport: null,
       choosing: false,
       passing: null,
@@ -414,13 +474,13 @@ export class Controller {
     this.model = modelFromView(state.view, this.snap.names);
     if (draw) {
       play("shuffle");
-      await this.table.playDraw(draw.rounds, draw.master, this.snap.names, HUMAN);
+      await this.table.playDraw(draw.rounds, draw.master, this.snap.names, this.me, this.online ? 6000 : 0);
       if (token !== this.runToken) return;
       this.set({ drawing: false });
       const ties = draw.rounds.length - 1;
       this.showBanner(
-        t("draw.highest", this.who(draw.master), draw.master === HUMAN),
-        t("draw.first", this.who(draw.master), draw.master === HUMAN, ties),
+        t("draw.highest", this.who(draw.master), draw.master === this.me),
+        t("draw.first", this.who(draw.master), draw.master === this.me, ties),
       );
       await sleep(this.speed.banner);
       if (token !== this.runToken) return;
@@ -430,10 +490,11 @@ export class Controller {
     this.dealSounds();
     await this.table.render(this.model, { deal: true });
     if (token !== this.runToken) return;
-    await this.run(token);
+    await (this.online ? this.runOnline(token) : this.run(token));
   }
 
   toMenu() {
+    this.leaveOnline();
     this.runToken++;
     this.continueResolve?.();
     this.continueResolve = null;
@@ -449,7 +510,7 @@ export class Controller {
         this.set({ busy: false });
         return;
       }
-      if (state.current_player === HUMAN) {
+      if (state.current_player === this.me) {
         const view = state.view;
         const choosing = view.phase === "choosing_contract";
         const passing = choosing ? null : passingFor(view);
@@ -479,6 +540,7 @@ export class Controller {
   }
 
   private async save() {
+    if (this.online) return;
     if (this.snap.state?.finished) {
       localStorage.removeItem(SAVE_KEY);
       return;
@@ -508,24 +570,24 @@ export class Controller {
         this.announced.clear();
         m.contract = ev.contract;
         m.phase = "playing";
-        this.keeper.contract(ev.contract, ev.master, m.hand);
+        this.record?.contract(ev.contract, ev.master, m.hand);
         this.model = m;
         play("choose");
-        this.showBanner(gameName(ev.contract), t("banner.chooses", this.who(ev.master), ev.master === HUMAN, gameDesc(ev.contract)));
+        this.showBanner(gameName(ev.contract), t("banner.chooses", this.who(ev.master), ev.master === this.me, gameDesc(ev.contract)));
         await this.table.render(m);
         await sleep(this.speed.banner);
         // La Grande carries the one big reward: say it at the start of the deal.
         if (ev.contract === "la_grande") {
-          this.notice(t("notice.sweep", ev.master === HUMAN), 6000);
+          this.notice(t("notice.sweep", ev.master === this.me), 6000);
         }
         return;
       }
       case "card_played": {
-        if (ev.seat === HUMAN) m.hand = m.hand.filter((c) => c !== ev.card);
+        if (ev.seat === this.me) m.hand = m.hand.filter((c) => c !== ev.card);
         else m.handSizes[ev.seat] = Math.max(0, m.handSizes[ev.seat] - 1);
-        if (ev.seat === HUMAN) m.handSizes[HUMAN] = m.hand.length;
+        if (ev.seat === this.me) m.handSizes[this.me] = m.hand.length;
         if (m.contract === "jacks_ladder") {
-          this.announce(this.keeper.ladderCard(ev.seat, ev.card));
+          this.announce(this.record?.ladderCard(ev.seat, ev.card) ?? []);
           m.ladder.push(ev.card);
           this.table.lastLadderOrigin = this.table.seatAnchor(ev.seat);
         } else m.trick.push({ seat: ev.seat, card: ev.card });
@@ -565,7 +627,7 @@ export class Controller {
         // Only the last trick stays visible; the points stay secret until the deal ends.
         m.lastTrick = { leader: t.leader, winner: t.winner, cards: [...t.cards] };
         m.tricksWon[t.winner] += 1;
-        this.keeper.trick(t);
+        this.record?.trick(t);
         m.toPlay = t.winner;
         this.model = m;
         play(t.points >= 60 ? "penalty_big" : t.points > 0 ? "penalty" : "collect");
@@ -581,7 +643,7 @@ export class Controller {
         play("win");
         this.table.celebrate(ev.seat);
         this.showBanner(
-          t("banner.sweep", this.who(ev.seat), ev.seat === HUMAN),
+          t("banner.sweep", this.who(ev.seat), ev.seat === this.me),
           t("banner.sweepSub", ev.points),
         );
         await sleep(this.speed.banner);
@@ -602,9 +664,9 @@ export class Controller {
           dealNumber: view.deals_played,
           sweptBy: this.sweptBy,
         };
-        this.announce(this.keeper.dealEnded(ev.contract, ev.points, ev.totals, view.deals_played, m.master, this.sweptBy));
+        this.announce(this.record?.dealEnded(ev.contract, ev.points, ev.totals, view.deals_played, m.master, this.sweptBy) ?? []);
         this.sweptBy = null;
-        const humanPts = ev.points[HUMAN];
+        const humanPts = ev.points[this.me];
         play(humanPts < 0 || (humanPts === 0 && ev.contract !== "jacks_ladder") ? "chime" : humanPts > 0 ? "penalty" : "collect");
         await new Promise<void>((resolve) => {
           this.continueResolve = resolve;
@@ -616,23 +678,24 @@ export class Controller {
       case "master_changed": {
         m.master = ev.master;
         this.model = m;
-        this.showBanner(t("banner.master", this.who(ev.master), ev.master === HUMAN), t("banner.masterSub"));
+        this.showBanner(t("banner.master", this.who(ev.master), ev.master === this.me), t("banner.masterSub"));
         await sleep(this.speed.banner);
         return;
       }
       case "match_ended": {
-        const { unlocked, report } = this.keeper.matchEnded(ev.totals, ev.winners);
+        // Matches with friends are not counted in the record (yet).
+        const { unlocked, report } = this.record?.matchEnded(ev.totals, ev.winners) ?? { unlocked: [], report: null };
         this.set({ matchEnd: { totals: ev.totals, winners: ev.winners }, matchReport: report });
         this.announce(unlocked);
         localStorage.removeItem(SAVE_KEY);
-        play(ev.winners.includes(HUMAN) ? "win" : "lose");
+        play(ev.winners.includes(this.me) ? "win" : "lose");
         return;
       }
     }
   }
 
   private who(seat: Seat): string {
-    return seat === HUMAN ? t("you") : this.snap.names[seat];
+    return seat === this.me ? t("you") : this.snap.names[seat];
   }
 
   private showBanner(title: string, sub?: string) {
@@ -663,9 +726,15 @@ export class Controller {
   // --- human actions ---
 
   private async human(action: Action) {
-    if (this.snap.busy || this.snap.state?.current_player !== HUMAN) return;
+    if (this.snap.busy || this.snap.state?.current_player !== this.me) return;
     const token = this.runToken;
     this.set({ busy: true, choosing: false, passing: null });
+    if (this.online) {
+      // The server answers with the step, which the online loop animates.
+      this.awaitingMine = true;
+      this.online.send({ type: "act", action });
+      return;
+    }
     let step: StepResult;
     try {
       step = await this.engine.act(action);
@@ -703,8 +772,8 @@ export class Controller {
   private tapCard(card: Card, playable: boolean) {
     const state = this.snap.state;
     if (!state || this.snap.busy) return;
-    if (state.current_player !== HUMAN || state.view.phase !== "playing") {
-      this.toast(state.view.phase === "choosing_contract" && state.view.master === HUMAN ? t("toast.chooseFirst") : t("toast.wait"));
+    if (state.current_player !== this.me || state.view.phase !== "playing") {
+      this.toast(state.view.phase === "choosing_contract" && state.view.master === this.me ? t("toast.chooseFirst") : t("toast.wait"));
       return;
     }
     if (!playable) {
@@ -732,9 +801,18 @@ export class Controller {
 
   async hint() {
     const state = this.snap.state;
-    if (!state || this.snap.busy || state.current_player !== HUMAN) return;
+    if (!state || this.snap.busy || state.current_player !== this.me) return;
+    if (this.online) {
+      this.replies.set("hint", (msg) => msg.type === "hint" && this.showHint(msg.action));
+      this.online.send({ type: "hint" });
+      return;
+    }
     const action = await this.engine.hint();
-    this.keeper.hint();
+    this.record?.hint();
+    this.showHint(action);
+  }
+
+  private showHint(action: Action) {
     if (action.type === "play_card") this.table.pulse(action.value);
     else if (action.type === "choose_contract") {
       this.toast(t("suggest", gameName(action.value)));
@@ -748,6 +826,275 @@ export class Controller {
   }
 
   history(): Promise<DealSummary[]> {
+    const online = this.online;
+    if (online) {
+      return new Promise((resolve) => {
+        this.replies.set("history", (msg) => resolve(msg.type === "history" ? msg.deals : []));
+        online.send({ type: "history" });
+      });
+    }
     return this.engine.history();
+  }
+
+  /** "Play again" at the end of a match: with friends, only the host starts it. */
+  again() {
+    if (!this.online) return void this.newMatch();
+    if (this.snap.online?.room?.host === this.me) this.online.send({ type: "start" });
+  }
+
+  // --- online play ---
+
+  /** Opens the friends screen. A code from an invite link is filled in. */
+  openOnline(code = "") {
+    this.runToken++;
+    this.leaveTable();
+    this.set({
+      screen: "online",
+      online: { link: "connecting", room: null, receivedAt: 0, code, pending: loadSession() ? "rejoin" : null },
+      state: null,
+      dealResult: null,
+      matchEnd: null,
+    });
+    this.online ??= new OnlineClient(serverUrl(), (m) => this.onServer(m), (link) => this.onLink(link));
+  }
+
+  retryOnline() {
+    this.online?.retry();
+  }
+
+  /** Leaves the room and goes back to the menu. */
+  leaveRoom() {
+    play("click");
+    this.toMenu();
+  }
+
+  createRoom() {
+    const name = this.onlineName();
+    if (!name || !this.online) return;
+    play("click");
+    this.patchOnline({ pending: "create" });
+    this.online.send({ type: "create", name });
+  }
+
+  joinRoom(code: string) {
+    const name = this.onlineName();
+    const room = code.replace(/[\s-]/g, "").toUpperCase();
+    if (!name || !this.online || !room) return;
+    play("click");
+    this.patchOnline({ pending: "join", code: room });
+    this.online.send({ type: "join", room, name });
+  }
+
+  startOnline() {
+    play("click");
+    this.online?.send({ type: "start" });
+  }
+
+  /** Lets a bot play for a player who has been gone a while. */
+  takeover(seat: Seat) {
+    play("click");
+    this.online?.send({ type: "takeover", seat });
+  }
+
+  async copyInvite() {
+    const code = this.snap.online?.room?.room;
+    if (!code) return;
+    play("click");
+    const link = `${location.origin}${location.pathname}?room=${code}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      this.toast(t("online.copied"));
+    } catch {
+      // No clipboard (a plain-http page on a phone): show the link instead.
+      this.toast(link);
+    }
+  }
+
+  /** The name friends will see. Online play needs a real one, not "You". */
+  private onlineName(): string | null {
+    const name = this.snap.settings.name.trim();
+    if (!name || name === "You") {
+      this.toast(t("online.needName"));
+      return null;
+    }
+    return name;
+  }
+
+  private patchOnline(patch: Partial<OnlineView>) {
+    if (this.snap.online) this.set({ online: { ...this.snap.online, ...patch } });
+  }
+
+  private onLink(link: Link) {
+    this.patchOnline({ link });
+    // Every (re)connection takes back the seat this browser holds, if any.
+    const session = loadSession();
+    if (link === "open" && session) {
+      this.patchOnline({ pending: "rejoin" });
+      this.online?.send({ type: "rejoin", room: session.room, token: session.token });
+    }
+  }
+
+  private onServer(msg: ServerMsg) {
+    switch (msg.type) {
+      case "joined": {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ room: msg.room, token: msg.token }));
+        // The address now invites others to the same room.
+        history.replaceState(null, "", `${location.pathname}?room=${msg.room}`);
+        this.set({ me: msg.seat });
+        this.patchOnline({ pending: null, code: msg.room });
+        return;
+      }
+      case "room": {
+        const { type: _, ...room } = msg;
+        this.patchOnline({ room, receivedAt: Date.now() });
+        if (this.snap.screen === "game") this.set({ names: this.onlineNames(room) });
+        return;
+      }
+      case "started": {
+        this.inbox = [];
+        this.awaitingMine = false;
+        void this.begin(msg.state, msg.draw);
+        return;
+      }
+      case "step": {
+        this.inbox.push(msg);
+        this.nudge();
+        return;
+      }
+      case "resume": {
+        if (this.snap.screen === "game" && this.model) void this.resync(msg.state);
+        else {
+          this.inbox = [];
+          this.awaitingMine = false;
+          void this.begin(msg.state);
+        }
+        return;
+      }
+      case "hint":
+      case "history": {
+        const reply = this.replies.get(msg.type);
+        this.replies.delete(msg.type);
+        reply?.(msg);
+        return;
+      }
+      case "left": {
+        // The seat moved to another tab or window.
+        this.toMenu();
+        this.toast(t("online.elsewhere"));
+        return;
+      }
+      case "error": {
+        const text = t(`online.err.${msg.code}` as "online.err.no_room") ?? msg.message;
+        const pending = this.snap.online?.pending;
+        if (msg.code === "bad_token" || (pending === "rejoin" && msg.code === "no_room")) {
+          // The seat is gone (the room expired or the match moved on without us).
+          localStorage.removeItem(SESSION_KEY);
+          history.replaceState(null, "", location.pathname);
+          this.runToken++;
+          this.leaveTable();
+          this.set({ screen: "online", state: null, matchEnd: null, dealResult: null, me: 0 });
+          this.patchOnline({ room: null, pending: null, code: "" });
+        } else this.patchOnline({ pending: null });
+        if (this.awaitingMine) {
+          this.awaitingMine = false;
+          this.nudge();
+        }
+        this.toast(text);
+        return;
+      }
+      case "pong":
+        return;
+    }
+  }
+
+  private nudge() {
+    const wake = this.wake;
+    this.wake = null;
+    wake?.();
+  }
+
+  /** Whether a bot plays this seat now, so its moves get the bots' pause. */
+  private botSeat(seat: Seat): boolean {
+    const s = this.snap.online?.room?.seats[seat];
+    return !s || s.kind === "bot" || s.standin;
+  }
+
+  /** Names by seat: the players' own, and bots named in this browser's language. */
+  private onlineNames(room: RoomInfo | null): string[] {
+    const bots = botNames();
+    let k = 0;
+    return [0, 1, 2, 3].map((seat) => {
+      const s = room?.seats[seat];
+      return s?.kind === "human" && s.name ? s.name : bots[k++ % bots.length];
+    });
+  }
+
+  /** A finished match's standings, for a player who comes back after the end. */
+  private finalScores(state: EngineState): Snapshot["matchEnd"] {
+    if (!state.finished) return null;
+    const totals = state.view.totals;
+    const best = Math.min(...totals);
+    return { totals, winners: [0, 1, 2, 3].filter((s) => totals[s] === best) };
+  }
+
+  /** Animates the server's steps as they come; asks for our move when it is ours. */
+  private async runOnline(token: number) {
+    let lastTurn = "";
+    while (token === this.runToken) {
+      const next = this.inbox.shift();
+      if (next) {
+        if (next.type !== "step") continue;
+        if (next.seat === this.me) this.awaitingMine = false;
+        else if (this.botSeat(next.seat)) {
+          await sleep(this.speed.bot);
+          if (token !== this.runToken) return;
+        }
+        await this.process(next, token);
+        continue;
+      }
+      const state = this.snap.state!;
+      if (state.finished) this.set({ busy: false });
+      else if (state.current_player === this.me && !this.awaitingMine) {
+        const view = state.view;
+        const choosing = view.phase === "choosing_contract";
+        const passing = choosing ? null : passingFor(view);
+        this.model = modelFromView(view, this.snap.names);
+        await this.table.render(this.model);
+        if (token !== this.runToken) return;
+        this.set({ busy: false, choosing, passing });
+        const turn = `${view.deals_played}:${view.phase}:${view.moves.length}`;
+        if (turn !== lastTurn) play("turn");
+        lastTurn = turn;
+      } else this.set({ busy: true });
+      await new Promise<void>((resolve) => (this.wake = resolve));
+    }
+  }
+
+  /** Back after a lost connection: show the match as it stands, without dealing again. */
+  private async resync(state: EngineState) {
+    const token = ++this.runToken;
+    this.continueResolve?.();
+    this.continueResolve = null;
+    this.inbox = [];
+    this.awaitingMine = false;
+    this.set({ state, dealResult: null, choosing: false, passing: null, busy: true, drawing: false, matchEnd: this.finalScores(state) });
+    this.model = modelFromView(state.view, this.snap.names);
+    await this.table.render(this.model);
+    if (token === this.runToken) await this.runOnline(token);
+  }
+
+  /** Closes the connection and forgets the room. */
+  private leaveOnline() {
+    if (!this.online) return;
+    this.online.send({ type: "leave" });
+    this.online.close();
+    this.online = null;
+    localStorage.removeItem(SESSION_KEY);
+    this.inbox = [];
+    this.awaitingMine = false;
+    this.replies.clear();
+    this.nudge();
+    if (location.search) history.replaceState(null, "", location.pathname);
+    this.set({ online: null, me: 0 });
   }
 }

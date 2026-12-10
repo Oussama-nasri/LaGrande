@@ -8,6 +8,7 @@ import { ContractPicker, DealResultPanel, MasterGames, MatchEndPanel } from "./p
 import { LastTrickModal, RulesModal, ScoreSheet, SettingsModal } from "./modals";
 import { Coach, LearnScreen, LessonBar } from "./learn";
 import { StatsScreen, UnlockToast } from "./stats";
+import { OnlineDock, OnlineScreen } from "./online";
 import { play } from "../audio/sound";
 
 type Modal = "scores" | "rules" | "settings" | null;
@@ -74,7 +75,7 @@ export function App({ controller }: { controller: Controller }) {
   const view = snap.state?.view;
   const contract = snap.contracts.find((c) => c.id === view?.contract);
   // Until the opening draw ends, nobody is master yet.
-  const masterName = !view ? "" : snap.drawing ? "?" : (view.master === 0 ? t("you") : snap.names[view.master]);
+  const masterName = !view ? "" : snap.drawing ? "?" : (view.master === snap.me ? t("you") : snap.names[view.master]);
 
   return (
     <>
@@ -83,6 +84,8 @@ export function App({ controller }: { controller: Controller }) {
       {snap.screen === "learn" && <LearnScreen controller={controller} snap={snap} />}
 
       {snap.screen === "stats" && <StatsScreen controller={controller} snap={snap} />}
+
+      {snap.screen === "online" && <OnlineScreen controller={controller} snap={snap} />}
 
       {snap.screen === "lesson" && snap.lesson && (
         <>
@@ -125,11 +128,11 @@ export function App({ controller }: { controller: Controller }) {
                   <span className="contract-rule">{gameShort(contract.id)}</span>
                 </>
               ) : view.phase === "choosing_contract" ? (
-                <span className="contract-rule">{view.master === 0 ? t("bar.yourChoice") : t("bar.choosing", masterName)}</span>
+                <span className="contract-rule">{view.master === snap.me ? t("bar.yourChoice") : t("bar.choosing", masterName)}</span>
               ) : null}
             </div>
             <nav className="topbar-right">
-              <button className="chip hot" onClick={() => controller.hint()} disabled={snap.busy || snap.state?.current_player !== 0} title={t("bar.hintTitle")}>
+              <button className="chip hot" onClick={() => controller.hint()} disabled={snap.busy || snap.state?.current_player !== snap.me} title={t("bar.hintTitle")}>
                 {t("bar.hint")}
               </button>
               <button className="chip icon bar-more" onClick={() => setMore((m) => !m)} aria-expanded={more} aria-label={t("bar.more")}>
@@ -152,6 +155,8 @@ export function App({ controller }: { controller: Controller }) {
           </header>
 
           {snap.viewingTrick && <LastTrickModal snap={snap} trick={snap.viewingTrick} onClose={() => controller.closeTrick()} />}
+
+          {snap.online && <OnlineDock controller={controller} snap={snap} />}
 
           {!snap.choosing && !snap.drawing && <MasterGames snap={snap} />}
 
@@ -177,7 +182,7 @@ export function App({ controller }: { controller: Controller }) {
           {snap.matchEnd && (
             <MatchEndPanel
               snap={snap}
-              onAgain={() => controller.newMatch()}
+              onAgain={() => controller.again()}
               onMenu={() => controller.toMenu()}
               onScores={() => open("scores")}
               onStats={() => controller.openStats()}

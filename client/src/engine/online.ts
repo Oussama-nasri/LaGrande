@@ -1,0 +1,115 @@
+// The WebSocket to the room server. It reconnects by itself, with growing
+// pauses, and pings once a minute: API Gateway closes a connection after ten
+// idle minutes, and a missing pong is how a dead connection shows itself.
+import type { ClientMsg, ServerMsg } from "./protocol";
+
+export type Link = "connecting" | "open" | "reconnecting" | "unreachable";
+
+/**
+ * Where the server is. A deployed build sets VITE_SERVER_URL; in development
+ * it is the local server (`npm run server`) on the same host, so a phone on
+ * the same Wi-Fi reaches it too.
+ */
+export function serverUrl(): string {
+  const configured = import.meta.env.VITE_SERVER_URL as string | undefined;
+  if (configured) return configured;
+  const secure = location.protocol === "https:";
+  return `${secure ? "wss" : "ws"}://${location.hostname || "localhost"}:8787`;
+}
+
+const PING_MS = 60_000;
+const PONG_WAIT_MS = 10_000;
+/** After this many failed attempts in a row the player is told, but tries continue. */
+const ATTEMPTS_BEFORE_UNREACHABLE = 3;
+
+export class OnlineClient {
+  private ws: WebSocket | null = null;
+  private outbox: string[] = [];
+  private closed = false;
+  private failures = 0;
+  private pingTimer = 0;
+  private pongTimer = 0;
+  private retryTimer = 0;
+
+  constructor(
+    private url: string,
+    private onMessage: (msg: ServerMsg) => void,
+    /** `open` comes again after every reconnect: the caller then takes its seat back. */
+    private onLink: (link: Link) => void,
+  ) {
+    this.connect();
+  }
+
+  send(msg: ClientMsg) {
+    const text = JSON.stringify(msg);
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(text);
+    else if (msg.type !== "ping") this.outbox.push(text);
+  }
+
+  /** Closes for good. */
+  close() {
+    this.closed = true;
+    this.stopTimers();
+    clearTimeout(this.retryTimer);
+    this.ws?.close();
+    this.ws = null;
+  }
+
+  /** Tries again at once, after the player asked to. */
+  retry() {
+    if (this.closed || this.ws?.readyState === WebSocket.OPEN) return;
+    clearTimeout(this.retryTimer);
+    this.failures = 0;
+    this.connect();
+  }
+
+  private connect() {
+    this.onLink(this.failures === 0 ? "connecting" : this.failures >= ATTEMPTS_BEFORE_UNREACHABLE ? "unreachable" : "reconnecting");
+    const ws = new WebSocket(this.url);
+    this.ws = ws;
+    let opened = false;
+    ws.onopen = () => {
+      opened = true;
+      this.failures = 0;
+      this.onLink("open");
+      for (const text of this.outbox.splice(0)) ws.send(text);
+      this.pingTimer = window.setInterval(() => this.ping(), PING_MS);
+    };
+    ws.onmessage = (e) => {
+      let msg: ServerMsg;
+      try {
+        msg = JSON.parse(e.data as string) as ServerMsg;
+      } catch {
+        return;
+      }
+      if (msg.type === "pong") {
+        clearTimeout(this.pongTimer);
+        return;
+      }
+      this.onMessage(msg);
+    };
+    ws.onclose = () => {
+      if (this.ws !== ws) return;
+      this.stopTimers();
+      this.ws = null;
+      if (this.closed) return;
+      if (!opened) this.failures++;
+      // 0.5 s, 1 s, 2 s, ... up to 10 s between attempts.
+      const wait = Math.min(10_000, 500 * 2 ** Math.max(0, this.failures - 1));
+      this.onLink(this.failures >= ATTEMPTS_BEFORE_UNREACHABLE ? "unreachable" : "reconnecting");
+      this.retryTimer = window.setTimeout(() => this.connect(), wait);
+    };
+  }
+
+  private ping() {
+    this.send({ type: "ping" });
+    clearTimeout(this.pongTimer);
+    // No answer: the connection is dead even if the browser has not noticed.
+    this.pongTimer = window.setTimeout(() => this.ws?.close(), PONG_WAIT_MS);
+  }
+
+  private stopTimers() {
+    clearInterval(this.pingTimer);
+    clearTimeout(this.pongTimer);
+  }
+}

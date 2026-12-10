@@ -43,7 +43,7 @@ export function ScoreSheet({ controller, snap, onClose }: { controller: Controll
                 <th>#</th>
                 <th>{t("sheet.master")}</th>
                 <th>{t("sheet.game")}</th>
-                {snap.names.map((n, i) => <th key={i} className={i === 0 ? "me" : ""}>{n}</th>)}
+                {snap.names.map((n, i) => <th key={i} className={i === snap.me ? "me" : ""}>{n}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -59,7 +59,7 @@ export function ScoreSheet({ controller, snap, onClose }: { controller: Controll
                       {d.swept_by != null && <span className="swept" title={t("sheet.sweepTitle", snap.names[d.swept_by], d.swept_by === 0)}> ✦ {t("sheet.sweep")}</span>}
                     </td>
                     {d.points.map((p, s) => (
-                      <td key={s} className={`${s === 0 ? "me" : ""} ${p > 0 ? "bad" : p < 0 ? "good" : "zero"}`}>
+                      <td key={s} className={`${s === snap.me ? "me" : ""} ${p > 0 ? "bad" : p < 0 ? "good" : "zero"}`}>
                         {p === 0 ? "·" : p > 0 ? `+${p}` : p}
                       </td>
                     ))}
@@ -70,7 +70,7 @@ export function ScoreSheet({ controller, snap, onClose }: { controller: Controll
             <tfoot>
               <tr>
                 <td colSpan={3}>{t("sheet.total")}</td>
-                {running.map((t, s) => <td key={s} className={s === 0 ? "me" : ""}>{t}</td>)}
+                {running.map((t, s) => <td key={s} className={s === snap.me ? "me" : ""}>{t}</td>)}
               </tr>
             </tfoot>
           </table>

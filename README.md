@@ -264,6 +264,7 @@ flowchart TB
 |---|---|
 | [`crates/core`](crates/core) | The rules engine, player views, the bots (random, heuristic, ISMCTS, neural) and the AI's input encoding |
 | [`crates/wasm`](crates/wasm) | WebAssembly bindings: the whole engine and its bots, offline in the browser |
+| [`crates/server`](crates/server) | Online rooms for friends: the room logic and a local WebSocket server |
 | [`crates/sim`](crates/sim) | Bot-vs-bot simulator: seats rotate, matches run on every core, results come with error bars |
 | [`crates/train`](crates/train) | Self-play training-data generator and model tools |
 | [`training/`](training) | PyTorch training, `.lgw` and ONNX export, and a Colab notebook ([guide](training/README.md)) |
@@ -291,6 +292,21 @@ cd client; npm install; npm run dev
 Then open **http://localhost:5173**. `npm run dev` builds the engine to
 WebAssembly first. On Windows without the Windows SDK, use the GNU toolchain
 for this folder: `rustup override set stable-x86_64-pc-windows-gnu`.
+
+### Play with friends locally
+
+Start the room server in a second terminal, then choose **Play with friends**
+in the menu:
+
+```powershell
+cd client; npm run server
+```
+
+To try it alone, open the game twice from different addresses, such as
+`localhost:5173` and `friend.localhost:5173`: tabs of one address share their
+saved seat. To play from a phone on the same Wi-Fi, start the server with
+`$env:LAGRANDE_ADDR = "0.0.0.0:8787"`, run `npm run dev -- --host`, and open
+the address Vite prints.
 
 ### More commands
 
@@ -329,7 +345,8 @@ cd client; npm run media
 - [x] Six languages, including right-to-left Arabic
 - [ ] **Network-guided search:** the network steers the tree search, and each
       generation trains the next, so the AI can go beyond its teacher
-- [ ] Online play: an authoritative server with rooms and reconnects
+- [x] Play with friends: rooms with codes and links, reconnects, bots in empty seats (local server)
+- [ ] Online play hosted on AWS (API Gateway, Lambda, DynamoDB, CloudFront)
 - [ ] iOS and Android apps
 
 ## Help translate

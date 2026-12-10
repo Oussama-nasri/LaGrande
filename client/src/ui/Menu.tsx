@@ -112,6 +112,9 @@ export function Menu({ controller, snap, onRules }: { controller: Controller; sn
           <button className="btn primary big" disabled={!snap.ready} onClick={() => { play("click"); controller.newMatch(); }}>
             {snap.ready ? t("menu.play") : t("menu.loading")}
           </button>
+          <button className="btn blue online-btn" disabled={!snap.ready} onClick={() => { play("click"); controller.openOnline(); }}>
+            {t("online.menu")}
+          </button>
           {snap.hasSave && (
             <button className="btn blue half" disabled={!snap.ready} onClick={() => { play("click"); controller.resume(); }}>
               {t("menu.continue")}

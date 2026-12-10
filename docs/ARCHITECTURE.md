@@ -13,14 +13,14 @@ place plays by exactly the same rules.
 │ match flow (masters, game choice) · player views (hidden info removed)       │
 │ events · action log + seed (replays) · observation encoding for AI · bots    │
 └──────┬───────────────────────┬──────────────────────────────┬────────────────┘
-   WASM (wasm-bindgen)     native                        PyO3 bindings
+   WASM (no bindgen)       native                        native + PyTorch
        │                       │                              │
-  client/ (web)          crates/server                  training/ (Python)
-  PixiJS + GSAP          axum + tokio, WebSockets        PyTorch self-play
-  React menus            rooms, matchmaking              ISMCTS / PPO / AlphaZero-style
-  Howler.js sound        bot seats ◄───── ONNX models ─── export to ONNX
-                         Redis (live rooms, pub/sub)
-                         Postgres (accounts, match logs → training data)
+  client/ (web)          crates/server                  crates/train + training/
+  PixiJS + GSAP          rooms of friends, bot seats    ISMCTS self-play data
+  React menus            JSON over WebSockets           PyTorch → .lgw networks
+  Howler.js sound        local: a small dev server      ──► bots everywhere
+                         AWS: API Gateway + Lambda
+                              + DynamoDB
 ```
 
 ## Repository layout
@@ -31,7 +31,7 @@ place plays by exactly the same rules.
 | `crates/sim` | **built** | Command-line bot-vs-bot simulator and benchmark |
 | `crates/train` | **built** | Self-play training-data generator and model tools |
 | `crates/wasm` | **built** | WebAssembly bindings: JSON requests in, JSON replies out, no wasm-bindgen |
-| `crates/server` | planned | Authoritative game server (axum + tokio WebSockets) |
+| `crates/server` | **built** (local) | Online rooms: pure room logic, a store interface, and a local WebSocket server. AWS deployment is next |
 | `crates/py` | planned | PyO3 bindings: Python gets the Rust engine at native speed |
 | `client/` | **built** | Web client: PixiJS v8 table, GSAP animation, React UI, Howler.js ([guide](../client/README.md)) |
 | `training/` | **built** | PyTorch training, `.lgw` and ONNX export, Colab notebook ([guide](../training/README.md)) |
@@ -120,17 +120,53 @@ Bots are versioned (for example `heuristic-v1`, `nn-2027-01-15`). Difficulty
 levels are simply different bots or models. An evaluation league (`crates/sim`
 now, Ray-distributed later) compares versions before one is promoted.
 
-## Server (planned)
+## Online play (`crates/server`)
 
-- **Authoritative:** clients send `Action`s, the server validates them with
-  `Match::apply`, and every client receives its own `PlayerView` and the events.
-- **Rooms** are small actors (tokio tasks), one per match. Live rooms sit in
-  Redis, so several server instances can run behind a load balancer and players
-  can reconnect after a drop.
-- **Postgres** stores accounts and finished matches as `(seed, config, log)`,
-  which is compact, replayable and reused directly as training data.
-- **Bot seats** run in the server process. Heavier neural bots can move to a
-  separate inference service later without any protocol change.
+Friends play in **rooms**: one player opens a room and shares its five-letter
+code or link, up to three friends join, and bots take the empty seats.
+
+- **Authoritative:** a browser sends an `Action`. The server checks it with
+  `Match::apply`, plays the bots' turns that follow, and sends each player
+  the steps seen from their own seat (`view(seat).at_the_table()`). Nobody's
+  browser ever receives another player's cards.
+- **Pure room logic** (`room.rs`): seats, the host, joining, leaving,
+  reconnects, the match. No sockets, clock or database: each method changes
+  the room and returns the messages to send. The tests drive it directly.
+- **Stored as seed + moves:** the engine is deterministic, so a room stores its
+  match as `(seed, first master, log)` and replays it to act. A stored room is
+  a few kilobytes.
+- **Optimistic writes** (`hub.rs`): load the room, change it, save it only if
+  its version is unchanged, otherwise run the message again on the fresh room.
+  Two players acting at the same moment cannot overwrite each other.
+  `MemoryStore` behaves the same as DynamoDB's conditional writes.
+- **Reconnects:** joining gives a seat token, kept in the browser. After a
+  reload or a dropped network the client sends `rejoin` and gets the match as
+  it stands. A player away for 30 seconds can have a bot play for them (the
+  others choose); they take the seat back when they return.
+- **Pacing:** the server plays bots at once, and each browser animates the
+  steps at its own speed. No timers run on the server.
+- **Protocol:** `protocol.rs`, mirrored in `client/src/engine/protocol.ts`.
+  Game data uses the engine's serde format, the same JSON the offline WASM
+  engine returns, so the table code does not care which one it talks to.
+
+**Local development:** `npm run server` (in `client/`) starts
+`lagrande-server` on `ws://localhost:8787`, with rooms in memory. It uses
+plain threads and synchronous `tungstenite`, because tokio's Windows bindings
+need a dlltool that the GNU toolchain lacks on this PC. Nothing in it goes to
+production.
+
+**Production on AWS (phase 2), serverless so it costs almost nothing when idle
+and scales on its own:**
+
+| Piece | AWS service |
+|---|---|
+| Web client (static files, WASM, bot model) | S3 + CloudFront |
+| Live connections | API Gateway WebSocket API |
+| Game server | Lambda in Rust (arm64), calling the same `hub` code |
+| Rooms and connection bindings | DynamoDB on demand, conditional writes, TTL deletes old rooms |
+| Infrastructure | AWS CDK (TypeScript) |
+| Deployment | GitHub Actions with an OIDC role (no stored keys) |
+| Monitoring and cost | CloudWatch alarms, AWS Budgets |
 
 ## Client (`client/`)
 
@@ -140,7 +176,7 @@ now, Ray-distributed later) compares versions before one is promoted.
 - **Howler.js** plays sound effects from audio sprites.
 - **WASM build of the core** (`crates/wasm`) runs in a Web Worker: the full
   engine and bots play offline in the browser, and a thinking bot never freezes
-  an animation. The worker speaks the same JSON as the future server.
+  an animation. The worker speaks the same JSON as the server.
 - **Card art and sounds are original:** faces drawn as pixel art in a
   "night arcade observatory" style (`cardArt.ts`), sounds synthesized by `scripts/gen_sounds.py`.
 - **Capacitor** wraps the client as iOS/Android apps later.
@@ -153,5 +189,6 @@ now, Ray-distributed later) compares versions before one is promoted.
 4. Training pipeline: ISMCTS self-play data, PyTorch training, Rust NeuralBot. *(done)*
 5. Network-guided ISMCTS and expert iteration (each generation teaches the next).
 6. WASM bindings and the web client against local bots. *(done)*
-7. Server: rooms, online play, reconnects.
+7. Online play with friends: rooms, reconnects, bot stand-ins. *(built and
+   tested locally; AWS deployment next)*
 8. PyO3 bindings for reinforcement learning, and an evaluation league.

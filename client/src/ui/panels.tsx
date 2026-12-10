@@ -54,7 +54,7 @@ export function DealResultPanel({ snap, result, onContinue }: { snap: Snapshot; 
         <h2>{gameName(result.contract)}</h2>
         {result.sweptBy !== null && (
           <p className="sweep-note">
-            <Spark size={12} /> {t("result.swept", snap.names[result.sweptBy], result.sweptBy === 0)} <Spark size={12} />
+            <Spark size={12} /> {t("result.swept", snap.names[result.sweptBy], result.sweptBy === snap.me)} <Spark size={12} />
           </p>
         )}
         <table className="result-table">
@@ -63,7 +63,7 @@ export function DealResultPanel({ snap, result, onContinue }: { snap: Snapshot; 
           </thead>
           <tbody>
             {order.map((seat) => (
-              <tr key={seat} className={seat === 0 ? "me" : ""}>
+              <tr key={seat} className={seat === snap.me ? "me" : ""}>
                 <td>
                   {snap.names[seat]}
                   {seat === result.master && <span className="tag">{t("result.masterTag")}</span>}
@@ -97,7 +97,10 @@ export function MatchEndPanel({
 }) {
   const { totals, winners } = snap.matchEnd!;
   const order = [0, 1, 2, 3].sort((a, b) => totals[a] - totals[b]);
-  const won = winners.includes(0);
+  const won = winners.includes(snap.me);
+  // With friends, only the host starts the rematch.
+  const room = snap.online?.room;
+  const waiting = room && room.host !== snap.me ? room.seats[room.host]?.name ?? "" : null;
   return (
     <div className="scrim">
       <div className="panel finale" role="dialog" aria-label={t("end.aria")}>
@@ -105,7 +108,7 @@ export function MatchEndPanel({
         <h2 className="finale-title">{won ? (winners.length > 1 ? t("end.shared") : t("end.youWin")) : t("end.theyWin", winners.map((w) => snap.names[w]))}</h2>
         <ol className="standings">
           {order.map((seat, i) => (
-            <li key={seat} className={`${seat === 0 ? "me" : ""} ${winners.includes(seat) ? "winner" : ""}`}>
+            <li key={seat} className={`${seat === snap.me ? "me" : ""} ${winners.includes(seat) ? "winner" : ""}`}>
               <span className="place">{t("ordinal", i + 1)}</span>
               <span className="who">{snap.names[seat]}</span>
               <span className="total">{totals[seat]}</span>
@@ -116,7 +119,11 @@ export function MatchEndPanel({
         <div className="row-actions">
           <button className="btn" onClick={onScores}>{t("end.scores")}</button>
           <button className="btn" onClick={onMenu}>{t("end.menu")}</button>
-          <button className="btn primary" onClick={onAgain}>{t("end.again")}</button>
+          {waiting === null ? (
+            <button className="btn primary" onClick={onAgain}>{t("end.again")}</button>
+          ) : (
+            <span className="wait-host">{t("online.waitHost", waiting)}</span>
+          )}
         </div>
       </div>
     </div>
@@ -135,7 +142,7 @@ export function MasterGames({ snap }: { snap: Snapshot }) {
   const master = view.master;
   const current = view.phase === "playing" ? view.contract : null;
   const played = snap.contracts.filter((c) => !view.remaining.includes(c.id) && c.id !== current).length;
-  const title = master === 0 ? t("mg.yours") : t("mg.theirs", snap.names[master]);
+  const title = master === snap.me ? t("mg.yours") : t("mg.theirs", snap.names[master]);
   return (
     <aside className={`master-games${open ? " open" : ""}`} aria-label={title}>
       <button type="button" className="mg-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
