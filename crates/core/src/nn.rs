@@ -24,7 +24,7 @@
 //!
 //! The value is the predicted **points this player will score in the current
 //! deal** (the master's doubling included), divided by `encode::POINT_SCALE`
-//! (320). Lower is better: -0.625 is winning Jack's Ladder as master, 2.0 is
+//! (320). Lower is better: -2.0 is sweeping La Grande as master, 2.0 is
 //! collecting every point of La Grande as master.
 //!
 //! Version history: v1 had a sigmoid value head predicting a share of points;

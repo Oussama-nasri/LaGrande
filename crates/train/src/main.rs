@@ -32,7 +32,8 @@ use lagrande_core::nn::PolicyValueNet;
 use lagrande_core::{Event, Match, Phase, RuleConfig, NUM_PLAYERS};
 
 const DATA_MAGIC: &[u8; 4] = b"LGD1";
-const DATA_VERSION: u32 = 2;
+/// v3 adds `search_value`, the teacher's own estimate of the deal's points.
+const DATA_VERSION: u32 = 3;
 
 const USAGE: &str = "usage:
   lagrande-train generate --matches N --out FILE.lgd [--teacher ismcts:300] [--seed S] [--threads T] [--explore P]
@@ -48,6 +49,10 @@ struct Sample {
     /// Filled in when the deal ends: this seat's points in the deal (master's
     /// doubling included) divided by `encode::POINT_SCALE`.
     value: f32,
+    /// The points the teacher's search expected this seat to score in the
+    /// deal, on the same scale. NaN when no search ran (game choice): the
+    /// outcome is then copied in when the deal ends.
+    search_value: f32,
 }
 
 fn write_header(out: &mut impl Write) -> std::io::Result<()> {
@@ -71,7 +76,8 @@ fn write_sample(out: &mut impl Write, s: &Sample) -> std::io::Result<()> {
         out.write_all(&v.to_le_bytes())?;
     }
     out.write_all(&s.mask.map(u8::from))?;
-    out.write_all(&s.value.to_le_bytes())
+    out.write_all(&s.value.to_le_bytes())?;
+    out.write_all(&s.search_value.to_le_bytes())
 }
 
 struct GenOptions {
@@ -103,12 +109,14 @@ fn self_play(opts: &GenOptions, match_index: u64) -> Vec<Sample> {
             view.legal[0]
         } else {
             let mut policy = [0f32; ACTION_SIZE];
+            let mut search_value = f32::NAN;
             let chosen = if view.phase == Phase::ChoosingContract {
                 let a = choose_contract_by_simulation(&view, 48, &mut rng);
                 policy[action_index(a)] = 1.0;
                 a
             } else {
-                let visits = searchers[seat].analyse(&view);
+                let (visits, expected) = searchers[seat].analyse_with_value(&view);
+                search_value = expected as f32 / POINT_SCALE;
                 let total: u32 = visits.iter().map(|&(_, n)| n).sum();
                 for &(action, n) in &visits {
                     policy[action_index(action)] = n as f32 / total as f32;
@@ -121,6 +129,7 @@ fn self_play(opts: &GenOptions, match_index: u64) -> Vec<Sample> {
                 mask: legal_mask(&view),
                 seat,
                 value: 0.0,
+                search_value,
             });
             // Occasional random moves widen the positions the network learns from.
             // The teacher's target is still recorded for the position itself.
@@ -138,6 +147,9 @@ fn self_play(opts: &GenOptions, match_index: u64) -> Vec<Sample> {
             if let Event::DealEnded { points, .. } = event {
                 for s in &mut samples[deal_start..] {
                     s.value = points[s.seat] as f32 / POINT_SCALE;
+                    if s.search_value.is_nan() {
+                        s.search_value = s.value;
+                    }
                 }
                 deal_start = samples.len();
             }

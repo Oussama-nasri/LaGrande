@@ -27,27 +27,32 @@ from lagrande_train.formats import (
 
 def check_data(path: str, samples: int = 3000) -> tuple[int, int, int]:
     with open_maybe_gzip(path) as f:
-        obs, actions, encoding = read_data_header(f)
-        size = record_size(obs, actions)
-        print(f"{path}: obs {obs}, actions {actions}, encoding v{encoding}, {size} bytes/sample")
+        obs, actions, encoding, version = read_data_header(f)
+        size = record_size(obs, actions, version)
+        print(f"{path}: format v{version}, obs {obs}, actions {actions}, encoding v{encoding}, {size} bytes/sample")
+        checked = 0
         for i in range(samples):
             raw = f.read(size)
             if not raw:
                 break
+            checked += 1
             if len(raw) != size:
                 raise SystemExit(f"sample {i} is truncated")
             features = struct.unpack_from(f"<{obs}f", raw, 0)
             policy = struct.unpack_from(f"<{actions}f", raw, 4 * obs)
             mask = raw[4 * obs + 4 * actions : 4 * obs + 5 * actions]
             (value,) = struct.unpack_from("<f", raw, 4 * obs + 5 * actions)
+            search = struct.unpack_from("<f", raw, 4 * obs + 5 * actions + 4)[0] if version >= 3 else value
             assert all(math.isfinite(x) for x in features), "non-finite feature"
             assert abs(sum(policy) - 1.0) < 1e-4, f"policy sums to {sum(policy)}"
             assert all(p == 0 or m == 1 for p, m in zip(policy, mask)), "target on an illegal action"
             assert sum(mask) >= 2, "only real decisions are recorded"
-            # Scaled deal points: -200 (master wins Jack's Ladder) .. 640 (master takes all of La Grande).
-            assert -200 / 320 - 1e-6 <= value <= 640 / 320 + 1e-6, f"value {value}"
+            # Scaled deal points: -640 (the master sweeps La Grande) .. 640 (the
+            # master takes every point of La Grande without sweeping).
+            for v in (value, search):
+                assert -640 / 320 - 1e-6 <= v <= 640 / 320 + 1e-6, f"value {v}"
             assert sum(features[:32]) >= 1, "the player holds cards"
-        print(f"  first {i + 1} samples look valid")
+        print(f"  first {checked} samples look valid")
     return obs, actions, encoding
 
 

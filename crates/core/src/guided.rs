@@ -25,6 +25,7 @@ use rand_chacha::ChaCha8Rng;
 
 use crate::bot::{choose_contract_by_simulation, play_out_heuristic, Bot};
 use crate::card::Card;
+use crate::contract::Contract;
 use crate::deal::Deal;
 use crate::determinize::sample_hidden_hands;
 use crate::encode::{encode, PASS_INDEX, POINT_SCALE};
@@ -270,10 +271,11 @@ impl GuidedBot {
                     let mut values = [0.0; NUM_PLAYERS];
                     for (s, v) in values.iter_mut().enumerate() {
                         let guess = evals[s].1 as f64 * POINT_SCALE as f64;
-                        let (low, high) = if contract.is_trick_game() {
-                            (now[s] as f64, scale)
-                        } else {
-                            (-scale, 0.0)
+                        let (low, high) = match contract {
+                            // A sweep pays -320 (-640 for the master) whatever was taken.
+                            Contract::LaGrande => (-scale, scale),
+                            c if c.is_trick_game() => (now[s] as f64, scale),
+                            _ => (-scale, 0.0),
                         };
                         *v = guess.clamp(low, high);
                     }

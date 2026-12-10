@@ -138,6 +138,15 @@ impl IsmctsBot {
 
     /// Runs the search and returns visit counts per root move, best first.
     pub fn analyse(&mut self, view: &PlayerView) -> Vec<(Action, u32)> {
+        self.analyse_with_value(view).0
+    }
+
+    /// [`analyse`](Self::analyse), plus the points the searching player
+    /// expects to score in this deal (the master's doubling included): the
+    /// mean over every simulation, so over hundreds of guesses of the hidden
+    /// hands. Training uses it as a far less noisy value target than the one
+    /// outcome the deal happens to have.
+    pub fn analyse_with_value(&mut self, view: &PlayerView) -> (Vec<(Action, u32)>, f64) {
         let contract = view
             .contract
             .expect("ISMCTS searches play, not game choice");
@@ -208,16 +217,19 @@ impl IsmctsBot {
             }
         }
 
+        // The root is credited for the searching player, in -points / scale.
+        let expected = -nodes[0].reward / nodes[0].visits as f64 * scale;
         let mut result: Vec<(u8, u32)> = nodes[0]
             .children
             .iter()
             .map(|&c| (nodes[c].code, nodes[c].visits))
             .collect();
         result.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
-        result
+        let visits = result
             .into_iter()
             .map(|(code, n)| (code_to_action(code), n))
-            .collect()
+            .collect();
+        (visits, expected)
     }
 }
 

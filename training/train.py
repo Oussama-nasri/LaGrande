@@ -3,6 +3,9 @@
 Example:
     python train.py --data ../data/gen0-*.lgd.gz --out ../models/gen1.lgw --epochs 20
 
+gen3 recipe (values blended with the teacher's estimates, sharper policy):
+    python train.py --data '../data/*.lgd.gz' --out ../models/gen3.lgw --epochs 20         --value-mix 0.5 --value-weight 2 --policy-temp 0.5
+
 Writes:
     ../models/gen1.lgw   weights for the Rust NeuralBot (`nn:../models/gen1.lgw`)
     ../models/gen1.pt    PyTorch checkpoint (use with --resume to continue training)
@@ -35,6 +38,11 @@ def parse_args():
     p.add_argument("--lr", type=float, default=1e-3)
     p.add_argument("--weight-decay", type=float, default=1e-4)
     p.add_argument("--value-weight", type=float, default=1.0, help="weight of the value loss")
+    p.add_argument("--value-mix", type=float, default=0.0,
+                   help="value target = (1 - mix) * the deal's outcome + mix * the teacher's estimate "
+                        "(format v3 data; v2 samples use the outcome for both)")
+    p.add_argument("--policy-temp", type=float, default=1.0,
+                   help="sharpen the teacher's visit shares: target ~ share ** (1 / temp); below 1 is sharper")
     p.add_argument("--val-fraction", type=float, default=0.05)
     p.add_argument("--resume", help="start from this .pt checkpoint (fine-tune on new data)")
     p.add_argument("--onnx", action="store_true", help="also export an ONNX model")
@@ -85,9 +93,21 @@ def main():
     obs = torch.from_numpy(data["obs"])  # float16, cast per batch
     policy = torch.from_numpy(data["policy"])
     mask = torch.from_numpy(data["mask"])
-    value = torch.from_numpy(data["value"])
+    if not 0.0 <= args.value_mix <= 1.0:
+        raise SystemExit("--value-mix must be between 0 and 1")
+    if args.policy_temp <= 0:
+        raise SystemExit("--policy-temp must be above 0")
+    # One outcome is noisy (the hidden cards fell one way); the teacher's
+    # estimate averages hundreds of guesses of them. Blend the two.
+    value = torch.from_numpy((1 - args.value_mix) * data["value"] + args.value_mix * data["search_value"])
+    print(f"value target: {1 - args.value_mix:.2f} x outcome + {args.value_mix:.2f} x search estimate; "
+          f"policy temperature {args.policy_temp}")
     # Legal actions must carry all of the target's probability.
-    assert bool(((policy.float() * (~mask)).sum(-1) < 1e-3).all()), "policy target on an illegal action"
+    # Checked in chunks: a float copy of every policy at once costs gigabytes.
+    for at in range(0, n, 1 << 20):
+        chunk = slice(at, at + (1 << 20))
+        off = (policy[chunk].float() * (~mask[chunk])).sum(-1)
+        assert bool((off < 1e-3).all()), "policy target on an illegal action"
 
     gen = torch.Generator().manual_seed(args.seed)
     perm = torch.randperm(n, generator=gen)
@@ -112,10 +132,18 @@ def main():
         opt, max_lr=args.lr, total_steps=max(1, steps_per_epoch * args.epochs), pct_start=0.1
     )
 
+    def sharpen(p):
+        # The search spreads visits to explore; a temperature below 1 brings
+        # back its preference, so the policy can rank moves for a later search.
+        if args.policy_temp == 1.0:
+            return p
+        p = p.clamp_min(0) ** (1.0 / args.policy_temp)
+        return p / p.sum(-1, keepdim=True).clamp_min(1e-12)
+
     def to_device(idx):
         return (
             obs[idx].to(device, non_blocking=True).float(),
-            policy[idx].to(device, non_blocking=True).float(),
+            sharpen(policy[idx].to(device, non_blocking=True).float()),
             mask[idx].to(device, non_blocking=True),
             value[idx].to(device, non_blocking=True),
         )

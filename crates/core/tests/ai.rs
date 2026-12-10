@@ -378,12 +378,15 @@ mod guided {
 
     /// A target for the next network: gen2's value head sees almost no risk in
     /// keeping the King here, so 100 guided simulations cannot tell the moves
-    /// apart (plain ISMCTS needs about 2,000). Run with `--ignored`.
+    /// apart (plain ISMCTS needs about 2,000). Run with `--ignored`, and set
+    /// LAGRANDE_TEST_MODEL to test another network.
     #[test]
     #[ignore = "gen2's values cannot see this risk yet"]
     fn with_the_trained_network_it_throws_the_king_onto_someone_elses_trick() {
-        let Ok(net) = load_shared("../../models/gen2.lgw") else {
-            eprintln!("models/gen2.lgw not found: skipped");
+        // LAGRANDE_TEST_MODEL picks another network, e.g. ../../models/gen3.lgw.
+        let path = std::env::var("LAGRANDE_TEST_MODEL").unwrap_or("../../models/gen2.lgw".into());
+        let Ok(net) = load_shared(&path) else {
+            eprintln!("{path} not found: skipped");
             return;
         };
         let hands = [

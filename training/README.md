@@ -25,53 +25,68 @@ skipped):
 | `policy` | The teacher's move preferences over 41 actions (32 cards + 8 games + pass). For cards: ISMCTS visit counts, normalized. For choosing a game: the game the simulation picked |
 | `mask` | Which of the 41 actions were legal |
 | `value` | The points this player scored in that deal, master's doubling included, divided by 320. Lower is better: from −2.0 (the master takes all 32 cards in La Grande: −640) to 2.0 (the master takes every point of La Grande without the sweep: +640) |
+| `search_value` | Format v3: the points the teacher's search expected this player to score in the deal, on the same scale. The mean over all its simulations. For choosing a game, where no search runs, the outcome is copied |
 
 The network is an MLP (default hidden layers 512-512-256) with two outputs:
 - **Policy head:** trained with cross-entropy against the teacher's move preferences, counting legal moves only.
-- **Value head:** a plain number, trained with mean squared error against the scaled points.
+- **Value head:** a plain number, trained with mean squared error against the scaled points
+  (`value`, or a blend with `search_value`: `--value-mix`).
 
-The Rust `NeuralBot` currently plays the policy head only. The value head is
-there for the next step: guiding ISMCTS with the network.
+The Rust `NeuralBot` plays the policy head only. The guided search
+(`guided:N:PATH`, `crates/core/src/guided.rs`) uses both: the policy ranks the
+moves to try, and the value head scores positions instead of playouts.
 
-## Retraining on the final rules (gen2): the short version
+## Training gen3: the short version
 
-`models/gen1.lgw` was trained on 2 December, before three rule changes: aces in
-Jack's Ladder give another turn (and may be held back), the La Grande sweep
-(now −320, −640 for the master), and face-down piles. It still loads, because
-the encoding did not change, but it never learned those rules. Measured on the
-current rules (6 December): 357 points and 52% wins against 3 heuristic bots,
-560 points and 11.7% wins against 3 ISMCTS bots (25% would be equal).
+gen2 (6 December) imitates `ismcts:300` well enough to beat the heuristic, but
+it cannot guide a search: its policy is nearly flat and its value head misses
+risk (see [the guided search results](../docs/BENCHMARKS.md#network-guided-search-with-gen2-8-december)).
+gen3 changes the targets, not the network:
 
-1. **Put the old data aside.** `data/gen0-s1.lgd.gz` was played under the old
-   rules. Never mix it with new data. Remove it from Google Drive too.
+- **Value: blended with the teacher's estimate.** Format v3 data adds
+  `search_value`, the points the teacher's search expected the player to
+  score: the mean over every simulation, so over hundreds of guesses of the
+  hidden hands. One outcome is far noisier: the cards just happened to fall
+  that way. `--value-mix 0.5` trains on half of each, and `--value-weight 2`
+  gives the value as much weight as the policy.
+- **Policy: sharpened.** The search spreads its visits to explore.
+  `--policy-temp 0.5` squares the visit shares (and renormalizes them), so the
+  policy ranks moves clearly enough to steer a search.
+- **More data from a stronger teacher.** 6,000 matches by `ismcts:1000`
+  (about 3.7 million samples), plus gen2's 2.5 million. gen2's files are
+  format v2: they load, with the outcome used for both value targets.
+
+1. **Generate the data on your PC** (about 25 minutes per file on 4 cores,
+   about 2.5 hours in all, about 250 MB):
    ```powershell
-   New-Item -ItemType Directory -Force data/old-rules; Move-Item data/gen0-s1.lgd.gz data/old-rules/
+   foreach ($s in 21..26) { cargo run --release -p lagrande-train -- generate --matches 1000 --teacher ismcts:1000 --seed $s --out data/gen3-s$s.lgd.gz }
    ```
-2. **Generate new data on your PC.** Four files of 1,000 matches, one seed
-   each: about 13 minutes per file on 4 cores (about 50 minutes in all),
-   2.5 million samples, about 160 MB.
+2. **Train in Colab.** Upload `data/gen3-*.lgd.gz` and `data/gen2-*.lgd.gz` to
+   `MyDrive/LaGrande/data/`, plus the updated `training/` folder (the trainer
+   needs the new flags). Open `training/colab.ipynb`: `NAME` is already
+   `'gen3'`, and the Train cell uses the gen3 recipe. Run the cells with a GPU
+   runtime. With about 6 million samples, an epoch takes a few minutes on a T4.
+3. **Benchmark on your PC.** Download `gen3.lgw` into `models/`, then:
    ```powershell
-   foreach ($s in 11..14) { cargo run --release -p lagrande-train -- generate --matches 1000 --teacher ismcts:300 --seed $s --out data/gen2-s$s.lgd.gz }
-   ```
-3. **Train in Colab.** Upload the four files to `MyDrive/LaGrande/data/`. Open
-   `training/colab.ipynb` and set `NAME = 'gen2'` in the first cell. Run the
-   cells with a GPU runtime. Start from scratch: no `--resume`, so nothing
-   learned under the old rules carries over.
-4. **Benchmark on your PC.** Download `gen2.lgw` into `models/`, then:
-   ```powershell
-   cargo run --release -p lagrande-sim -- --matches 1000 --bots nn:models/gen2.lgw,heuristic,heuristic,heuristic
+   cargo run --release -p lagrande-sim -- --matches 400 --bots nn:models/gen3.lgw,nn:models/gen2.lgw,heuristic,heuristic
    ```
    ```powershell
-   cargo run --release -p lagrande-sim -- --matches 1000 --bots nn:models/gen2.lgw,nn:models/gen1.lgw,heuristic,heuristic
+   cargo run --release -p lagrande-sim -- --matches 100 --seed 500 --bots guided:100:models/gen3.lgw,ismcts,ismcts,ismcts
    ```
-   Keep gen2 if it scores fewer points than gen1 in the head-to-head, with
-   error bars that don't overlap.
-5. **Ship it to the browser.** From `client/`:
    ```powershell
-   $env:LAGRANDE_MODEL = "../models/gen2.lgw"; npm run engine
+   $env:LAGRANDE_TEST_MODEL = "../../models/gen3.lgw"; cargo test --release -p lagrande-core --test ai -- --ignored
    ```
-   This copies the network to `client/public/models/bot.lgw`, which the
-   Navigator bots play.
+   The first is the head-to-head with gen2. The second is the real test: with
+   gen2, `guided:100` scored 556 against three ISMCTS bots (25% wins would be
+   equal). The third runs the ignored test, the K♥ dump gen2's values could
+   not see, with gen3.
+4. **Ship it** if it wins, from `client/`:
+   ```powershell
+   $env:LAGRANDE_MODEL = "../models/gen3.lgw"; npm run engine
+   ```
+
+gen2 was made the same way, with `--teacher ismcts:300`, seeds 11 to 14 and
+the default training flags.
 
 The rest of this file explains each step in detail.
 
@@ -162,8 +177,14 @@ clear message instead of silently producing a bad bot.
 **`.lgd` (data)**, optionally gzipped: a header followed by fixed-size records.
 
 ```
-header  "LGD1", u32 version=2, u32 obs_size=490, u32 action_size=41, u32 encoding_version=2
-record  f32[obs_size] obs, f32[action_size] policy, u8[action_size] mask, f32 value   (2169 bytes)
+header  "LGD1", u32 version=3, u32 obs_size=490, u32 action_size=41, u32 encoding_version=2
+record  f32[obs_size] obs, f32[action_size] policy, u8[action_size] mask, f32 value, f32 search_value   (2173 bytes)
+```
+
+Version 2 records (gen1 and gen2 data) end after `value` (2169 bytes). The
+trainer reads both.
+
+```
 ```
 
 **`.lgw` (model):** see the comment at the top of `crates/core/src/nn.rs`.
@@ -171,13 +192,11 @@ record  f32[obs_size] obs, f32[action_size] policy, u8[action_size] mask, f32 va
 Python standard library: it writes a fixed network, and `lagrande-train
 inspect-model` must print exactly the same numbers.
 
-## Next steps (not built yet)
+## Next steps
 
-1. **Network-guided search:** use the policy head as move priors (PUCT) and the
-   value head in place of heuristic rollouts. This removes the ceiling found in
-   the ISMCTS benchmarks, where more search barely helped because the rollouts
-   were weak.
-2. **Expert iteration:** generate data with that stronger search, train the next
-   generation, repeat.
+1. **gen3** with the recipe above. Network-guided search is built and waits
+   for a network that can steer it.
+2. **Expert iteration:** once `guided:N` beats `ismcts` with gen3, generate the
+   next data with the guided search itself and train gen4 on it, then repeat.
 3. **PyO3 bindings** for on-policy reinforcement learning (PPO) straight against
    the Rust engine from Python.

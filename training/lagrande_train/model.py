@@ -16,7 +16,7 @@ class PolicyValueNet(nn.Module):
 
     The value is the predicted points this player scores in the current deal
     (the master's doubling included) divided by POINT_SCALE (320). Lower is
-    better; it ranges from about -0.625 (winning Jack's Ladder as master) to
+    better; it ranges from -2.0 (sweeping La Grande as master) to
     2.0 (every point of La Grande as master).
     Only ``nn.Linear`` + ``ReLU`` are used so the Rust side can run it without
     any ML library. Changing the architecture means changing ``nn.rs`` too.
