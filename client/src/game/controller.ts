@@ -1,7 +1,7 @@
 // Runs a match: asks the engine for bot moves, turns events into animations
 // and sounds, and exposes a snapshot for the React UI.
 import { EngineClient } from "../engine/client";
-import { OnlineClient, serverUrl, type Link } from "../engine/online";
+import { OnlineClient, loadServerConfig, serverUrl, type Link } from "../engine/online";
 import type {
   Draw,
   Action,
@@ -360,7 +360,7 @@ export class Controller {
 
   async init() {
     try {
-      await this.engine.init();
+      await Promise.all([this.engine.init(), loadServerConfig()]);
       const contracts = await this.engine.contracts();
       this.applySettings(this.snap.settings);
       this.set({ ready: true, contracts, modelLoaded: this.engine.model !== null });

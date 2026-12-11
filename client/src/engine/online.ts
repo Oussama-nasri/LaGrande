@@ -5,14 +5,33 @@ import type { ClientMsg, ServerMsg } from "./protocol";
 
 export type Link = "connecting" | "open" | "reconnecting" | "unreachable";
 
+let deployedUrl: string | null = null;
+
 /**
- * Where the server is. A deployed build sets VITE_SERVER_URL; in development
- * it is the local server (`npm run server`) on the same host, so a phone on
- * the same Wi-Fi reaches it too.
+ * Reads `config.json`, which the AWS deployment writes next to the game with
+ * the WebSocket address of its stage. One build then serves every stage. No
+ * file (local development) is fine.
+ */
+export async function loadServerConfig(): Promise<void> {
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}config.json`, { cache: "no-store" });
+    if (!res.ok) return;
+    const config = (await res.json()) as { serverUrl?: unknown };
+    if (typeof config.serverUrl === "string" && /^wss?:\/\//.test(config.serverUrl)) deployedUrl = config.serverUrl;
+  } catch {
+    // Vite answers a missing file with the page itself: not JSON, so no config.
+  }
+}
+
+/**
+ * Where the server is: VITE_SERVER_URL if the build set it, else the deployed
+ * stage's address from `config.json`, else the local server (`npm run server`)
+ * on the same host, so a phone on the same Wi-Fi reaches it too.
  */
 export function serverUrl(): string {
   const configured = import.meta.env.VITE_SERVER_URL as string | undefined;
   if (configured) return configured;
+  if (deployedUrl) return deployedUrl;
   const secure = location.protocol === "https:";
   return `${secure ? "wss" : "ws"}://${location.hostname || "localhost"}:8787`;
 }
@@ -76,17 +95,17 @@ export class OnlineClient {
       this.pingTimer = window.setInterval(() => this.ping(), PING_MS);
     };
     ws.onmessage = (e) => {
-      let msg: ServerMsg;
+      let parsed: ServerMsg | { type: "batch"; msgs: ServerMsg[] };
       try {
-        msg = JSON.parse(e.data as string) as ServerMsg;
+        parsed = JSON.parse(e.data as string);
       } catch {
         return;
       }
-      if (msg.type === "pong") {
-        clearTimeout(this.pongTimer);
-        return;
+      // The AWS server packs a move and the bot turns after it into one batch.
+      for (const msg of parsed.type === "batch" ? parsed.msgs : [parsed]) {
+        if (msg.type === "pong") clearTimeout(this.pongTimer);
+        else this.onMessage(msg);
       }
-      this.onMessage(msg);
     };
     ws.onclose = () => {
       if (this.ws !== ws) return;

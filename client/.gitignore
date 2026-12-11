@@ -2,4 +2,5 @@ node_modules/
 dist/
 # built by scripts/build-engine.mjs
 public/engine/*.wasm
-public/models/*.lgw
+# public/models/bot.lgw is tracked on purpose: it is the network the deployed
+# game and the AWS server ship (copied from models/ by build-engine.mjs).
