@@ -16,6 +16,9 @@ use crate::view::PlayerView;
 /// back to 0.
 pub const RESET_TOTALS: [i32; 3] = [500, 1000, 1500];
 
+/// How many finished deals [`Match::recent_points`] looks back over.
+pub const RECENT_DEALS: usize = 3;
+
 /// Adds a deal's points to the match totals. Returns the seats that landed
 /// exactly on one of [`RESET_TOTALS`] and went back to 0.
 pub fn add_points(totals: &mut [i32; NUM_PLAYERS], points: [i32; NUM_PLAYERS]) -> Vec<Seat> {
@@ -311,6 +314,17 @@ impl Match {
         self.totals
     }
 
+    /// Points each seat scored over the last [`RECENT_DEALS`] finished deals.
+    pub fn recent_points(&self) -> [i32; NUM_PLAYERS] {
+        let mut sums = [0; NUM_PLAYERS];
+        for deal in self.history.iter().rev().take(RECENT_DEALS) {
+            for (sum, points) in sums.iter_mut().zip(deal.points) {
+                *sum += points;
+            }
+        }
+        sums
+    }
+
     pub fn history(&self) -> &[DealSummary] {
         &self.history
     }
@@ -526,6 +540,7 @@ impl Match {
             moves: deal.map(|d| d.moves().to_vec()).unwrap_or_default(),
             deal_points: deal.map_or([0; NUM_PLAYERS], Deal::points),
             totals: self.totals,
+            recent_points: self.recent_points(),
             legal,
         }
     }

@@ -2,7 +2,7 @@
 // and drawn as crisp SVG squares, so they match the pixel cards on the table.
 import type { Contract } from "../engine/protocol";
 
-const COLORS: Record<string, string> = {
+export const COLORS: Record<string, string> = {
   g: "#ffc23d", // gold
   o: "#d9821f", // deep gold
   a: "#f07d14", // amber (diamonds)

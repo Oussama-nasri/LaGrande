@@ -1,7 +1,8 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import type { Contract } from "../engine/protocol";
 import type { DealResult, Snapshot } from "../game/controller";
-import { GameSigil, Spark } from "./icons";
+import { GameSigil, PixelArt, Spark } from "./icons";
+import { MARK_ART, MARKS_FROM_DEAL } from "../game/marks";
 import { MatchReportBlock } from "./stats";
 import { Sticker, stickerFor } from "./stickers";
 import { play } from "../audio/sound";
@@ -63,9 +64,9 @@ export function DealResultPanel({ snap, result, onContinue }: { snap: Snapshot; 
   // The crown: who leads alone now, and who did before this deal.
   const before = totals.map((total, s) => (result.resets.find((r) => r.seat === s)?.from ?? total) - result.points[s]);
   const king = soleLeader(totals);
-  const stolen = result.dealNumber > 1 && result.dealNumber < 32 && king !== null && king !== soleLeader(before);
+  const stolen = result.dealNumber > MARKS_FROM_DEAL && result.dealNumber < 32 && king !== null && king !== soleLeader(before);
   const worst = Math.max(...totals);
-  const last = totals.filter((p) => p === worst).length === 1 ? totals.indexOf(worst) : null;
+  const last = result.dealNumber >= MARKS_FROM_DEAL && totals.filter((p) => p === worst).length === 1 ? totals.indexOf(worst) : null;
   return (
     <div className="scrim">
       <div className="panel result" role="dialog" aria-label={t("result.aria")}>
@@ -83,7 +84,7 @@ export function DealResultPanel({ snap, result, onContinue }: { snap: Snapshot; 
         ))}
         {stolen && (
           <p className="crown-note">
-            <Sticker id="king" size={1} /> {t("result.crown", snap.names[king], king === snap.me)}
+            <PixelArt art={MARK_ART.crown} size={2} /> {t("result.crown", snap.names[king], king === snap.me)}
           </p>
         )}
         <table className="result-table">
@@ -93,10 +94,11 @@ export function DealResultPanel({ snap, result, onContinue }: { snap: Snapshot; 
           <tbody>
             {order.map((seat) => {
               const reset = result.resets.find((r) => r.seat === seat);
+              const mark = result.marks[seat];
               return (
               <tr key={seat} className={seat === snap.me ? "me" : ""}>
                 <td>
-                  {seat === king ? <Sticker id="king" size={1} /> : seat === last ? <Sticker id="potato" size={1} /> : <span className="no-sticker" />}
+                  {mark ? <span className="mark" title={t(`mark.${mark}`)}><PixelArt art={MARK_ART[mark]} size={2} /></span> : seat === last ? <Sticker id="potato" size={1} /> : <span className="no-sticker" />}
                   {snap.names[seat]}
                   {seat === result.master && <span className="tag">{t("result.masterTag")}</span>}
                 </td>

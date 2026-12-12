@@ -56,6 +56,8 @@ export interface PlayerView {
   moves: [Seat, Card | null][];
   deal_points: number[];
   totals: number[];
+  /** Points over the last three finished games. */
+  recent_points: number[];
   legal: Action[];
 }
 

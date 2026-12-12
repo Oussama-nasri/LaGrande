@@ -11,6 +11,8 @@ import { Application, Container, Graphics, Sprite, Text, Texture, type Federated
 import gsap from "gsap";
 import type { Card, Contract, Seat } from "../engine/protocol";
 import type { TableModel } from "../game/model";
+import { MARK_ART, type Mark } from "../game/marks";
+import { COLORS } from "../ui/icons";
 import { LADDER_ORDER, SUITS, TRICK_ORDER, rankOf, sortHand, suitOf } from "../game/cards";
 import { CARD_H, CARD_W, cardTextures, suitCanvas, type CardTextures } from "./cardArt";
 import { CrtFilter, NebulaSky, type Mood } from "./fx";
@@ -249,6 +251,18 @@ class CardSprite extends Container {
   }
 }
 
+/** One of the signs beside a name, as chunky pixels around (0, 0). */
+function markSprite(id: keyof typeof MARK_ART): Graphics {
+  const art = MARK_ART[id], k = 2.5;
+  const g = new Graphics();
+  art.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] !== ".") g.rect((x - row.length / 2) * k, (y - art.length / 2) * k, k + 0.05, k + 0.05).fill(COLORS[row[x]]);
+    }
+  });
+  return g;
+}
+
 /** A player's constellation, name and score. */
 class Constellation extends Container {
   private lines = new Graphics();
@@ -261,6 +275,11 @@ class Constellation extends Container {
   private lit = 0;
   private shown = { total: 0 };
   private total = 0;
+  /** Left of the name: crown, comet or both. Right of it: the master's target. */
+  private markArt: Graphics | null = null;
+  private mark: Mark | null = null;
+  private target = markSprite("target");
+  private master = false;
 
   constructor(private rel: number, starTexture: Texture, haloTexture: Texture) {
     super();
@@ -286,11 +305,36 @@ class Constellation extends Container {
     this.tagText = pixelText("", { fontFamily: "Pixelify Sans", fontWeight: "700", fontSize: 12, fill: P.cyan, letterSpacing: 1.5, shadow: 2 });
     this.tagText.anchor.set(0.5);
     this.tagText.y = -58;
-    this.addChild(this.nameText, this.totalText, this.tagText);
+    this.target.visible = false;
+    this.addChild(this.nameText, this.totalText, this.tagText, this.target);
   }
 
-  update(name: string, total: number, lit: number, tags: string[], active: boolean) {
+  private updateSigns(mark: Mark | null, master: boolean) {
+    if (mark !== this.mark) {
+      this.markArt?.destroy();
+      this.markArt = mark && this.addChild(markSprite(mark));
+      this.mark = mark;
+      if (this.markArt) this.popSign(this.markArt);
+    }
+    if (master !== this.master) {
+      this.master = this.target.visible = master;
+      if (master) this.popSign(this.target);
+    }
+    // Beside the name; a long name leaves room only beside the points below it.
+    const half = this.nameText.width / this.nameText.scale.x / 2;
+    const long = half > 62;
+    const x = Math.round((long ? 46 : half) + 24), y = long ? 44 : 16;
+    this.markArt?.position.set(-x, y);
+    this.target.position.set(x, y);
+  }
+
+  private popSign(sign: Graphics) {
+    gsap.fromTo(sign.scale, { x: 2.6, y: 2.6 }, { x: 1, y: 1, duration: 0.7, ease: "elastic.out(1, 0.45)" });
+  }
+
+  update(name: string, total: number, lit: number, tags: string[], active: boolean, mark: Mark | null = null, master = false) {
     setText(this.nameText, name);
+    this.updateSigns(mark, master);
     setText(this.tagText, tags.join("  ·  "));
     if (total !== this.total) {
       const up = total > this.total;
@@ -1113,6 +1157,8 @@ export class Table {
         model.phase === "playing" ? lit : 0,
         tags,
         model.toPlay === seat && model.phase !== "finished",
+        model.marks[seat],
+        model.master === seat && !model.hideMaster,
       );
     }
   }

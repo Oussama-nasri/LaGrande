@@ -4,6 +4,8 @@ import type { Controller, Snapshot, Speed } from "../game/controller";
 import type { LastTrick } from "../game/model";
 import { cardImage } from "../table/cardArt";
 import { LANGS, gameDesc, gameName, t, type Lang } from "../i18n";
+import { MARK_ART } from "../game/marks";
+import { PixelArt } from "./icons";
 import { Rich } from "../i18n/Rich";
 import { play } from "../audio/sound";
 
@@ -95,6 +97,14 @@ export function RulesModal({ snap, onClose }: { snap: Snapshot; onClose: () => v
           {p("rules.tricks")}
           <h3>{t("rules.piles.h")}</h3>
           {p("rules.piles")}
+          <h3>{t("rules.reset.h")}</h3>
+          {p("rules.reset")}
+          <h3>{t("rules.marks.h")}</h3>
+          <ul className="marks-list">
+            {(["crown", "comet", "blaze", "target"] as const).map((id) => (
+              <li key={id}><span><PixelArt art={MARK_ART[id]} size={2} /></span> {t(`mark.${id}`)}</li>
+            ))}
+          </ul>
         </section>
         <section>
           <h3>{t("rules.games.h")}</h3>
@@ -110,10 +120,6 @@ export function RulesModal({ snap, onClose }: { snap: Snapshot; onClose: () => v
           {p("rules.aces")}
           <h3>{t("rules.sweep.h")}</h3>
           {p("rules.sweep")}
-        </section>
-        <section>
-          <h3>{t("rules.reset.h")}</h3>
-          {p("rules.reset")}
         </section>
         <section className="keys">
           <h3>{t("rules.keys.h")}</h3>

@@ -432,6 +432,21 @@ fn a_real_match_resets_and_says_so() {
 }
 
 #[test]
+fn recent_points_cover_the_last_three_deals() {
+    let mut bots = random_bots(5);
+    let mut game = Match::new(5, RuleConfig::default());
+    assert_eq!(game.view(0).recent_points, [0; 4]);
+    while let Some(seat) = game.current_player() {
+        let action = bots[seat].choose(&game.view(seat));
+        game.apply(seat, action).unwrap();
+        let history = game.history();
+        let last = &history[history.len().saturating_sub(3)..];
+        let expected: [i32; 4] = std::array::from_fn(|s| last.iter().map(|d| d.points[s]).sum());
+        assert_eq!(game.view(0).at_the_table().recent_points, expected);
+    }
+}
+
+#[test]
 fn illegal_actions_are_rejected_without_changing_state() {
     let mut game = Match::new(5, RuleConfig::default());
     assert_eq!(game.phase(), Phase::ChoosingContract);

@@ -1,4 +1,5 @@
 import type { Card, Contract, Phase, PlayerView, Seat } from "../engine/protocol";
+import { marksOf, type Mark } from "./marks";
 
 /** Everything the table draws. Built from a PlayerView, then stepped by events. */
 export interface TableModel {
@@ -17,6 +18,8 @@ export interface TableModel {
   tricksWon: number[];
   finished: Seat[];
   totals: number[];
+  /** Who leads the match and who is on form, by seat. */
+  marks: (Mark | null)[];
   toPlay: Seat | null;
   /** The human's legal cards when it is their turn to play, else null. */
   playable: Card[] | null;
@@ -62,6 +65,7 @@ export function modelFromView(view: PlayerView, names: string[]): TableModel {
     tricksWon: [...(view.tricks_won ?? [0, 0, 0, 0])],
     finished: [...view.finished],
     totals: [...view.totals],
+    marks: marksOf(view),
     toPlay: view.phase === "choosing_contract" ? view.master : view.to_play,
     playable,
     passing: myTurn ? passingFor(view) : null,
@@ -79,6 +83,7 @@ export function cloneModel(m: TableModel): TableModel {
     tricksWon: [...m.tricksWon],
     finished: [...m.finished],
     totals: [...m.totals],
+    marks: [...m.marks],
     playable: m.playable ? [...m.playable] : null,
   };
 }

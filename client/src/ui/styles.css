@@ -624,6 +624,7 @@ b { color: var(--gold); font-weight: 700; }
 }
 
 /* The crown during the match, on each deal's result. */
+.result-table .mark { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin-inline-end: 0.45rem; vertical-align: middle; }
 .result-table .sticker, .no-sticker { display: inline-block; width: 26px; height: 26px; margin-inline-end: 0.45rem; vertical-align: middle; }
 .result-table .sticker { filter: none; }
 .crown-note { display: flex; justify-content: center; align-items: center; gap: 0.5rem; margin: -0.2rem 0 0.6rem; font-family: var(--display); font-size: 1.5rem; line-height: 1; color: var(--gold); animation: pop-in 0.5s var(--pop) 0.45s both; }
@@ -680,6 +681,9 @@ b { color: var(--gold); font-weight: 700; }
 .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; line-height: 1.45; font-size: 0.95rem; }
 .rules h3 { font-family: var(--display); font-weight: 400; font-size: 1.8rem; line-height: 1; color: var(--cyan); margin: 0.9rem 0 0.2rem; }
 .rules p { margin: 0; color: var(--paper); opacity: 0.88; }
+.marks-list { list-style: none; padding: 0; margin: 0.3rem 0 0; display: grid; gap: 0.35rem; }
+.marks-list li { display: flex; align-items: center; gap: 0.6rem; }
+.marks-list span { flex: 0 0 32px; display: flex; justify-content: center; }
 .rules .keys { grid-column: 1 / -1; padding-top: 0.4rem; }
 .games-list { margin: 0; padding-inline-start: 1.3rem; color: var(--paper); opacity: 0.88; }
 .games-list li { margin-bottom: 0.25rem; }

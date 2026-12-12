@@ -121,6 +121,7 @@ pub fn view_in_deal(base: &PlayerView, deal: &Deal, seat: Seat) -> PlayerView {
         moves: deal.moves().to_vec(),
         deal_points: deal.points(),
         totals: base.totals,
+        recent_points: base.recent_points,
         legal,
     }
 }

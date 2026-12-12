@@ -19,6 +19,7 @@ import type {
 } from "../engine/protocol";
 import { play, setVolume } from "../audio/sound";
 import type { Table } from "../table/Table";
+import { MARKS_FROM_DEAL, marksOf, type Mark } from "./marks";
 import { cloneModel, modelFromView, passingFor, type LastTrick, type Passing, type TableModel } from "./model";
 import { SUIT_SYMBOL, cardLabel, exhaustedSets, suitOf, type SuitLetter } from "./cards";
 import { botNames, browserLang, gameDesc, gameName, loadScriptFonts, playerName, setLang, t, type Lang } from "../i18n";
@@ -50,6 +51,8 @@ export interface DealResult {
   sweptBy: Seat | null;
   /** Who landed exactly on 500, 1000 or 1500 and went back to 0, and from what. */
   resets: { seat: Seat; from: number }[];
+  /** The crown and comet signs after this deal, by seat. */
+  marks: (Mark | null)[];
 }
 
 /** Online play, as the screens need it. */
@@ -654,6 +657,7 @@ export class Controller {
       case "deal_ended": {
         const resets = ev.resets.map((seat) => ({ seat, from: m.totals[seat] + ev.points[seat] }));
         m.totals = [...ev.totals];
+        m.marks = marksOf(finalState.view);
         m.toPlay = null;
         this.model = m;
         await this.table.render(m);
@@ -667,6 +671,7 @@ export class Controller {
           dealNumber: view.deals_played,
           sweptBy: this.sweptBy,
           resets,
+          marks: m.marks,
         };
         this.announce(this.record?.dealEnded(ev.contract, ev.points, ev.totals, view.deals_played, m.master, this.sweptBy) ?? []);
         this.sweptBy = null;
@@ -677,6 +682,8 @@ export class Controller {
           this.set({ dealResult: result });
         });
         this.set({ dealResult: null });
+        // Say what the signs mean when they first appear.
+        if (view.deals_played === MARKS_FROM_DEAL) this.notice(t("notice.marks"), 7000);
         return;
       }
       case "master_changed": {

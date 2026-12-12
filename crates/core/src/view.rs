@@ -45,6 +45,10 @@ pub struct PlayerView {
     /// Points scored in the current deal, the master's doubling included.
     pub deal_points: [i32; NUM_PLAYERS],
     pub totals: [i32; NUM_PLAYERS],
+    /// Points scored over the last [`RECENT_DEALS`](crate::game::RECENT_DEALS)
+    /// finished deals: who is on form right now.
+    #[serde(default)]
+    pub recent_points: [i32; NUM_PLAYERS],
     /// Legal actions, filled only when it is this seat's turn.
     pub legal: Vec<Action>,
 }

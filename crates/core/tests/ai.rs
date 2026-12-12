@@ -121,6 +121,7 @@ fn view_of(deal: &Deal, seat: Seat) -> PlayerView {
         moves: deal.moves().to_vec(),
         deal_points: deal.points(),
         totals: [0; 4],
+        recent_points: [0; 4],
         legal,
     }
 }

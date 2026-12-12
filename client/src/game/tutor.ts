@@ -429,6 +429,7 @@ export class Tutor {
       tricksWon: [...this.tricksWon],
       finished: [],
       totals: [0, 0, 0, 0],
+      marks: [null, null, null, null],
       toPlay: this.toPlay,
       playable,
       passing: null,
