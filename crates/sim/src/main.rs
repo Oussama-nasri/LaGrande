@@ -120,8 +120,12 @@ fn print_event(event: &Event) {
             contract,
             points,
             totals,
+            resets,
         } => {
-            println!("  {contract} points {points:?}   totals {totals:?}")
+            println!("  {contract} points {points:?}   totals {totals:?}");
+            for seat in resets {
+                println!("  seat {seat} hit a reset total: back to 0");
+            }
         }
         Event::MasterChanged { master } => println!("\n=== seat {master} becomes master ==="),
         Event::MatchEnded { totals, winners } => {
@@ -132,7 +136,8 @@ fn print_event(event: &Event) {
 
 /// Every deal must hand out its contract's base points (1,960 per match, 490
 /// per master, unless someone swept La Grande), each seat's score must be its
-/// base score doubled for the master, and the totals must add up.
+/// base score doubled for the master, and the totals must add up, going back
+/// to 0 from exactly 500, 1000 or 1500.
 fn check_scores(game: &Match) {
     for d in game.history() {
         let base: i32 = d.base_points.iter().sum();
@@ -148,9 +153,18 @@ fn check_scores(game: &Match) {
             );
         }
     }
-    let sum: [i32; NUM_PLAYERS] =
-        std::array::from_fn(|s| game.history().iter().map(|d| d.points[s]).sum());
-    assert_eq!(sum, game.totals(), "totals are the sum of the deals");
+    let mut totals = [0; NUM_PLAYERS];
+    for d in game.history() {
+        for (seat, total) in totals.iter_mut().enumerate() {
+            *total += d.points[seat];
+            let reset = matches!(*total, 500 | 1000 | 1500);
+            assert_eq!(d.resets.contains(&seat), reset, "resets are recorded");
+            if reset {
+                *total = 0;
+            }
+        }
+    }
+    assert_eq!(totals, game.totals(), "totals are the deals added up");
 }
 
 /// Per line-up slot (not per seat) results.

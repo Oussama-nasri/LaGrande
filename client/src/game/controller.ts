@@ -48,6 +48,8 @@ export interface DealResult {
   dealNumber: number;
   /** La Grande: the seat that took all 32 cards, if any. */
   sweptBy: Seat | null;
+  /** Who landed exactly on 500, 1000 or 1500 and went back to 0, and from what. */
+  resets: { seat: Seat; from: number }[];
 }
 
 /** Online play, as the screens need it. */
@@ -650,6 +652,7 @@ export class Controller {
         return;
       }
       case "deal_ended": {
+        const resets = ev.resets.map((seat) => ({ seat, from: m.totals[seat] + ev.points[seat] }));
         m.totals = [...ev.totals];
         m.toPlay = null;
         this.model = m;
@@ -663,11 +666,12 @@ export class Controller {
           totals: ev.totals,
           dealNumber: view.deals_played,
           sweptBy: this.sweptBy,
+          resets,
         };
         this.announce(this.record?.dealEnded(ev.contract, ev.points, ev.totals, view.deals_played, m.master, this.sweptBy) ?? []);
         this.sweptBy = null;
         const humanPts = ev.points[this.me];
-        play(humanPts < 0 || (humanPts === 0 && ev.contract !== "jacks_ladder") ? "chime" : humanPts > 0 ? "penalty" : "collect");
+        play(ev.resets.includes(this.me) || humanPts < 0 || (humanPts === 0 && ev.contract !== "jacks_ladder") ? "chime" : humanPts > 0 ? "penalty" : "collect");
         await new Promise<void>((resolve) => {
           this.continueResolve = resolve;
           this.set({ dealResult: result });

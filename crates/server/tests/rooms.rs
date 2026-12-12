@@ -31,14 +31,14 @@ impl Harness {
 
     /// Sends a message and returns what `conn` itself got back.
     fn send(&mut self, conn: &str, msg: serde_json::Value) -> Vec<ServerMsg> {
-        let out = handle(
+        let out = pollster::block_on(handle(
             &mut self.store,
             &self.bots,
             &conn.to_string(),
             &msg.to_string(),
             self.now,
             &mut self.rng,
-        );
+        ));
         let mut mine = Vec::new();
         for o in out {
             if o.to == conn {
@@ -50,7 +50,7 @@ impl Harness {
     }
 
     fn drop_conn(&mut self, conn: &str) {
-        for o in disconnected(&mut self.store, &conn.to_string(), self.now) {
+        for o in pollster::block_on(disconnected(&mut self.store, &conn.to_string(), self.now)) {
             self.inbox.entry(o.to).or_default().push(o.msg);
         }
     }
@@ -384,4 +384,33 @@ fn rooms_expire() {
     assert_eq!(h.store.rooms(), 1);
     h.store.expire(h.now + 25 * 3600 * 1000);
     assert_eq!(h.store.rooms(), 0);
+}
+
+#[test]
+fn a_database_outage_is_reported_not_panicked() {
+    let mut h = Harness::new();
+    let (code, _) = h.create("a", "A");
+    h.store.outage = true;
+    let got = h.send("b", json!({ "type": "join", "room": code, "name": "B" }));
+    assert_eq!(error_code(&got), Some(ErrorCode::Busy));
+    h.store.outage = false;
+    assert_eq!(
+        error_code(&h.send("b", json!({ "type": "join", "room": code, "name": "B" }))),
+        None
+    );
+}
+
+/// Lambda's runtime moves the handler between threads, so its future must be `Send`.
+#[test]
+fn the_handler_future_is_send() {
+    fn assert_send<T: Send>(_: &T) {}
+    let mut store = MemoryStore::default();
+    let bots = Bots::new(None);
+    let mut rng = StdRng::seed_from_u64(0);
+    let conn = "c".to_string();
+    let fut = handle(&mut store, &bots, &conn, "{}", 0, &mut rng);
+    assert_send(&fut);
+    drop(fut);
+    let fut = disconnected(&mut store, &conn, 0);
+    assert_send(&fut);
 }

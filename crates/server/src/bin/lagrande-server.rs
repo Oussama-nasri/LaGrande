@@ -125,7 +125,7 @@ fn serve(
             Ok(Message::Text(text)) => {
                 let mut s = shared.lock().unwrap();
                 let Shared { store, rng, .. } = &mut *s;
-                let out = handle(store, bots, &conn, &text, now_ms(), rng);
+                let out = pollster::block_on(handle(store, bots, &conn, &text, now_ms(), rng));
                 s.deliver(out);
             }
             Ok(Message::Close(_)) => return Ok(()),
@@ -142,7 +142,7 @@ fn serve(
 
     let mut s = shared.lock().unwrap();
     s.senders.remove(&conn);
-    let out = disconnected(&mut s.store, &conn, now_ms());
+    let out = pollster::block_on(disconnected(&mut s.store, &conn, now_ms()));
     s.deliver(out);
     println!("{conn}: gone");
     result

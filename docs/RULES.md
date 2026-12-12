@@ -12,6 +12,11 @@ When a rule changes, change this file and the engine's tests together.
 - Trick rank, high to low: **A > 10 > K > Q > J > 9 > 8 > 7**.
 - **Points are bad.** The player with the lowest total after the match wins
   (a tie is a shared win). Totals can go below zero because of Jack's Ladder.
+- **Back to zero.** A player whose match total is **exactly 500, 1000 or 1500**
+  when a deal ends goes back to **0** (`game::RESET_TOTALS`). Only the total
+  after the whole deal counts, the master's doubling included; passing over one
+  of these numbers changes nothing. Landing on one from above counts too.
+  There is no reset at other multiples, such as 2000 or −500.
 
 ## Match structure
 
@@ -104,3 +109,4 @@ tables above, so a master's 8 deals hand out 640 − 150 = **490** points (1,960
 per match). The one exception is a La Grande where one player took everything:
 that deal hands out −320 instead of 320. A player's score in a deal is their
 base score, doubled if they are the master. The engine's tests check both.
+A match total is the sum of those scores since the player's last reset to 0.

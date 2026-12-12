@@ -8,6 +8,7 @@
 //! in-memory store here behaves the same, so the tests cover the retry.
 
 use std::collections::HashMap;
+use std::future::Future;
 
 use rand::Rng;
 
@@ -18,21 +19,43 @@ use lagrande_core::Seat;
 /// A stored room and the version it was read at.
 pub type Versioned = (Room, u64);
 
-/// Another writer saved the room first.
+/// Why a store call failed.
 #[derive(Debug)]
-pub struct Conflict;
+pub enum StoreError {
+    /// Another writer saved the room first: run the message again.
+    Conflict,
+    /// The database could not be reached or refused the call.
+    Unavailable(String),
+}
+
+pub type StoreResult<T> = Result<T, StoreError>;
 
 /// Where rooms and connection bindings live: memory locally, DynamoDB on AWS.
-pub trait Store {
-    fn load(&mut self, code: &str) -> Option<Versioned>;
+///
+/// The calls are async because DynamoDB's are. Their futures must be `Send`
+/// so a multi-threaded runtime (Lambda's tokio) can move them between threads.
+pub trait Store: Send {
+    fn load(&mut self, code: &str) -> impl Future<Output = StoreResult<Option<Versioned>>> + Send;
     /// Saves `room` if its stored version is still `expected` (`None`: it must
     /// not exist yet). Returns the new version.
-    fn save(&mut self, room: &Room, expected: Option<u64>) -> Result<u64, Conflict>;
-    fn delete(&mut self, code: &str);
+    fn save(
+        &mut self,
+        room: &Room,
+        expected: Option<u64>,
+    ) -> impl Future<Output = StoreResult<u64>> + Send;
+    fn delete(&mut self, code: &str) -> impl Future<Output = StoreResult<()>> + Send;
     /// The room and seat a connection belongs to.
-    fn binding(&mut self, conn: &str) -> Option<(String, Seat)>;
-    fn bind(&mut self, conn: &str, code: &str, seat: Seat);
-    fn unbind(&mut self, conn: &str);
+    fn binding(
+        &mut self,
+        conn: &str,
+    ) -> impl Future<Output = StoreResult<Option<(String, Seat)>>> + Send;
+    fn bind(
+        &mut self,
+        conn: &str,
+        code: &str,
+        seat: Seat,
+    ) -> impl Future<Output = StoreResult<()>> + Send;
+    fn unbind(&mut self, conn: &str) -> impl Future<Output = StoreResult<()>> + Send;
 }
 
 /// Letters that cannot be mistaken for each other when read aloud or typed (no 0/O, 1/I/L).
@@ -60,67 +83,106 @@ pub fn normalize_code(code: &str) -> String {
 
 const ATTEMPTS: usize = 4;
 
+fn reply(conn: &ConnId, code: ErrorCode, message: impl Into<String>) -> Vec<Out> {
+    vec![Out {
+        to: conn.clone(),
+        msg: ServerMsg::error(code, message),
+    }]
+}
+
+/// What the player sees when the database fails: try again shortly.
+fn trouble(conn: &ConnId, e: StoreError) -> Vec<Out> {
+    let detail = match e {
+        StoreError::Conflict => "the room is busy".to_string(),
+        StoreError::Unavailable(why) => why,
+    };
+    reply(
+        conn,
+        ErrorCode::Busy,
+        format!("server trouble, try again ({detail})"),
+    )
+}
+
 /// Handles one message from `conn`. Returns what to send, to whom.
-pub fn handle(
-    store: &mut impl Store,
+pub async fn handle<S: Store, R: Rng + Send>(
+    store: &mut S,
     bots: &Bots,
     conn: &ConnId,
     text: &str,
     now: u64,
-    rng: &mut impl Rng,
+    rng: &mut R,
 ) -> Vec<Out> {
-    let reply = |code, message: &str| {
-        vec![Out {
-            to: conn.clone(),
-            msg: ServerMsg::error(code, message),
-        }]
-    };
     let msg = match serde_json::from_str::<ClientMsg>(text) {
         Ok(msg) => msg,
-        Err(e) => return reply(ErrorCode::BadRequest, &format!("bad message: {e}")),
+        Err(e) => return reply(conn, ErrorCode::BadRequest, format!("bad message: {e}")),
     };
-    match msg {
+    match route(store, bots, conn, msg, now, rng).await {
+        Ok(out) => out,
+        Err(e) => trouble(conn, e),
+    }
+}
+
+async fn route<S: Store, R: Rng + Send>(
+    store: &mut S,
+    bots: &Bots,
+    conn: &ConnId,
+    msg: ClientMsg,
+    now: u64,
+    rng: &mut R,
+) -> StoreResult<Vec<Out>> {
+    Ok(match msg {
         ClientMsg::Ping => vec![Out {
             to: conn.clone(),
             msg: ServerMsg::Pong,
         }],
         ClientMsg::Create { name } => {
-            let mut out = leave_current(store, bots, conn, now);
+            let mut out = leave_current(store, bots, conn, now).await?;
             for _ in 0..ATTEMPTS {
                 let code = room_code(rng);
                 let (room, fx) = match Room::create(code, &name, conn, seat_token(rng), now) {
                     Ok(made) => made,
-                    Err((code, message)) => return reply(code, &message),
+                    Err((code, message)) => return Ok(reply(conn, code, message)),
                 };
                 // A code already in use fails the save: draw another.
-                if store.save(&room, None).is_ok() {
-                    out.extend(apply(store, &room.code, fx));
-                    return out;
+                match store.save(&room, None).await {
+                    Ok(_) => {
+                        out.extend(apply(store, &room.code, fx).await?);
+                        return Ok(out);
+                    }
+                    Err(StoreError::Conflict) => continue,
+                    Err(e) => return Err(e),
                 }
             }
-            out.extend(reply(ErrorCode::Busy, "could not open a room, try again"));
+            out.extend(reply(
+                conn,
+                ErrorCode::Busy,
+                "could not open a room, try again",
+            ));
             out
         }
         ClientMsg::Join { room, name } => {
-            let mut out = leave_current(store, bots, conn, now);
+            let mut out = leave_current(store, bots, conn, now).await?;
             let token = seat_token(rng);
-            out.extend(update(store, &normalize_code(&room), conn, |r| {
-                r.join(&name, conn, token.clone(), now)
-            }));
+            out.extend(
+                update(store, &normalize_code(&room), conn, |r| {
+                    r.join(&name, conn, token.clone(), now)
+                })
+                .await?,
+            );
             out
         }
         ClientMsg::Rejoin { room, token } => {
             let code = normalize_code(&room);
             let mut out = Vec::new();
-            if store.binding(conn).is_some_and(|(c, _)| c != code) {
-                out = leave_current(store, bots, conn, now);
+            if store.binding(conn).await?.is_some_and(|(c, _)| c != code) {
+                out = leave_current(store, bots, conn, now).await?;
             }
-            out.extend(update(store, &code, conn, |r| r.rejoin(&token, conn, now)));
+            out.extend(update(store, &code, conn, |r| r.rejoin(&token, conn, now)).await?);
             out
         }
         other => {
-            let Some((code, seat)) = store.binding(conn) else {
-                return reply(ErrorCode::NotInRoom, "join a room first");
+            let Some((code, seat)) = store.binding(conn).await? else {
+                return Ok(reply(conn, ErrorCode::NotInRoom, "join a room first"));
             };
             let seed = rng.gen::<u32>() as u64;
             update(store, &code, conn, |r| match &other {
@@ -132,73 +194,88 @@ pub fn handle(
                 ClientMsg::Leave => Ok(r.leave(seat, bots, now)),
                 _ => unreachable!("handled above"),
             })
+            .await?
         }
-    }
+    })
 }
 
 /// The transport lost `conn` (a closed tab, a dropped network, a timeout).
-pub fn disconnected(store: &mut impl Store, conn: &ConnId, now: u64) -> Vec<Out> {
-    let Some((code, _)) = store.binding(conn) else {
-        return Vec::new();
-    };
-    let out = update(store, &code, conn, |r| Ok(r.disconnect(conn, now)));
-    store.unbind(conn);
+pub async fn disconnected<S: Store>(store: &mut S, conn: &ConnId, now: u64) -> Vec<Out> {
+    let result: StoreResult<Vec<Out>> = async {
+        let Some((code, _)) = store.binding(conn).await? else {
+            return Ok(Vec::new());
+        };
+        let out = update(store, &code, conn, |r| Ok(r.disconnect(conn, now))).await?;
+        store.unbind(conn).await?;
+        Ok(out)
+    }
+    .await;
     // Nobody is told about errors here: the connection is gone.
-    out.into_iter().filter(|o| &o.to != conn).collect()
+    result
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|o| &o.to != conn)
+        .collect()
 }
 
 /// A connection that opens or joins another room leaves the one it was in.
 /// Returns what the others in that room are told.
-fn leave_current(store: &mut impl Store, bots: &Bots, conn: &ConnId, now: u64) -> Vec<Out> {
-    let Some((code, seat)) = store.binding(conn) else {
-        return Vec::new();
+async fn leave_current<S: Store>(
+    store: &mut S,
+    bots: &Bots,
+    conn: &ConnId,
+    now: u64,
+) -> StoreResult<Vec<Out>> {
+    let Some((code, seat)) = store.binding(conn).await? else {
+        return Ok(Vec::new());
     };
-    let out = update(store, &code, conn, |r| Ok(r.leave(seat, bots, now)));
-    store.unbind(conn);
-    out.into_iter().filter(|o| &o.to != conn).collect()
+    let out = update(store, &code, conn, |r| Ok(r.leave(seat, bots, now))).await?;
+    store.unbind(conn).await?;
+    Ok(out.into_iter().filter(|o| &o.to != conn).collect())
 }
 
 /// Loads a room, changes it, and saves it, again on a fresh copy if another
-/// writer got there first.
-fn update(
-    store: &mut impl Store,
+/// writer got there first. A refusal from the room becomes an error message
+/// for the sender; only database failures are `Err`.
+async fn update<S: Store>(
+    store: &mut S,
     code: &str,
     conn: &ConnId,
-    mut change: impl FnMut(&mut Room) -> Result<Effects, Failure>,
-) -> Vec<Out> {
-    let error = |code, message: String| {
-        vec![Out {
-            to: conn.clone(),
-            msg: ServerMsg::Error { code, message },
-        }]
-    };
+    mut change: impl FnMut(&mut Room) -> Result<Effects, Failure> + Send,
+) -> StoreResult<Vec<Out>> {
     for _ in 0..ATTEMPTS {
-        let Some((mut room, version)) = store.load(code) else {
-            return error(ErrorCode::NoRoom, format!("there is no room {code}"));
+        let Some((mut room, version)) = store.load(code).await? else {
+            return Ok(reply(
+                conn,
+                ErrorCode::NoRoom,
+                format!("there is no room {code}"),
+            ));
         };
         let fx = match change(&mut room) {
             Ok(fx) => fx,
-            Err((code, message)) => return error(code, message),
+            Err((code, message)) => return Ok(reply(conn, code, message)),
         };
         if fx.delete {
-            store.delete(code);
-            return apply(store, code, fx);
+            store.delete(code).await?;
+            return apply(store, code, fx).await;
         }
-        if store.save(&room, Some(version)).is_ok() {
-            return apply(store, code, fx);
+        match store.save(&room, Some(version)).await {
+            Ok(_) => return apply(store, code, fx).await,
+            Err(StoreError::Conflict) => continue,
+            Err(e) => return Err(e),
         }
     }
-    error(ErrorCode::Busy, "the room is busy, try again".into())
+    Ok(reply(conn, ErrorCode::Busy, "the room is busy, try again"))
 }
 
-fn apply(store: &mut impl Store, code: &str, fx: Effects) -> Vec<Out> {
+async fn apply<S: Store>(store: &mut S, code: &str, fx: Effects) -> StoreResult<Vec<Out>> {
     for conn in &fx.unbind {
-        store.unbind(conn);
+        store.unbind(conn).await?;
     }
     for (conn, seat) in &fx.bind {
-        store.bind(conn, code, *seat);
+        store.bind(conn, code, *seat).await?;
     }
-    fx.out
+    Ok(fx.out)
 }
 
 /// Rooms and bindings in memory, for the local server and the tests.
@@ -208,6 +285,8 @@ pub struct MemoryStore {
     bindings: HashMap<String, (String, Seat)>,
     /// Tests set this to make the next saves fail, as if another writer won.
     pub conflicts: usize,
+    /// Tests set this to make every call fail, as if the database were down.
+    pub outage: bool,
 }
 
 impl MemoryStore {
@@ -226,18 +305,21 @@ impl MemoryStore {
 }
 
 impl Store for MemoryStore {
-    fn load(&mut self, code: &str) -> Option<Versioned> {
-        self.rooms.get(code).cloned()
+    async fn load(&mut self, code: &str) -> StoreResult<Option<Versioned>> {
+        if self.outage {
+            return Err(StoreError::Unavailable("database down".into()));
+        }
+        Ok(self.rooms.get(code).cloned())
     }
 
-    fn save(&mut self, room: &Room, expected: Option<u64>) -> Result<u64, Conflict> {
+    async fn save(&mut self, room: &Room, expected: Option<u64>) -> StoreResult<u64> {
         if self.conflicts > 0 && expected.is_some() {
             self.conflicts -= 1;
-            return Err(Conflict);
+            return Err(StoreError::Conflict);
         }
         let current = self.rooms.get(&room.code).map(|(_, v)| *v);
         if current != expected {
-            return Err(Conflict);
+            return Err(StoreError::Conflict);
         }
         let version = current.map_or(1, |v| v + 1);
         self.rooms
@@ -245,21 +327,27 @@ impl Store for MemoryStore {
         Ok(version)
     }
 
-    fn delete(&mut self, code: &str) {
+    async fn delete(&mut self, code: &str) -> StoreResult<()> {
         self.rooms.remove(code);
         self.bindings.retain(|_, (c, _)| c != code);
+        Ok(())
     }
 
-    fn binding(&mut self, conn: &str) -> Option<(String, Seat)> {
-        self.bindings.get(conn).cloned()
+    async fn binding(&mut self, conn: &str) -> StoreResult<Option<(String, Seat)>> {
+        if self.outage {
+            return Err(StoreError::Unavailable("database down".into()));
+        }
+        Ok(self.bindings.get(conn).cloned())
     }
 
-    fn bind(&mut self, conn: &str, code: &str, seat: Seat) {
+    async fn bind(&mut self, conn: &str, code: &str, seat: Seat) -> StoreResult<()> {
         self.bindings
             .insert(conn.to_string(), (code.to_string(), seat));
+        Ok(())
     }
 
-    fn unbind(&mut self, conn: &str) {
+    async fn unbind(&mut self, conn: &str) -> StoreResult<()> {
         self.bindings.remove(conn);
+        Ok(())
     }
 }

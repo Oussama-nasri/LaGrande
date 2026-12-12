@@ -31,7 +31,9 @@ place plays by exactly the same rules.
 | `crates/sim` | **built** | Command-line bot-vs-bot simulator and benchmark |
 | `crates/train` | **built** | Self-play training-data generator and model tools |
 | `crates/wasm` | **built** | WebAssembly bindings: JSON requests in, JSON replies out, no wasm-bindgen |
-| `crates/server` | **built** (local) | Online rooms: pure room logic, a store interface, and a local WebSocket server. AWS deployment is next |
+| `crates/server` | **built** | Online rooms: pure room logic, an async store interface, and a local WebSocket server |
+| `crates/lambda` | **built** | The production server: AWS Lambda with a DynamoDB store (own workspace, builds on Linux) |
+| `infra/` | **built** | AWS CDK app: the account stack and one game stack per stage ([deploy guide](DEPLOY.md)) |
 | `crates/py` | planned | PyO3 bindings: Python gets the Rust engine at native speed |
 | `client/` | **built** | Web client: PixiJS v8 table, GSAP animation, React UI, Howler.js ([guide](../client/README.md)) |
 | `training/` | **built** | PyTorch training, `.lgw` and ONNX export, Colab notebook ([guide](../training/README.md)) |
@@ -155,8 +157,8 @@ plain threads and synchronous `tungstenite`, because tokio's Windows bindings
 need a dlltool that the GNU toolchain lacks on this PC. Nothing in it goes to
 production.
 
-**Production on AWS (phase 2), serverless so it costs almost nothing when idle
-and scales on its own:**
+**Production on AWS** (`crates/lambda`, `infra/`, [deploy guide](DEPLOY.md)),
+serverless so it costs almost nothing when idle and scales on its own:
 
 | Piece | AWS service |
 |---|---|
@@ -167,6 +169,24 @@ and scales on its own:**
 | Infrastructure | AWS CDK (TypeScript) |
 | Deployment | GitHub Actions with an OIDC role (no stored keys) |
 | Monitoring and cost | CloudWatch alarms, AWS Budgets |
+
+- **The store is async** (`hub::Store`) because DynamoDB is. Its futures are
+  `Send`, so Lambda's runtime can run them; the local server and the tests
+  drive the in-memory store with `pollster`, no runtime needed.
+- **DynamoDB, single table:** `ROOM#<code>` holds the room as JSON with a
+  `version`; `CONN#<connectionId>` maps a connection to its room and seat.
+  Both carry a `ttl`, so DynamoDB deletes abandoned rooms and dead
+  connections itself.
+- **Replies are batched:** a move and the bot turns after it reach each player
+  as one `{"type":"batch"}` message, sent to all players in parallel. A send to
+  a connection API Gateway no longer knows counts as that player leaving.
+- **Only the game's pages may connect:** `$connect` checks the `Origin`
+  header against the stage's CloudFront address.
+- **One client build for every stage:** the deployment writes `config.json`
+  (the stage's WebSocket address) next to the game, and the client reads it at
+  startup.
+- **The bots' network is compiled into the Lambda** (`include_bytes!`), so
+  there is no model file to package or download.
 
 ## Client (`client/`)
 
@@ -189,6 +209,6 @@ and scales on its own:**
 4. Training pipeline: ISMCTS self-play data, PyTorch training, Rust NeuralBot. *(done)*
 5. Network-guided ISMCTS and expert iteration (each generation teaches the next).
 6. WASM bindings and the web client against local bots. *(done)*
-7. Online play with friends: rooms, reconnects, bot stand-ins. *(built and
-   tested locally; AWS deployment next)*
+7. Online play with friends: rooms, reconnects, bot stand-ins, and its AWS
+   deployment as code. *(built)*
 8. PyO3 bindings for reinforcement learning, and an evaluation league.

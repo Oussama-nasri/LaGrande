@@ -12,6 +12,24 @@ use crate::deal::{shuffle_and_deal, Deal, Move, PlayError, PlayOutcome, TrickRec
 use crate::seat::{dealer_for, left_of, Seat, NUM_PLAYERS};
 use crate::view::PlayerView;
 
+/// A player whose match total is exactly one of these when a deal ends goes
+/// back to 0.
+pub const RESET_TOTALS: [i32; 3] = [500, 1000, 1500];
+
+/// Adds a deal's points to the match totals. Returns the seats that landed
+/// exactly on one of [`RESET_TOTALS`] and went back to 0.
+pub fn add_points(totals: &mut [i32; NUM_PLAYERS], points: [i32; NUM_PLAYERS]) -> Vec<Seat> {
+    let mut resets = Vec::new();
+    for seat in 0..NUM_PLAYERS {
+        totals[seat] += points[seat];
+        if RESET_TOTALS.contains(&totals[seat]) {
+            totals[seat] = 0;
+            resets.push(seat);
+        }
+    }
+    resets
+}
+
 /// Rule options. The defaults are the house rules in `docs/RULES.md`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RuleConfig {
@@ -134,7 +152,10 @@ pub enum Event {
         contract: Contract,
         /// Points scored, the master's doubling included.
         points: [i32; NUM_PLAYERS],
+        /// Match totals after this deal, resets applied.
         totals: [i32; NUM_PLAYERS],
+        /// Who landed exactly on 500, 1000 or 1500 and went back to 0.
+        resets: Vec<Seat>,
     },
     MasterChanged {
         master: Seat,
@@ -163,6 +184,9 @@ pub struct DealSummary {
     pub base_points: [i32; NUM_PLAYERS],
     /// Points scored, the master's doubling included.
     pub points: [i32; NUM_PLAYERS],
+    /// Who landed exactly on 500, 1000 or 1500 and went back to 0.
+    #[serde(default)]
+    pub resets: Vec<Seat>,
 }
 
 impl DealSummary {
@@ -421,14 +445,13 @@ impl Match {
     fn finish_deal(&mut self, events: &mut Vec<Event>) {
         let deal = self.deal.take().expect("a deal is in progress");
         let points = deal.points();
-        for (total, p) in self.totals.iter_mut().zip(points) {
-            *total += p;
-        }
+        let resets = add_points(&mut self.totals, points);
         self.remaining.remove(deal.contract());
         events.push(Event::DealEnded {
             contract: deal.contract(),
             points,
             totals: self.totals,
+            resets: resets.clone(),
         });
         self.history.push(DealSummary {
             master: deal.master(),
@@ -440,6 +463,7 @@ impl Match {
             swept_by: deal.swept_by(),
             base_points: deal.base_points(),
             points,
+            resets,
         });
 
         if self.remaining.is_empty() {

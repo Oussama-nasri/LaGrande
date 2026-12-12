@@ -1,0 +1,27 @@
+{
+  "name": "lagrande-infra",
+  "private": true,
+  "description": "AWS infrastructure for La Grande's online play, as code (AWS CDK)",
+  "type": "module",
+  "scripts": {
+    "build:lambda": "node scripts/build-lambda.mjs",
+    "build:client": "npm --prefix ../client run build",
+    "build": "npm run build:lambda && npm run build:client",
+    "synth": "cdk synth",
+    "diff": "cdk diff",
+    "deploy:account": "cdk deploy LaGrande-account",
+    "deploy:dev": "cdk deploy LaGrande-dev",
+    "deploy:prod": "cdk deploy LaGrande-prod",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.170.0",
+    "constructs": "^10.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "aws-cdk": "^2.1000.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

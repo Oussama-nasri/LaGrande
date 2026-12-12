@@ -1,0 +1,33 @@
+[package]
+name = "lagrande-lambda"
+description = "The production game server: an AWS Lambda behind an API Gateway WebSocket API"
+version = "0.1.0"
+edition = "2021"
+license = "UNLICENSED"
+publish = false
+
+# Its own workspace, kept out of the main one: tokio and the AWS SDK do not
+# build with this repo's Windows GNU toolchain. It builds on Linux, in Docker
+# or in CI, with cargo-lambda (see docs/DEPLOY.md).
+[workspace]
+
+[dependencies]
+lagrande-core = { path = "../core" }
+lagrande-server = { path = "../server", default-features = false }
+lambda_runtime = "0.13"
+aws_lambda_events = { version = "0.15", default-features = false, features = ["apigw"] }
+aws-config = { version = "1", features = ["behavior-version-latest"] }
+aws-sdk-dynamodb = "1"
+aws-sdk-apigatewaymanagement = "1"
+tokio = { version = "1", features = ["macros", "rt"] }
+serde_json = "1"
+rand = "0.8"
+tracing = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

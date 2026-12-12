@@ -5,12 +5,26 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+default = ["local-server"]
+# The local development server. The Lambda (crates/lambda) turns it off.
+local-server = ["dep:tungstenite", "dep:pollster"]
+
 [dependencies]
 lagrande-core = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 rand = { workspace = true }
-# Only the local development server uses it. It is synchronous on purpose:
-# tokio's Windows bindings need a dlltool this PC's GNU toolchain lacks, and the
-# production server (AWS Lambda, phase 2) is built on Linux anyway.
-tungstenite = "0.24"
+# Synchronous on purpose: tokio's Windows bindings need a dlltool this PC's
+# GNU toolchain lacks, and the production server (crates/lambda) builds on Linux.
+tungstenite = { version = "0.24", optional = true }
+# Runs the async store calls to completion. The memory store never waits, so
+# a full runtime would be wasted here.
+pollster = { version = "0.4", optional = true }
+
+[dev-dependencies]
+pollster = "0.4"
+
+[[bin]]
+name = "lagrande-server"
+required-features = ["local-server"]

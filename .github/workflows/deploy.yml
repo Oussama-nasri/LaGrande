@@ -1,0 +1,109 @@
+# Tests every push and pull request. Pushes to master then deploy the prod
+# stage to AWS, once the repository has the AWS_DEPLOY_ROLE_ARN and AWS_REGION
+# variables (see docs/DEPLOY.md). No AWS key is stored in GitHub: the job gets
+# short-lived credentials through OpenID Connect.
+name: Test and deploy
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Stage to deploy
+        type: choice
+        options: [prod, dev]
+        default: prod
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer push waits rather than cancels.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Engine, rooms and client
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --release -p lagrande-core -p lagrande-server -p lagrande-wasm
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+        working-directory: client
+      # Builds the engine to WebAssembly, type-checks and bundles.
+      - run: npm run build
+        working-directory: client
+      - uses: actions/upload-artifact@v4
+        with:
+          name: client
+          path: client/dist
+          retention-days: 7
+
+  lambda:
+    name: Game server Lambda
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/lambda
+      # cargo-lambda brings Zig, which cross-compiles to arm64 Linux.
+      - run: pip install cargo-lambda
+      - run: cargo test --manifest-path crates/lambda/Cargo.toml
+      - run: node infra/scripts/build-lambda.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lambda
+          path: target/lambda/lagrande-lambda/bootstrap.zip
+          retention-days: 7
+
+  deploy:
+    name: Deploy to AWS
+    needs: [test, lambda]
+    if: github.event_name != 'pull_request' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # lets the job ask GitHub for an OIDC token
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: client
+          path: client/dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: lambda
+          path: target/lambda/lagrande-lambda
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - run: npm ci
+        working-directory: infra
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: cdk deploy
+        working-directory: infra
+        run: npx cdk deploy "LaGrande-${{ inputs.stage || 'prod' }}" --require-approval never --outputs-file outputs.json
+      - name: Summary
+        working-directory: infra
+        run: |
+          echo "### Deployed" >> "$GITHUB_STEP_SUMMARY"
+          node -e 'const o=require("./outputs.json"); for (const [s,v] of Object.entries(o)) console.log(`- ${s}: ${v.SiteUrl}`)' >> "$GITHUB_STEP_SUMMARY"

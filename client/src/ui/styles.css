@@ -634,6 +634,8 @@ b { color: var(--gold); font-weight: 700; }
 .sheet .good { color: var(--good); }
 .sheet .zero { color: var(--edge); }
 .sheet .me { background: rgba(255, 255, 255, 0.04); }
+.reset-from { opacity: 0.55; margin-inline-end: 0.5rem; }
+.sheet tfoot td:not(:first-child) { text-align: end; }
 .sheet .swept { font-weight: 700; font-size: 0.68rem; text-transform: uppercase; color: var(--ink); background: var(--gold); border-radius: 3px; padding: 0 0.25rem; margin-inline-start: 0.3rem; }
 .sheet tfoot td { border-top: 3px solid var(--edge); padding-top: 0.5rem; color: var(--gold); }
 

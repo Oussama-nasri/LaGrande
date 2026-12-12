@@ -81,7 +81,7 @@ above the King:
 |---|---|
 | **The master** | The first master is drawn: everyone picks a card, and the highest one wins. The master then plays all eight games, **choosing their order**, deal by deal, after seeing their hand. After eight deals the role passes to the left. |
 | **Double or nothing** | **The master's points count double**, penalties and rewards alike. Choosing the right game for the right hand is the heart of the match. |
-| **The match** | 4 masters × 8 games = **32 deals**. The lowest total wins. Totals can go below zero, thanks to Jack's Ladder and the grand sweep. |
+| **The match** | 4 masters × 8 games = **32 deals**. The lowest total wins. Totals can go below zero, thanks to Jack's Ladder and the grand sweep. Land on **exactly 500, 1000 or 1500** after a deal and your total goes back to 0. |
 
 ## The eight games
 
@@ -265,12 +265,14 @@ flowchart TB
 | [`crates/core`](crates/core) | The rules engine, player views, the bots (random, heuristic, ISMCTS, neural) and the AI's input encoding |
 | [`crates/wasm`](crates/wasm) | WebAssembly bindings: the whole engine and its bots, offline in the browser |
 | [`crates/server`](crates/server) | Online rooms for friends: the room logic and a local WebSocket server |
+| [`crates/lambda`](crates/lambda) | The production server: AWS Lambda with rooms in DynamoDB |
+| [`infra/`](infra) | The AWS infrastructure as code (CDK): CloudFront, API Gateway, Lambda, DynamoDB ([deploy guide](docs/DEPLOY.md)) |
 | [`crates/sim`](crates/sim) | Bot-vs-bot simulator: seats rotate, matches run on every core, results come with error bars |
 | [`crates/train`](crates/train) | Self-play training-data generator and model tools |
 | [`training/`](training) | PyTorch training, `.lgw` and ONNX export, and a Colab notebook ([guide](training/README.md)) |
 | [`client/`](client) | The web client ([guide](client/README.md)) |
 | [`client/src/i18n`](client/src/i18n) | The six languages: one typed catalog per language, so a missing line fails the build |
-| [`docs/`](docs) | [Rules](docs/RULES.md), [architecture](docs/ARCHITECTURE.md), [benchmarks](docs/BENCHMARKS.md) |
+| [`docs/`](docs) | [Rules](docs/RULES.md), [architecture](docs/ARCHITECTURE.md), [benchmarks](docs/BENCHMARKS.md), [deploying to AWS](docs/DEPLOY.md) |
 
 **About 5,500 lines of Rust and 6,600 of TypeScript, plus 2,700 lines of
 translations.** Cards are numbers from
@@ -346,7 +348,8 @@ cd client; npm run media
 - [ ] **Network-guided search:** the network steers the tree search, and each
       generation trains the next, so the AI can go beyond its teacher
 - [x] Play with friends: rooms with codes and links, reconnects, bots in empty seats (local server)
-- [ ] Online play hosted on AWS (API Gateway, Lambda, DynamoDB, CloudFront)
+- [x] AWS deployment as code: CloudFront, API Gateway WebSockets, Lambda, DynamoDB, deployed by GitHub Actions ([guide](docs/DEPLOY.md))
+- [ ] The game live on a public address
 - [ ] iOS and Android apps
 
 ## Help translate

@@ -1,0 +1,8 @@
+{
+  "app": "npx tsx bin/lagrande.ts",
+  "context": {
+    "githubRepo": "Oussama-nasri/LaGrande",
+    "githubBranch": "master",
+    "monthlyBudgetUsd": 10
+  }
+}

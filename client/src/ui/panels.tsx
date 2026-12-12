@@ -57,21 +57,29 @@ export function DealResultPanel({ snap, result, onContinue }: { snap: Snapshot; 
             <Spark size={12} /> {t("result.swept", snap.names[result.sweptBy], result.sweptBy === snap.me)} <Spark size={12} />
           </p>
         )}
+        {result.resets.map(({ seat, from }) => (
+          <p key={seat} className="sweep-note">
+            <Spark size={12} /> {t("result.reset", snap.names[seat], seat === snap.me, from)} <Spark size={12} />
+          </p>
+        ))}
         <table className="result-table">
           <thead>
             <tr><th /><th>{t("result.thisDeal")}</th><th>{t("result.total")}</th></tr>
           </thead>
           <tbody>
-            {order.map((seat) => (
+            {order.map((seat) => {
+              const reset = result.resets.find((r) => r.seat === seat);
+              return (
               <tr key={seat} className={seat === snap.me ? "me" : ""}>
                 <td>
                   {snap.names[seat]}
                   {seat === result.master && <span className="tag">{t("result.masterTag")}</span>}
                 </td>
                 <td className={pointsClass(result.points[seat])}>{fmt(result.points[seat])}</td>
-                <td className="total">{result.totals[seat]}</td>
+                <td className="total">{reset && <s className="reset-from">{reset.from}</s>}{result.totals[seat]}</td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
         <button className="btn primary" autoFocus onClick={onContinue}>

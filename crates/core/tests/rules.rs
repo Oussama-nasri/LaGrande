@@ -371,11 +371,64 @@ fn a_match_is_32_deals_with_each_master_playing_all_8_games_once() {
                     }
                 }
             }
-            let sums: [i32; 4] = std::array::from_fn(|s| history.iter().map(|d| d.points[s]).sum());
-            assert_eq!(game.totals(), sums);
+            let mut totals = [0; 4];
+            for d in history {
+                for (s, total) in totals.iter_mut().enumerate() {
+                    *total += d.points[s];
+                    let reset = matches!(*total, 500 | 1000 | 1500);
+                    assert_eq!(d.resets.contains(&s), reset);
+                    if reset {
+                        *total = 0;
+                    }
+                }
+            }
+            assert_eq!(game.totals(), totals);
             assert_eq!(game.current_player(), None);
         }
     }
+}
+
+#[test]
+fn landing_exactly_on_500_1000_or_1500_goes_back_to_0() {
+    use lagrande_core::add_points;
+    let mut totals = [460, 980, 1440, 495];
+    assert_eq!(add_points(&mut totals, [40, 20, 60, 10]), vec![0, 1, 2]);
+    assert_eq!(totals, [0, 0, 0, 505], "passing over 500 changes nothing");
+    // Coming down onto a reset total counts too; -500 and 2000 do not.
+    let mut totals = [600, -300, 1960, 0];
+    assert_eq!(add_points(&mut totals, [-100, -200, 40, 0]), vec![0]);
+    assert_eq!(totals, [0, -500, 2000, 0]);
+}
+
+#[test]
+fn a_real_match_resets_and_says_so() {
+    let mut seen = 0;
+    for seed in 0..200 {
+        let mut bots = random_bots(seed);
+        let mut game = Match::new(seed, RuleConfig::default());
+        let mut before = game.totals();
+        while let Some(seat) = game.current_player() {
+            let action = bots[seat].choose(&game.view(seat));
+            for event in game.apply(seat, action).unwrap() {
+                if let Event::DealEnded {
+                    points,
+                    totals,
+                    resets,
+                    ..
+                } = event
+                {
+                    for s in resets {
+                        assert!(matches!(before[s] + points[s], 500 | 1000 | 1500));
+                        assert_eq!(totals[s], 0);
+                        assert_eq!(game.totals()[s], 0);
+                        seen += 1;
+                    }
+                    before = totals;
+                }
+            }
+        }
+    }
+    assert!(seen > 0, "200 random matches include some resets");
 }
 
 #[test]

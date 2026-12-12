@@ -1,6 +1,8 @@
 [workspace]
 resolver = "2"
 members = ["crates/core", "crates/server", "crates/sim", "crates/train", "crates/wasm"]
+# Builds on Linux only (tokio, AWS SDK): see crates/lambda/Cargo.toml.
+exclude = ["crates/lambda"]
 
 [workspace.package]
 version = "0.1.0"

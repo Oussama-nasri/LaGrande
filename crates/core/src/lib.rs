@@ -35,6 +35,8 @@ pub mod view;
 pub use card::{full_deck, Card, CardSet, Rank, Suit};
 pub use contract::{Contract, ContractSet};
 pub use deal::{Deal, Move, PlayError, TrickRecord};
-pub use game::{Action, ActionError, DealSummary, Event, Match, Phase, RuleConfig};
+pub use game::{
+    add_points, Action, ActionError, DealSummary, Event, Match, Phase, RuleConfig, RESET_TOTALS,
+};
 pub use seat::{dealer_for, left_of, right_of, Seat, NUM_PLAYERS};
 pub use view::PlayerView;

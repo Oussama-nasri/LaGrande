@@ -48,7 +48,7 @@ export function ScoreSheet({ controller, snap, onClose }: { controller: Controll
             </thead>
             <tbody>
               {history.map((d, i) => {
-                d.points.forEach((p, s) => (running[s] += p));
+                d.points.forEach((p, s) => (running[s] = d.resets.includes(s) ? 0 : running[s] + p));
                 const newMaster = i % 8 === 0 && i > 0;
                 return (
                   <tr key={i} className={newMaster ? "new-master" : ""}>
@@ -56,11 +56,12 @@ export function ScoreSheet({ controller, snap, onClose }: { controller: Controll
                     <td>{snap.names[d.master]}</td>
                     <td>
                       {gameName(d.contract)}
-                      {d.swept_by != null && <span className="swept" title={t("sheet.sweepTitle", snap.names[d.swept_by], d.swept_by === 0)}> ✦ {t("sheet.sweep")}</span>}
+                      {d.swept_by != null && <span className="swept" title={t("sheet.sweepTitle", snap.names[d.swept_by], d.swept_by === snap.me)}> ✦ {t("sheet.sweep")}</span>}
                     </td>
                     {d.points.map((p, s) => (
                       <td key={s} className={`${s === snap.me ? "me" : ""} ${p > 0 ? "bad" : p < 0 ? "good" : "zero"}`}>
                         {p === 0 ? "·" : p > 0 ? `+${p}` : p}
+                        {d.resets.includes(s) && <span className="swept" title={t("rules.reset.h")}>→ 0</span>}
                       </td>
                     ))}
                   </tr>
@@ -109,6 +110,10 @@ export function RulesModal({ snap, onClose }: { snap: Snapshot; onClose: () => v
           {p("rules.aces")}
           <h3>{t("rules.sweep.h")}</h3>
           {p("rules.sweep")}
+        </section>
+        <section>
+          <h3>{t("rules.reset.h")}</h3>
+          {p("rules.reset")}
         </section>
         <section className="keys">
           <h3>{t("rules.keys.h")}</h3>

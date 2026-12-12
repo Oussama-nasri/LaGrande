@@ -67,7 +67,8 @@ export type GameEvent =
   | { event: "player_finished"; seat: Seat; place: number; points: number }
   | { event: "trick_completed"; trick: TrickRecord }
   | { event: "took_everything"; seat: Seat; points: number }
-  | { event: "deal_ended"; contract: Contract; points: number[]; totals: number[] }
+  /** `resets`: who landed exactly on 500, 1000 or 1500 and went back to 0 (already in `totals`). */
+  | { event: "deal_ended"; contract: Contract; points: number[]; totals: number[]; resets: Seat[] }
   | { event: "master_changed"; master: Seat }
   | { event: "match_ended"; totals: number[]; winners: Seat[] };
 
@@ -103,6 +104,8 @@ export interface DealSummary {
   swept_by?: Seat | null;
   base_points: number[];
   points: number[];
+  /** Who landed exactly on 500, 1000 or 1500 and went back to 0. */
+  resets: Seat[];
 }
 
 export interface SavedGame {
