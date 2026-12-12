@@ -23,7 +23,8 @@ use crate::card::Card;
 use crate::deal::Deal;
 use crate::determinize::sample_hidden_hands;
 use crate::game::{Action, Phase};
-use crate::seat::Seat;
+use crate::seat::{Seat, NUM_PLAYERS};
+use crate::target::{spite, target_weights};
 use crate::view::PlayerView;
 
 pub const DEFAULT_ITERATIONS: usize = 1000;
@@ -108,6 +109,7 @@ pub struct IsmctsBot {
     iterations: usize,
     exploration: f64,
     contract_samples: usize,
+    targeting: bool,
     name: String,
 }
 
@@ -118,6 +120,7 @@ impl IsmctsBot {
             iterations: DEFAULT_ITERATIONS,
             exploration: DEFAULT_EXPLORATION,
             contract_samples: 48,
+            targeting: false,
             name: format!("ismcts-v2:{DEFAULT_ITERATIONS}"),
         }
     }
@@ -127,6 +130,14 @@ impl IsmctsBot {
         assert!(iterations > 0);
         self.iterations = iterations;
         self.name = format!("ismcts-v2:{iterations}");
+        self
+    }
+
+    /// Also aim points at the leader, the player on form and the master (see
+    /// [`crate::target`]). Set the iterations first.
+    pub fn with_targeting(mut self) -> IsmctsBot {
+        self.targeting = true;
+        self.name = format!("target:{}", self.name);
         self
     }
 
@@ -151,6 +162,11 @@ impl IsmctsBot {
             .contract
             .expect("ISMCTS searches play, not game choice");
         let scale = contract.score_scale() as f64;
+        let weights = if self.targeting {
+            target_weights(view)
+        } else {
+            [0.0; NUM_PLAYERS]
+        };
         let mut nodes = vec![Node::new(ROOT, view.seat, None)];
 
         for _ in 0..self.iterations {
@@ -206,6 +222,7 @@ impl IsmctsBot {
             // Rollout.
             play_out_heuristic(&mut deal);
             let points = deal.points();
+            let bonus = spite(points, &weights) / scale;
 
             // Backpropagation.
             let mut node = Some(current);
@@ -213,6 +230,10 @@ impl IsmctsBot {
                 let n = &mut nodes[i];
                 n.visits += 1;
                 n.reward -= points[n.player] as f64 / scale;
+                // The other players are assumed to look after themselves.
+                if n.player == view.seat && i != 0 {
+                    n.reward += bonus;
+                }
                 node = n.parent;
             }
         }

@@ -208,7 +208,9 @@ Every rule, with all the edge cases: **[docs/RULES.md](docs/RULES.md)**.
 ## The AI
 
 The bots don't cheat. They see exactly what a player sees, and they remember
-every card played, as a sharp player would.
+every card played, as a sharp player would. From the third game on they also go
+after whoever wears the crown or the comet, and they always like to hand points
+to the master. They do it to each other just as much as to you.
 
 ```mermaid
 flowchart LR
@@ -239,6 +241,9 @@ are bad, and with four players **25% wins is an even match**:
 - **The teacher still wins head to head** (gen2 takes 19% of matches against
   three search bots). Next comes network-guided search, where the network
   steers the search, so each new generation can beat its teacher.
+
+The table measures the plain bots, without targeting. To try the targeting ones,
+put `target:` before a bot's name, as in `target:heuristic`.
 
 **[All benchmarks, training curves and how to reproduce them →](docs/BENCHMARKS.md)**
 &nbsp;·&nbsp; **[Train your own network →](training/README.md)**

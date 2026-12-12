@@ -122,6 +122,15 @@ Bots are versioned (for example `heuristic-v1`, `nn-2027-01-15`). Difficulty
 levels are simply different bots or models. An evaluation league (`crates/sim`
 now, Ray-distributed later) compares versions before one is promoted.
 
+**Targeting** (`crates/core/src/target.rs`): the bots players meet, offline and
+online, are `target:` versions (`target:heuristic`, `target:nn`,
+`target:ismcts:N`). They also like points to land on the match leader, the best
+player of the last 3 games (both from the third game on, like the signs on the
+table) and the master. It needs no retraining: the rule-based and network bots
+compare their close alternatives over 40 guesses of the hidden hands and switch
+only when a target clearly takes more for little cost; the search bot adds the
+targets' points to its own reward. Training and benchmarks use the plain bots.
+
 ## Online play (`crates/server`)
 
 Friends play in **rooms**: one player opens a room and shares its five-letter

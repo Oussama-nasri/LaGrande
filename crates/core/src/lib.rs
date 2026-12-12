@@ -30,6 +30,7 @@ pub mod guided;
 pub mod ismcts;
 pub mod nn;
 pub mod seat;
+pub mod target;
 pub mod view;
 
 pub use card::{full_deck, Card, CardSet, Rank, Suit};

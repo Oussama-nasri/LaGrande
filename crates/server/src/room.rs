@@ -14,6 +14,7 @@ use std::sync::Arc;
 use lagrande_core::bot::{bot_by_name, Bot, HeuristicBot};
 use lagrande_core::draw::draw_for_master;
 use lagrande_core::nn::{NeuralBot, PolicyValueNet};
+use lagrande_core::target::TargetingBot;
 use lagrande_core::{Action, Match, RuleConfig, Seat, NUM_PLAYERS};
 use serde::{Deserialize, Serialize};
 
@@ -42,8 +43,11 @@ impl Bots {
 
     fn make(&self, seed: u64) -> Box<dyn Bot> {
         match &self.net {
-            Some(net) => Box::new(NeuralBot::new(net.clone(), "nn", seed)),
-            None => bot_by_name("heuristic", seed).expect("the heuristic bot exists"),
+            Some(net) => Box::new(TargetingBot::new(
+                NeuralBot::new(net.clone(), "nn", seed),
+                seed,
+            )),
+            None => bot_by_name("target:heuristic", seed).expect("the heuristic bot exists"),
         }
     }
 }

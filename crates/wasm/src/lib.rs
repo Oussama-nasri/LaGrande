@@ -17,6 +17,7 @@ use lagrande_core::bot::{bot_by_name, Bot, HeuristicBot};
 use lagrande_core::draw::draw_for_master;
 use lagrande_core::encode::OBS_SIZE;
 use lagrande_core::nn::{NeuralBot, PolicyValueNet};
+use lagrande_core::target::TargetingBot;
 use lagrande_core::{Action, Contract, Event, Match, RuleConfig, Seat, NUM_PLAYERS};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -247,7 +248,12 @@ impl Engine {
             let net = self.model.clone().ok_or("no network loaded")?;
             return Ok(Box::new(NeuralBot::new(net, "nn", seed)));
         }
-        if name.starts_with("nn:") {
+        if name == "target:nn" {
+            let net = self.model.clone().ok_or("no network loaded")?;
+            let inner = NeuralBot::new(net, "nn", seed);
+            return Ok(Box::new(TargetingBot::new(inner, seed)));
+        }
+        if name.starts_with("nn:") || name.starts_with("target:nn:") {
             return Err(
                 "the browser cannot read model files: load the model and use \"nn\"".into(),
             );
@@ -444,7 +450,7 @@ mod tests {
         assert!(engine.load_model(b"junk").is_err());
         call(
             &mut engine,
-            json!({ "cmd": "new", "seed": 9, "human": 0, "bots": ["human", "nn", "nn", "nn"] }),
+            json!({ "cmd": "new", "seed": 9, "human": 0, "bots": ["human", "nn", "target:nn", "nn"] }),
         );
         play_out(&mut engine);
     }

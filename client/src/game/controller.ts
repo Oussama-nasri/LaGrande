@@ -413,10 +413,11 @@ export class Controller {
     document.documentElement.dataset.pixel = String(s.pixel);
   }
 
+  /** Every level also goes after the leader, the player on form and the master ("target:"). */
   private botsFor(d: Difficulty): string {
-    if (d === "easy") return "heuristic";
-    if (d === "hard") return "ismcts:2000";
-    return this.engine.model ? "nn" : "ismcts:200";
+    if (d === "easy") return "target:heuristic";
+    if (d === "hard") return "target:ismcts:2000";
+    return this.engine.model ? "target:nn" : "target:ismcts:200";
   }
 
   private namesFor(): string[] {
@@ -444,11 +445,11 @@ export class Controller {
     this.set({ me: 0 });
     try {
       const saved = JSON.parse(raw) as SavedGame;
-      if (saved.bots.includes("nn") && !this.engine.model) {
-        saved.bots = saved.bots.map((b) => (b === "nn" ? "ismcts:200" : b));
-      }
+      // Saves from before the bots learned to target name them without "target:".
+      const plain = saved.bots.map((b) => b.replace(/^target:/, "")).map((b) => (b === "nn" && !this.engine.model ? "ismcts:200" : b));
+      saved.bots = plain.map((b) => (/^(heuristic|nn|ismcts)/.test(b) ? `target:${b}` : b));
       const state = await this.engine.restore(saved);
-      const bot = saved.bots[1] ?? "";
+      const bot = plain[1] ?? "";
       this.keeper.resumeMatch(bot === "heuristic" ? "easy" : bot.startsWith("ismcts:2000") ? "hard" : "medium");
       await this.begin(state);
     } catch (e) {

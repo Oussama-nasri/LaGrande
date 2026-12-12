@@ -15,6 +15,7 @@ use crate::guided::{parse_options, GuidedBot};
 use crate::ismcts::IsmctsBot;
 use crate::nn::{load_shared, NeuralBot, PolicyValueNet};
 use crate::seat::NUM_PLAYERS;
+use crate::target::TargetingBot;
 use crate::view::PlayerView;
 
 /// The single interface every AI implements, from random play to neural networks.
@@ -31,10 +32,13 @@ pub trait Bot: Send {
 /// - `random`, `heuristic`, `ismcts`
 /// - `ismcts:N`: ISMCTS with N search iterations per card
 /// - `nn:PATH`: a trained network (`.lgw` file) playing its policy directly
+/// - `target:BOT`: `heuristic`, `ismcts`, `ismcts:N` or `nn:PATH`, also aiming
+///   points at the leader, the player on form and the master
 /// - `guided:N:PATH`: network-guided search with N simulations per move;
 ///   tuning options go after N, as in `guided:200+c=1.5+rollout=0.3:PATH`
 pub fn bot_by_name(name: &str, seed: u64) -> Result<Box<dyn Bot>, String> {
     match name.split_once(':') {
+        Some(("target", inner)) => targeting_bot_by_name(inner, seed),
         Some(("ismcts", n)) => {
             let iterations: usize = n
                 .parse()
@@ -67,7 +71,45 @@ pub fn bot_by_name(name: &str, seed: u64) -> Result<Box<dyn Bot>, String> {
     }
 }
 
-pub const BOT_NAMES: [&str; 6] = ["random", "heuristic", "ismcts", "ismcts:N", "nn:PATH", "guided:N:PATH"];
+pub const BOT_NAMES: [&str; 7] = [
+    "random",
+    "heuristic",
+    "ismcts",
+    "ismcts:N",
+    "nn:PATH",
+    "guided:N:PATH",
+    "target:BOT",
+];
+
+/// The targeting version of a bot (see [`crate::target`]).
+fn targeting_bot_by_name(name: &str, seed: u64) -> Result<Box<dyn Bot>, String> {
+    match name.split_once(':') {
+        None if name == "heuristic" => {
+            Ok(Box::new(TargetingBot::new(HeuristicBot::new(seed), seed)))
+        }
+        None if name == "ismcts" => Ok(Box::new(IsmctsBot::new(seed).with_targeting())),
+        Some(("ismcts", n)) => {
+            let n = n
+                .parse()
+                .ok()
+                .filter(|&n| n > 0)
+                .ok_or_else(|| format!("{name:?}: iterations must be a positive number"))?;
+            Ok(Box::new(
+                IsmctsBot::new(seed).with_iterations(n).with_targeting(),
+            ))
+        }
+        Some(("nn", path)) if !path.is_empty() => {
+            let net = load_shared(path).map_err(|e| format!("{path}: {e}"))?;
+            Ok(Box::new(TargetingBot::new(
+                NeuralBot::new(net, name, seed),
+                seed,
+            )))
+        }
+        _ => Err(format!(
+            "{name:?} has no targeting version; use heuristic, ismcts, ismcts:N or nn:PATH"
+        )),
+    }
+}
 
 /// A [`GuidedBot`] from the options part of its name (`N[+c=X][+rollout=Y]`).
 pub fn guided_bot(net: Arc<PolicyValueNet>, spec: &str, seed: u64) -> Result<GuidedBot, String> {
