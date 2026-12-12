@@ -567,28 +567,66 @@ b { color: var(--gold); font-weight: 700; }
   vertical-align: 0.35em;
 }
 
-.finale { width: min(540px, 92vw); text-align: center; padding: 1.8rem 1.8rem 1.6rem; }
-.finale-title { font-size: 3.4rem !important; color: var(--gold) !important; }
-.standings { list-style: none; padding: 0; margin: 0.4rem 0 1.5rem; display: flex; flex-direction: column; gap: 0.5rem; }
-.standings li {
-  display: grid;
-  grid-template-columns: 3rem 1fr auto;
-  align-items: center;
-  padding: 0.2rem 0.9rem 0.35rem;
-  background: var(--panel-2);
-  border-radius: 8px;
-  box-shadow: 0 0 0 2px var(--ink), 0 4px 0 2px var(--ink);
-  animation: deal-in 0.45s var(--pop) both;
+/* The final screen: last place is revealed first, the king last (--reveal). */
+.finale-scrim { overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; align-items: safe center; padding: 4.4rem 0 1.2rem; }
+.finale { width: min(760px, 94vw); text-align: center; padding: 0 1.4rem 1.3rem; }
+.sticker { display: block; flex: none; filter: drop-shadow(0 4px 0 var(--ink)); }
+.crowning { position: relative; animation: crown-in 0.6s var(--pop) var(--reveal) both; }
+.crown-stickers { position: relative; display: flex; justify-content: center; gap: 0.6rem; margin-top: -3.9rem; }
+.crown-stickers .sticker { animation: king-bob 2.4s steps(6) infinite alternate; }
+.crown-rays {
+  position: absolute; left: 50%; top: -9.2rem; width: 21rem; height: 21rem; margin-left: -10.5rem;
+  background: repeating-conic-gradient(var(--gold) 0 15deg, transparent 15deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 66%);
+  mask: radial-gradient(circle, #000 20%, transparent 66%);
+  opacity: 0.4; pointer-events: none;
+  animation: rays 24s steps(96) infinite linear;
 }
-.standings li:nth-child(2) { animation-delay: 0.12s; }
-.standings li:nth-child(3) { animation-delay: 0.24s; }
-.standings li:nth-child(4) { animation-delay: 0.36s; }
-.standings li.winner { background: var(--gold-deep); }
-.standings li.me .who { color: var(--gold); }
-.standings li.winner.me .who { color: var(--paper); }
-.standings .place { font-family: var(--display); font-size: 1.5rem; color: var(--cyan); text-align: start; }
-.standings .who { text-align: start; font-family: var(--display); font-size: 1.9rem; text-shadow: 0 2px 0 var(--ink); }
-.standings .total { font-family: var(--display); font-size: 1.9rem; text-shadow: 0 2px 0 var(--ink); }
+.crowning > :not(.crown-rays) { position: relative; }
+.crowning .eyebrow { margin: 0.5rem 0 0.1rem; }
+.finale .finale-title { font-size: 3.4rem; color: var(--gold); margin: 0 0 0.5rem; text-shadow: 0 4px 0 var(--ink); overflow-wrap: anywhere; }
+.king-line { display: flex; justify-content: center; align-items: center; gap: 0.7rem; font-family: var(--display); font-size: 1.5rem; line-height: 1; }
+.king-title { background: var(--gold); color: var(--ink); border-radius: 6px; padding: 0.1rem 0.7rem 0.2rem; box-shadow: 0 0 0 2px var(--ink), 0 4px 0 2px var(--ink); }
+.taunt { margin: 0; font-size: 0.9rem; line-height: 1.25; text-wrap: balance; color: var(--muted); }
+.crowning .taunt { margin-top: 0.6rem; }
+.court { list-style: none; padding: 0; margin: 1.1rem 0 1.3rem; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.9rem; }
+.court-card {
+  display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
+  padding: 0.6rem 0.7rem 0.7rem; background: var(--panel-2); border-radius: 9px;
+  box-shadow: 0 0 0 2px var(--ink), 0 5px 0 2px var(--ink);
+  animation: slap 0.5s var(--pop) var(--reveal) both;
+}
+.court-card.me { background: var(--slate); }
+.court-card .sticker { transform: rotate(-5deg); }
+.court-card:nth-child(2) .sticker { transform: rotate(4deg); }
+.court-text { width: 100%; min-width: 0; }
+.court-who { display: flex; align-items: baseline; justify-content: center; gap: 0.45rem; font-family: var(--display); font-size: 1.5rem; line-height: 1.1; }
+.court-who .place { color: var(--cyan); font-size: 1.15rem; }
+.court-who .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.court-card.me .who { color: var(--gold); }
+.court-who .total { color: var(--bad); }
+.court-title { font-family: var(--display); font-size: 1.45rem; line-height: 1.05; color: var(--paper); margin: 0.15rem 0 0.2rem; }
+.court-card.p2 .court-title { color: var(--gold); }
+.court-card.p3 .court-title { color: #b9adff; }
+.court-card.p4 .court-title { color: var(--bad); }
+.finale .match-report { margin: 0 0 1rem; }
+@keyframes crown-in { from { opacity: 0; transform: translateY(-30px) scale(0.7); } }
+@keyframes slap { from { opacity: 0; transform: scale(1.6) rotate(-8deg); } }
+@keyframes king-bob { from { transform: rotate(-4deg); } to { transform: rotate(4deg) translateY(-4px); } }
+@keyframes rays { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .crowning, .court-card { animation-delay: 0s; } }
+@media (max-width: 640px) {
+  .court { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .court-card { flex-direction: row; text-align: start; gap: 0.8rem; padding: 0.45rem 0.8rem 0.55rem; }
+  .court-who { justify-content: flex-start; }
+  .court-who .total { margin-inline-start: auto; }
+  .finale .finale-title { font-size: 2.7rem; }
+}
+
+/* The crown during the match, on each deal's result. */
+.result-table .sticker, .no-sticker { display: inline-block; width: 26px; height: 26px; margin-inline-end: 0.45rem; vertical-align: middle; }
+.result-table .sticker { filter: none; }
+.crown-note { display: flex; justify-content: center; align-items: center; gap: 0.5rem; margin: -0.2rem 0 0.6rem; font-family: var(--display); font-size: 1.5rem; line-height: 1; color: var(--gold); animation: pop-in 0.5s var(--pop) 0.45s both; }
 .row-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
 
 .modal { width: min(580px, 94vw); max-height: 86vh; display: flex; flex-direction: column; }
@@ -1112,7 +1150,7 @@ b { color: var(--gold); font-weight: 700; }
 :lang(ar) .rank-name, :lang(ar) .chapter-name, :lang(ar) .learn-title, :lang(ar) .block-title,
 :lang(ar) .tile-title, :lang(ar) .gr-name, :lang(ar) .game-name, :lang(ar) .rules h3,
 :lang(ar) .stats-callout h2, :lang(ar) .unlock-name, :lang(ar) .ach-name, :lang(ar) .finale-title,
-:lang(ar) .standings .who, :lang(ar) .trick-card .who, :lang(ar) .wordmark { line-height: 1.3; }
+:lang(ar) .court-who, :lang(ar) .court-title, :lang(ar) .king-line, :lang(ar) .trick-card .who, :lang(ar) .wordmark { line-height: 1.3; }
 :lang(ar) .coach-text { font-size: 1.45rem; }
 :lang(ar) .game-desc, :lang(ar) .rank-note, :lang(ar) .ach-desc, :lang(ar) .rules p { line-height: 1.7; }
 /* Rows of cards read left to right in every language: their captions say so. */

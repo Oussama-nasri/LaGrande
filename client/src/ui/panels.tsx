@@ -1,9 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { Contract } from "../engine/protocol";
 import type { DealResult, Snapshot } from "../game/controller";
 import { GameSigil, Spark } from "./icons";
 import { MatchReportBlock } from "./stats";
+import { Sticker, stickerFor } from "./stickers";
+import { play } from "../audio/sound";
+import { placeOf } from "../game/stats";
 import { gameDesc, gameName, t } from "../i18n";
+
+/** Seconds between two reveals on the final screen. */
+const REVEAL_S = 0.75;
 
 
 function pointsClass(p: number) {
@@ -45,8 +51,21 @@ export function ContractPicker({ snap, onChoose, remaining }: { snap: Snapshot; 
   );
 }
 
+/** The seat with the lowest total, if nobody shares it. */
+function soleLeader(totals: number[]): number | null {
+  const best = Math.min(...totals);
+  return totals.filter((p) => p === best).length === 1 ? totals.indexOf(best) : null;
+}
+
 export function DealResultPanel({ snap, result, onContinue }: { snap: Snapshot; result: DealResult; onContinue: () => void }) {
-    const order = [0, 1, 2, 3].sort((a, b) => result.totals[a] - result.totals[b]);
+  const { totals } = result;
+  const order = [0, 1, 2, 3].sort((a, b) => totals[a] - totals[b]);
+  // The crown: who leads alone now, and who did before this deal.
+  const before = totals.map((total, s) => (result.resets.find((r) => r.seat === s)?.from ?? total) - result.points[s]);
+  const king = soleLeader(totals);
+  const stolen = result.dealNumber > 1 && result.dealNumber < 32 && king !== null && king !== soleLeader(before);
+  const worst = Math.max(...totals);
+  const last = totals.filter((p) => p === worst).length === 1 ? totals.indexOf(worst) : null;
   return (
     <div className="scrim">
       <div className="panel result" role="dialog" aria-label={t("result.aria")}>
@@ -62,6 +81,11 @@ export function DealResultPanel({ snap, result, onContinue }: { snap: Snapshot; 
             <Spark size={12} /> {t("result.reset", snap.names[seat], seat === snap.me, from)} <Spark size={12} />
           </p>
         ))}
+        {stolen && (
+          <p className="crown-note">
+            <Sticker id="king" size={1} /> {t("result.crown", snap.names[king], king === snap.me)}
+          </p>
+        )}
         <table className="result-table">
           <thead>
             <tr><th /><th>{t("result.thisDeal")}</th><th>{t("result.total")}</th></tr>
@@ -72,6 +96,7 @@ export function DealResultPanel({ snap, result, onContinue }: { snap: Snapshot; 
               return (
               <tr key={seat} className={seat === snap.me ? "me" : ""}>
                 <td>
+                  {seat === king ? <Sticker id="king" size={1} /> : seat === last ? <Sticker id="potato" size={1} /> : <span className="no-sticker" />}
                   {snap.names[seat]}
                   {seat === result.master && <span className="tag">{t("result.masterTag")}</span>}
                 </td>
@@ -104,25 +129,61 @@ export function MatchEndPanel({
   onStats: () => void;
 }) {
   const { totals, winners } = snap.matchEnd!;
-  const order = [0, 1, 2, 3].sort((a, b) => totals[a] - totals[b]);
+  const rest = [0, 1, 2, 3].filter((s) => !winners.includes(s)).sort((a, b) => totals[a] - totals[b]);
   const won = winners.includes(snap.me);
+  // Last place is revealed first, the king at the end.
+  const step = (n: number) => ({ "--reveal": `${0.35 + n * REVEAL_S}s` }) as CSSProperties;
+  const crowning = rest.length;
+  useEffect(() => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const at = (n: number) => (still ? 0 : (0.35 + n * REVEAL_S) * 1000);
+    const timers = still ? [] : rest.map((_, n) => setTimeout(() => play("pass", { rate: 0.8 + n * 0.15 }), at(n)));
+    timers.push(setTimeout(() => play(won ? "win" : "lose"), at(crowning)));
+    return () => timers.forEach(clearTimeout);
+    // Once per finished match.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // With friends, only the host starts the rematch.
   const room = snap.online?.room;
   const waiting = room && room.host !== snap.me ? room.seats[room.host]?.name ?? "" : null;
   return (
-    <div className="scrim">
+    <div className="scrim finale-scrim">
       <div className="panel finale" role="dialog" aria-label={t("end.aria")}>
-        <div className="eyebrow">{t("end.eyebrow")}</div>
-        <h2 className="finale-title">{won ? (winners.length > 1 ? t("end.shared") : t("end.youWin")) : t("end.theyWin", winners.map((w) => snap.names[w]))}</h2>
-        <ol className="standings">
-          {order.map((seat, i) => (
-            <li key={seat} className={`${seat === snap.me ? "me" : ""} ${winners.includes(seat) ? "winner" : ""}`}>
-              <span className="place">{t("ordinal", i + 1)}</span>
-              <span className="who">{snap.names[seat]}</span>
-              <span className="total">{totals[seat]}</span>
-            </li>
-          ))}
-        </ol>
+        <header className="crowning" style={step(crowning)}>
+          <div className="crown-rays" aria-hidden />
+          <div className="crown-stickers">
+            {winners.map((w) => <Sticker key={w} id="king" size={winners.length > 2 ? 3 : 5} />)}
+          </div>
+          <div className="eyebrow">{winners.length > 1 ? t("end.shared") : t("end.hail")}</div>
+          <h2 className="finale-title">{won && winners.length === 1 ? t("end.youKing") : winners.map((w) => snap.names[w]).join(" & ")}</h2>
+          <div className="king-line">
+            <span className="king-title">{t("title.king")}</span>
+            <span className="king-points">{t("t.pts", totals[winners[0]])}</span>
+          </div>
+          <p className="taunt">{t("taunt.king")}</p>
+        </header>
+        {rest.length > 0 && (
+          <ol className="court">
+            {rest.map((seat, i) => {
+              const id = stickerFor(totals, seat);
+              const place = placeOf(totals, seat);
+              return (
+                <li key={seat} className={`court-card p${place}${seat === snap.me ? " me" : ""}`} style={step(rest.length - 1 - i)}>
+                  <Sticker id={id} size={3} />
+                  <div className="court-text">
+                    <div className="court-who">
+                      <span className="place">{t("ordinal", place)}</span>
+                      <span className="who">{snap.names[seat]}</span>
+                      <span className="total">{totals[seat]}</span>
+                    </div>
+                    <div className="court-title">{t(`title.${id}`)}</div>
+                    <p className="taunt">{id === "blackhole" ? t("taunt.blackhole", totals[seat]) : t(`taunt.${id}`)}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
         {snap.matchReport && <MatchReportBlock report={snap.matchReport} onStats={onStats} />}
         <div className="row-actions">
           <button className="btn" onClick={onScores}>{t("end.scores")}</button>

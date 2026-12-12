@@ -692,7 +692,7 @@ export class Controller {
         this.set({ matchEnd: { totals: ev.totals, winners: ev.winners }, matchReport: report });
         this.announce(unlocked);
         localStorage.removeItem(SAVE_KEY);
-        play(ev.winners.includes(this.me) ? "win" : "lose");
+        // The final screen plays the win or lose sound when it crowns the king.
         return;
       }
     }
