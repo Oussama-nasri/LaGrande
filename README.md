@@ -214,8 +214,8 @@ to the master. They do it to each other just as much as to you.
 
 ```mermaid
 flowchart LR
-    A["Tree search (ISMCTS)<br/>guesses the hidden hands,<br/>plays each move out<br/>hundreds of times"] -->|"4,000 self-play matches<br/>2.5 million decisions"| B["PyTorch<br/>a network learns to<br/>copy the search's moves"]
-    B -->|"gen2.lgw<br/>656k weights"| C["Rust engine<br/>one forward pass<br/>per move"]
+    A["Tree search (ISMCTS)<br/>guesses the hidden hands,<br/>plays each move out<br/>hundreds of times"] -->|"10,000 self-play matches<br/>6.2 million decisions"| B["PyTorch<br/>a network learns to<br/>copy the search's moves"]
+    B -->|"gen3.lgw<br/>656k weights"| C["Rust engine<br/>one forward pass<br/>per move"]
     C --> D["Your browser<br/>Navigator bots,<br/>offline, through WASM"]
 ```
 
@@ -225,22 +225,22 @@ are bad, and with four players **25% wins is an even match**:
 | Bot | Points per match | Win % | | Time per move |
 |---|---|---|---|---|
 | Random moves | about 745 | about 5%¹ | `█▎` | 0.006 ms |
-| Rule-based *(Apprentice)* | about 600 | about 15%² | `███▊` | 0.08 ms |
-| Neural network gen1 | 357 | 52% | `█████████████` | 1.4 ms |
-| Tree search, 1,000 simulations *(the teacher)* | 294 | 58.5% | `██████████████▋` | 14 ms |
-| **Neural network gen2** *(Navigator)* | **309** | **59.5%** | `██████████████▉` | **1.4 ms** |
+| Rule-based *(Apprentice)* | about 560 | about 15%² | `███▊` | 0.08 ms |
+| Neural network gen1 | 347 | 46% | `███████████▌` | 1.4 ms |
+| Neural network gen2 | 301 | 50% | `████████████▌` | 1.4 ms |
+| **Neural network gen3** *(Navigator)* | **265** | **55%** | `█████████████▊` | **1.4 ms** |
+| Tree search, 1,000 simulations *(the teacher)* | 256 | 56% | `██████████████` | 14 ms |
 
-<sub>¹ At a table with one rule-based bot and two other random bots. ² The rule-based bots seated against the bots below them. Final rules, measured on 6 December 2026.</sub>
+<sub>¹ At a table with one rule-based bot and two other random bots, measured on 6 December 2026. ² The rule-based bots seated against the bots below them. The other rows: current rules, 11 and 12 December 2026.</sub>
 
-- **The network learned by watching search play.** It studied 2.5 million
-  decisions from 4,000 self-play matches by the search bot. It now wins about
-  as often as its teacher against the rule-based bots, and moves **10× faster**,
-  fast enough to run in your browser.
-- **Each generation is stronger.** gen2 takes about 40 to 80 fewer points per
-  match than gen1 when they meet at the same table.
-- **The teacher still wins head to head** (gen2 takes 19% of matches against
-  three search bots). Next comes network-guided search, where the network
-  steers the search, so each new generation can beat its teacher.
+- **The network learned by watching search play.** It studied 6.2 million
+  decisions from 10,000 self-play matches by the search bot.
+- **Each generation is stronger.** gen3 takes about 40 fewer points per match
+  than gen2 when they meet at the same table.
+- **It has caught up with its teacher.** gen3 wins 25% of matches against three
+  search bots, an even match, and moves **10× faster**, fast enough to run in
+  your browser. Next, the network has to steer the search well enough to beat
+  that teacher.
 
 The table measures the plain bots, without targeting. To try the targeting ones,
 put `target:` before a bot's name, as in `target:heuristic`.
@@ -347,7 +347,7 @@ cd client; npm run media
 
 - [x] Rules engine with tests, and a bot-vs-bot simulator
 - [x] Rule-based and tree-search bots
-- [x] Training pipeline and two network generations (gen2 plays in the game)
+- [x] Training pipeline and three network generations (gen3 plays in the game)
 - [x] Web client: offline play, phones and tablets, lessons, stats and achievements
 - [x] Six languages, including right-to-left Arabic
 - [ ] **Network-guided search:** the network steers the tree search, and each

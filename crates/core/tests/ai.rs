@@ -377,15 +377,15 @@ mod guided {
         assert!(game.is_finished());
     }
 
-    /// A target for the next network: gen2's value head sees almost no risk in
-    /// keeping the King here, so 100 guided simulations cannot tell the moves
-    /// apart (plain ISMCTS needs about 2,000). Run with `--ignored`, and set
+    /// gen3 passes. gen2's value head saw almost no risk in keeping the King
+    /// here, so 100 guided simulations could not tell the moves apart (plain
+    /// ISMCTS needs about 2,000). Run with `--ignored`, and set
     /// LAGRANDE_TEST_MODEL to test another network.
     #[test]
-    #[ignore = "gen2's values cannot see this risk yet"]
+    #[ignore = "needs models/gen3.lgw, which is not in the repository"]
     fn with_the_trained_network_it_throws_the_king_onto_someone_elses_trick() {
-        // LAGRANDE_TEST_MODEL picks another network, e.g. ../../models/gen3.lgw.
-        let path = std::env::var("LAGRANDE_TEST_MODEL").unwrap_or("../../models/gen2.lgw".into());
+        // LAGRANDE_TEST_MODEL picks another network, e.g. ../../models/gen2.lgw.
+        let path = std::env::var("LAGRANDE_TEST_MODEL").unwrap_or("../../models/gen3.lgw".into());
         let Ok(net) = load_shared(&path) else {
             eprintln!("{path} not found: skipped");
             return;

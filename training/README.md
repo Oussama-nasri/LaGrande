@@ -38,6 +38,9 @@ moves to try, and the value head scores positions instead of playouts.
 
 ## Training gen3: the short version
 
+**Done on 11 December:** gen3 plays in the game. See
+[its results](../docs/BENCHMARKS.md#gen3-a-value-head-that-sees-risk-11-december).
+
 gen2 (6 December) imitates `ismcts:300` well enough to beat the heuristic, but
 it cannot guide a search: its policy is nearly flat and its value head misses
 risk (see [the guided search results](../docs/BENCHMARKS.md#network-guided-search-with-gen2-8-december)).
