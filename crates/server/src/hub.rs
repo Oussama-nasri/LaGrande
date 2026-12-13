@@ -186,7 +186,7 @@ async fn route<S: Store, R: Rng + Send>(
             };
             let seed = rng.gen::<u32>() as u64;
             update(store, &code, conn, |r| match &other {
-                ClientMsg::Start => r.start(seat, seed, bots, now),
+                ClientMsg::Start { quick } => r.start(seat, seed, *quick, bots, now),
                 ClientMsg::Act { action } => r.act(seat, *action, bots, now),
                 ClientMsg::Hint => r.hint(seat, conn),
                 ClientMsg::History => r.history(conn),

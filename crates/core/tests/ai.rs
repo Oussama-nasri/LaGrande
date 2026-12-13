@@ -102,6 +102,7 @@ fn view_of(deal: &Deal, seat: Seat) -> PlayerView {
         dealer: dealer_for(deal.master()),
         masters_completed: 0,
         deals_played: 0,
+        total_deals: 32,
         remaining: ContractSet::ALL,
         contract: Some(deal.contract()),
         hand: deal.hand(seat),

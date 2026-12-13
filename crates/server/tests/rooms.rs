@@ -414,3 +414,26 @@ fn the_handler_future_is_send() {
     let fut = disconnected(&mut store, &conn, 0);
     assert_send(&fut);
 }
+
+#[test]
+fn a_short_match_then_a_rematch() {
+    let mut h = Harness::new();
+    h.create("a", "Amira");
+    for _ in 0..2 {
+        let got = h.send("a", json!({ "type": "start", "quick": true }));
+        let mut state = last_state(&got).expect("the match started");
+        assert_eq!(state.view.total_deals, 4);
+        while !state.finished {
+            let got = h.send("a", json!({ "type": "hint" }));
+            let Some(ServerMsg::Hint { action }) = got.first() else {
+                panic!("{got:?}")
+            };
+            let got = h.send("a", json!({ "type": "act", "action": action }));
+            state = last_state(&got).unwrap();
+        }
+        assert_eq!(state.view.deals_played, 4);
+    }
+    // Without the option, the match is the full one.
+    let got = h.send("a", json!({ "type": "start" }));
+    assert_eq!(last_state(&got).unwrap().view.total_deals, 32);
+}

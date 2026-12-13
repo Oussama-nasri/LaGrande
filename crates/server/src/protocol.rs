@@ -21,7 +21,11 @@ pub enum ClientMsg {
     /// Takes back a seat after a lost connection or a page reload.
     Rejoin { room: String, token: String },
     /// The host starts the match (or a rematch). Empty seats get bots.
-    Start,
+    Start {
+        /// A short match of four games instead of 32.
+        #[serde(default)]
+        quick: bool,
+    },
     /// Plays the sender's action.
     Act { action: Action },
     /// A suggested action for the sender.

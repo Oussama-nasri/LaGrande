@@ -38,12 +38,55 @@ pub fn add_points(totals: &mut [i32; NUM_PLAYERS], points: [i32; NUM_PLAYERS]) -
 pub struct RuleConfig {
     /// Deal before the master chooses a game, so they choose knowing their hand.
     pub master_sees_hand_before_choosing: bool,
+    /// A short match: everyone is master for one game instead of eight, and no
+    /// game is played twice. Jack's Ladder is left out (see `games`).
+    #[serde(default)]
+    pub quick: bool,
+}
+
+impl RuleConfig {
+    /// The short match: four deals instead of 32.
+    pub fn quick() -> RuleConfig {
+        RuleConfig {
+            quick: true,
+            ..RuleConfig::default()
+        }
+    }
+
+    /// The full match, or the short one.
+    pub fn for_match(quick: bool) -> RuleConfig {
+        RuleConfig {
+            quick,
+            ..RuleConfig::default()
+        }
+    }
+
+    /// The games a master starts with. A short match leaves out Jack's Ladder:
+    /// it is the one game that rewards its winner, so whoever chose first would
+    /// always take it and win too often.
+    fn games(&self) -> ContractSet {
+        let mut games = ContractSet::ALL;
+        if self.quick {
+            games.remove(Contract::JacksLadder);
+        }
+        games
+    }
+
+    /// How many deals a match has.
+    pub fn total_deals(&self) -> usize {
+        if self.quick {
+            NUM_PLAYERS
+        } else {
+            NUM_PLAYERS * Contract::ALL.len()
+        }
+    }
 }
 
 impl Default for RuleConfig {
     fn default() -> Self {
         RuleConfig {
             master_sees_hand_before_choosing: true,
+            quick: false,
         }
     }
 }
@@ -75,7 +118,7 @@ pub enum Phase {
     ChoosingContract,
     /// A deal is being played.
     Playing,
-    /// All 32 deals are done.
+    /// Every deal is done.
     Finished,
 }
 
@@ -232,6 +275,7 @@ impl Match {
     pub fn with_first_master(seed: u64, config: RuleConfig, first_master: Seat) -> Match {
         assert!(first_master < NUM_PLAYERS);
         let mut m = Match {
+            remaining: config.games(),
             config,
             seed,
             first_master,
@@ -239,7 +283,6 @@ impl Match {
             phase: Phase::ChoosingContract,
             master: first_master,
             masters_completed: 0,
-            remaining: ContractSet::ALL,
             pending_hands: None,
             deal: None,
             totals: [0; NUM_PLAYERS],
@@ -295,12 +338,13 @@ impl Match {
         self.master
     }
 
-    /// How many players have finished their 8 deals as master.
+    /// How many players have finished their deals as master.
     pub fn masters_completed(&self) -> usize {
         self.masters_completed
     }
 
-    /// Games the current master has not played yet.
+    /// Games the current master may choose: in a short match, those nobody has
+    /// played yet.
     pub fn remaining_contracts(&self) -> ContractSet {
         self.remaining
     }
@@ -480,7 +524,7 @@ impl Match {
             resets,
         });
 
-        if self.remaining.is_empty() {
+        if self.config.quick || self.remaining.is_empty() {
             self.masters_completed += 1;
             if self.masters_completed == NUM_PLAYERS {
                 self.phase = Phase::Finished;
@@ -491,7 +535,9 @@ impl Match {
                 return;
             }
             self.master = left_of(self.master);
-            self.remaining = ContractSet::ALL;
+            if !self.config.quick {
+                self.remaining = ContractSet::ALL;
+            }
             events.push(Event::MasterChanged {
                 master: self.master,
             });
@@ -519,6 +565,7 @@ impl Match {
             dealer: dealer_for(self.master),
             masters_completed: self.masters_completed,
             deals_played: self.history.len(),
+            total_deals: self.config.total_deals(),
             remaining: self.remaining,
             contract,
             hand: self.hand(seat),

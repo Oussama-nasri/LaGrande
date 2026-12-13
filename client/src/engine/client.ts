@@ -2,6 +2,7 @@
 import type {
   Draw,
   Action,
+  Contract,
   ContractInfo,
   DealSummary,
   EngineState,
@@ -56,8 +57,8 @@ export class EngineClient {
 
   contracts = () => this.call<ContractInfo[]>({ cmd: "contracts" });
   draw = (seed: number) => this.call<Draw>({ cmd: "draw", seed });
-  newMatch = (seed: number, human: Seat, bots: string[], firstMaster: Seat) =>
-    this.call<EngineState>({ cmd: "new", seed, human, bots, first_master: firstMaster });
+  newMatch = (seed: number, human: Seat, bots: string[], firstMaster: Seat, quick = false, opening?: Contract) =>
+    this.call<EngineState>({ cmd: "new", seed, human, bots, first_master: firstMaster, quick, opening });
   restore = (saved: SavedGame) => this.call<EngineState>({ cmd: "restore", saved });
   state = () => this.call<EngineState>({ cmd: "state" });
   act = (action: Action) => this.call<StepResult>({ cmd: "act", action });

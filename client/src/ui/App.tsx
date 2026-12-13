@@ -9,6 +9,7 @@ import { LastTrickModal, RulesModal, ScoreSheet, SettingsModal } from "./modals"
 import { Coach, LearnScreen, LessonBar } from "./learn";
 import { StatsScreen, UnlockToast } from "./stats";
 import { OnlineDock, OnlineScreen } from "./online";
+import { Guide } from "./guide";
 import { play } from "../audio/sound";
 
 type Modal = "scores" | "rules" | "settings" | null;
@@ -33,7 +34,7 @@ export function App({ controller }: { controller: Controller }) {
         if ((e.key === "p" || e.key === "P") && snap.passing) controller.pass();
         return;
       }
-      if (snap.screen !== "game") return;
+      if (snap.screen !== "game" || snap.guide) return;
       if (e.key === "h" || e.key === "H") controller.hint();
       if (e.key === "s" || e.key === "S") setModal((m) => (m === "scores" ? null : "scores"));
       if (e.key === "r" || e.key === "R") setModal((m) => (m === "rules" ? null : "rules"));
@@ -42,7 +43,7 @@ export function App({ controller }: { controller: Controller }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [controller, snap.screen, snap.dealResult, snap.passing, snap.lesson?.status]);
+  }, [controller, snap.screen, snap.dealResult, snap.passing, snap.lesson?.status, snap.guide]);
 
   // A tap anywhere outside the folded menu closes it.
   useEffect(() => {
@@ -74,12 +75,14 @@ export function App({ controller }: { controller: Controller }) {
 
   const view = snap.state?.view;
   const contract = snap.contracts.find((c) => c.id === view?.contract);
+  const quick = !!view && view.total_deals < 32;
+  const dealNo = view ? Math.min(view.deals_played + (view.phase === "finished" ? 0 : 1), view.total_deals) : 0;
   // Until the opening draw ends, nobody is master yet.
   const masterName = !view ? "" : snap.drawing ? "?" : (view.master === snap.me ? t("you") : snap.names[view.master]);
 
   return (
     <>
-      {snap.screen === "menu" && <Menu controller={controller} snap={snap} onRules={() => open("rules")} />}
+      {snap.screen === "menu" && <Menu controller={controller} snap={snap} onRules={() => open("rules")} onSettings={() => open("settings")} />}
 
       {snap.screen === "learn" && <LearnScreen controller={controller} snap={snap} />}
 
@@ -110,13 +113,19 @@ export function App({ controller }: { controller: Controller }) {
         </>
       )}
 
-      {snap.screen === "game" && view && (
+      {snap.screen === "game" && view && snap.guide && <Guide controller={controller} snap={snap} />}
+
+      {snap.screen === "game" && view && !snap.guide && (
         <>
           <header className="topbar">
             <div className="topbar-left">
               <span className="wordmark">LA <em>GRANDE</em></span>
               <span className="deal-count">
-                <Rich text={t("bar.status", Math.min(view.deals_played + (view.phase === "finished" ? 0 : 1), 32), masterName, Math.min(9 - view.remaining.length, 8))} />
+                {quick ? (
+                  <Rich text={t("bar.quick", dealNo, view.total_deals, masterName)} />
+                ) : (
+                  <Rich text={t("bar.status", dealNo, masterName, Math.min(9 - view.remaining.length, 8))} />
+                )}
               </span>
             </div>
             <div className="topbar-center">
@@ -158,7 +167,7 @@ export function App({ controller }: { controller: Controller }) {
 
           {snap.online && <OnlineDock controller={controller} snap={snap} />}
 
-          {!snap.choosing && !snap.drawing && <MasterGames snap={snap} />}
+          {!quick && !snap.choosing && !snap.drawing && <MasterGames snap={snap} />}
 
           {snap.choosing && <ContractPicker snap={snap} onChoose={(c) => controller.chooseContract(c)} />}
 

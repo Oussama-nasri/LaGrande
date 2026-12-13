@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::card::{Card, CardSet, Rank, Suit};
 use crate::contract::{Contract, ContractSet};
 use crate::deal::{ladder_playable, Move, TrickRecord, CARDS_PER_HAND};
-use crate::game::{Action, Phase};
+use crate::game::{Action, Phase, RuleConfig};
 use crate::seat::{Seat, NUM_PLAYERS};
 
 /// A player's view of the match: their own hand plus public information.
@@ -18,6 +18,9 @@ pub struct PlayerView {
     pub dealer: Seat,
     pub masters_completed: usize,
     pub deals_played: usize,
+    /// How many deals the match has: 32, or 4 in a short match.
+    #[serde(default = "full_match")]
+    pub total_deals: usize,
     /// Games the master still has to play.
     pub remaining: ContractSet,
     /// The game being played, once chosen.
@@ -51,6 +54,10 @@ pub struct PlayerView {
     pub recent_points: [i32; NUM_PLAYERS],
     /// Legal actions, filled only when it is this seat's turn.
     pub legal: Vec<Action>,
+}
+
+fn full_match() -> usize {
+    RuleConfig::default().total_deals()
 }
 
 impl PlayerView {

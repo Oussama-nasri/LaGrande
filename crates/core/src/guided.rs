@@ -106,6 +106,7 @@ pub fn view_in_deal(base: &PlayerView, deal: &Deal, seat: Seat) -> PlayerView {
         dealer: base.dealer,
         masters_completed: base.masters_completed,
         deals_played: base.deals_played,
+        total_deals: base.total_deals,
         remaining: base.remaining,
         contract: Some(deal.contract()),
         hand: deal.hand(seat),

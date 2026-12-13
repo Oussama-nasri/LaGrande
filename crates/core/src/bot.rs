@@ -8,7 +8,7 @@ use crate::card::{Card, CardSet, Rank};
 use crate::contract::{Contract, MASTER_MULTIPLIER};
 use crate::deal::{ladder_position, winning_position, Deal, LADDER_START};
 use crate::determinize::sample_hidden_hands;
-use crate::game::{Action, Phase};
+use crate::game::{Action, Phase, RuleConfig};
 use std::sync::Arc;
 
 use crate::guided::{parse_options, GuidedBot};
@@ -170,6 +170,9 @@ impl HeuristicBot {
 /// an average hand. Every game must be played eventually, and an average hand
 /// scores a quarter of the game's points (doubled, since the chooser is the
 /// master), so that difference is what choosing now saves.
+///
+/// In a short match the games left out are never played, so there the best
+/// game is the one that leaves this player furthest below the others.
 pub fn choose_contract_by_simulation(
     view: &PlayerView,
     samples: usize,
@@ -189,17 +192,25 @@ pub fn choose_contract_by_simulation(
         return Action::ChooseContract(*candidates.choose(rng).expect("a game to choose"));
     }
 
+    let short = view.total_deals < RuleConfig::default().total_deals();
     let mut best = (f64::INFINITY, candidates[0]);
     for &contract in &candidates {
         let mut own_points = 0i64;
+        let mut all_points = 0i64;
         for _ in 0..samples {
             let hands = sample_hidden_hands(view, rng);
             let mut deal = Deal::new(contract, view.master, hands);
             play_out_heuristic(&mut deal);
-            own_points += deal.points()[view.seat] as i64;
+            let points = deal.points();
+            own_points += points[view.seat] as i64;
+            all_points += points.iter().sum::<i32>() as i64;
         }
         let expected = own_points as f64 / samples as f64;
-        let average = (MASTER_MULTIPLIER * contract.base_total()) as f64 / NUM_PLAYERS as f64;
+        let average = if short {
+            (all_points - own_points) as f64 / (samples * (NUM_PLAYERS - 1)) as f64
+        } else {
+            (MASTER_MULTIPLIER * contract.base_total()) as f64 / NUM_PLAYERS as f64
+        };
         let cost = expected - average;
         if cost < best.0 {
             best = (cost, contract);

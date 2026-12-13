@@ -112,6 +112,9 @@ pub struct Human {
 pub struct GameRecord {
     pub seed: u64,
     pub first_master: Seat,
+    /// A short match of four games.
+    #[serde(default)]
+    pub quick: bool,
     pub log: Vec<(Seat, Action)>,
 }
 
@@ -119,7 +122,7 @@ impl GameRecord {
     fn replay(&self) -> Match {
         Match::replay(
             self.seed,
-            RuleConfig::default(),
+            RuleConfig::for_match(self.quick),
             self.first_master,
             &self.log,
         )
@@ -362,6 +365,7 @@ impl Room {
         &mut self,
         by: Seat,
         seed: u64,
+        quick: bool,
         bots: &Bots,
         now: u64,
     ) -> Result<Effects, Failure> {
@@ -381,6 +385,7 @@ impl Room {
         let game = GameRecord {
             seed,
             first_master: draw.master,
+            quick,
             log: Vec::new(),
         };
         let mut m = game.replay();

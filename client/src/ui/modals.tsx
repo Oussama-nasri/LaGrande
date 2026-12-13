@@ -3,7 +3,7 @@ import type { DealSummary } from "../engine/protocol";
 import type { Controller, Snapshot, Speed } from "../game/controller";
 import type { LastTrick } from "../game/model";
 import { cardImage } from "../table/cardArt";
-import { LANGS, gameDesc, gameName, t, type Lang } from "../i18n";
+import { LANGS, gameDesc, gameName, playerName, t, type Lang } from "../i18n";
 import { MARK_ART } from "../game/marks";
 import { PixelArt } from "./icons";
 import { Rich } from "../i18n/Rich";
@@ -51,7 +51,7 @@ export function ScoreSheet({ controller, snap, onClose }: { controller: Controll
             <tbody>
               {history.map((d, i) => {
                 d.points.forEach((p, s) => (running[s] = d.resets.includes(s) ? 0 : running[s] + p));
-                const newMaster = i % 8 === 0 && i > 0;
+                const newMaster = i % 8 === 0 && i > 0 && snap.state!.view.total_deals === 32;
                 return (
                   <tr key={i} className={newMaster ? "new-master" : ""}>
                     <td className="muted">{i + 1}</td>
@@ -93,6 +93,7 @@ export function RulesModal({ snap, onClose }: { snap: Snapshot; onClose: () => v
           {p("rules.goal")}
           <h3>{t("rules.masters.h")}</h3>
           {p("rules.masters")}
+          {p("rules.quick")}
           <h3>{t("rules.tricks.h")}</h3>
           {p("rules.tricks")}
           <h3>{t("rules.piles.h")}</h3>
@@ -181,6 +182,10 @@ export function SettingsModal({ controller, snap, onClose }: { controller: Contr
   return (
     <Modal title={t("settings.title")} onClose={onClose}>
       <div className="settings">
+        <label className="setting name-setting">
+          <span>{t("menu.name")}</span>
+          <input type="text" value={s.name} maxLength={14} onChange={(e) => controller.updateSettings({ name: e.target.value })} placeholder={playerName("")} dir="auto" />
+        </label>
         <label className="setting">
           <span>{t("settings.volume")}</span>
           <input

@@ -13,7 +13,7 @@
   <img alt="Table: PixiJS 8" src="https://img.shields.io/badge/table-PixiJS%208-e72264?style=flat-square">
   <img alt="UI: React and TypeScript" src="https://img.shields.io/badge/UI-React%20%2B%20TypeScript-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="AI: PyTorch" src="https://img.shields.io/badge/AI-PyTorch-ee4c2c?style=flat-square&logo=pytorch&logoColor=white">
-  <img alt="46 tests passing" src="https://img.shields.io/badge/tests-46%20passing-3fe3bf?style=flat-square">
+  <img alt="70 tests passing" src="https://img.shields.io/badge/tests-70%20passing-3fe3bf?style=flat-square">
   <img alt="Six languages" src="https://img.shields.io/badge/languages-6-ffc23d?style=flat-square">
 </p>
 
@@ -50,8 +50,12 @@ This repository is the whole game, built from scratch:
   a golden astrolabe for a table, and a deck drawn pixel by pixel in code.
 - **AI opponents at three levels**, including a neural network that learned by
   watching a search engine play 4,000 matches against itself.
-- **15 interactive lessons**, so nobody needs to read the rules first, plus
-  stats and 29 achievements to keep you coming back.
+- **A first game that teaches itself.** New players press one button and play
+  a real hand of Kill the King, with a tip when it matters. It takes about a
+  minute. After that, 15 interactive lessons cover the rest.
+- **Two match lengths:** a quick match of 4 games (about 4 minutes) and the
+  Grand Match of 32, offline or with friends.
+- **Stats and 29 achievements** to keep you coming back.
 - **Six languages:** English, Spanish, Portuguese, French, German and Arabic,
   with the whole layout mirrored right to left for Arabic.
 
@@ -81,7 +85,8 @@ above the King:
 |---|---|
 | **The master** | The first master is drawn: everyone picks a card, and the highest one wins. The master then plays all eight games, **choosing their order**, deal by deal, after seeing their hand. After eight deals the role passes to the left. |
 | **Double or nothing** | **The master's points count double**, penalties and rewards alike. Choosing the right game for the right hand is the heart of the match. |
-| **The match** | 4 masters × 8 games = **32 deals**. The lowest total wins. Totals can go below zero, thanks to Jack's Ladder and the grand sweep. Land on **exactly 500, 1000 or 1500** after a deal and your total goes back to 0. |
+| **Quick match** | Short on time? Four games, each player master once, every game at most once, and no Jack's Ladder. |
+| **The Grand Match** | 4 masters × 8 games = **32 deals**. The lowest total wins. Totals can go below zero, thanks to Jack's Ladder and the grand sweep. Land on **exactly 500, 1000 or 1500** after a deal and your total goes back to 0. |
 
 ## The eight games
 

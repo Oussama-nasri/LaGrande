@@ -107,6 +107,7 @@ function EntryForm({ controller, snap, online }: { controller: Controller; snap:
 }
 
 function Lobby({ controller, room, online }: { controller: Controller; room: RoomInfo; online: OnlineView }) {
+  const [quick, setQuick] = useState(true);
   const me = room.you;
   const isHost = room.host === me;
   const humans = room.seats.filter((s) => s.kind === "human").length;
@@ -151,9 +152,19 @@ function Lobby({ controller, room, online }: { controller: Controller; room: Roo
       </ol>
 
       {isHost ? (
-        <button className="btn primary big wide" disabled={online.link !== "open"} onClick={() => controller.startOnline()}>
-          {t("online.start", empty)}
-        </button>
+        <>
+          <div className="segmented length-pick" role="radiogroup" aria-label={t("menu.newMatch")}>
+            {[true, false].map((q) => (
+              <button key={String(q)} role="radio" aria-checked={quick === q} className={quick === q ? "on" : ""} onClick={() => setQuick(q)}>
+                {q ? t("menu.quick") : t("menu.grand")}
+                <small>{q ? t("menu.quickNote") : t("menu.grandNote")}</small>
+              </button>
+            ))}
+          </div>
+          <button className="btn primary big wide" disabled={online.link !== "open"} onClick={() => controller.startOnline(quick)}>
+            {t("online.start", empty)}
+          </button>
+        </>
       ) : (
         <p className="wait-host"><Spark size={8} /> {t("online.waitHost", hostName)} <Spark size={8} /></p>
       )}

@@ -264,7 +264,6 @@ b { color: var(--gold); font-weight: 700; }
 .rank.on.tone-crimson { background: var(--crimson); }
 .menu-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.95rem; margin-top: 1.5rem; }
 .menu-actions > * { grid-column: 1 / -1; }
-.menu-actions > .half { grid-column: auto; }
 
 @media (max-width: 860px) {
   .menu { grid-template-columns: 1fr; overflow: auto; padding: 4vh 6vw 8vh; gap: 2.5rem; }
@@ -819,27 +818,6 @@ b { color: var(--gold); font-weight: 700; }
 @keyframes picker-fade { from { opacity: 0; transform: scale(var(--corner-scale, 1)) translateY(-8px); } }
 
 /* ---------- Learn to play ---------- */
-.learn-btn { position: relative; }
-.learn-btn.fresh { background: var(--crimson); }
-.new-tag {
-  position: absolute;
-  top: -0.75rem;
-  inset-inline-end: -0.4rem;
-  transform: rotate(4deg);
-  padding: 0.12rem 0.45rem 0.18rem;
-  border-radius: 5px;
-  background: var(--gold);
-  color: var(--ink);
-  font-family: var(--ui);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  box-shadow: 0 0 0 2px var(--ink), 0 3px 0 2px var(--ink);
-  animation: tag-bob 1.4s steps(4) infinite;
-}
-@keyframes tag-bob { 50% { transform: rotate(4deg) translateY(-3px); } }
-
 /* The lessons map. */
 .learn {
   position: fixed;
@@ -1285,3 +1263,124 @@ b { color: var(--gold); font-weight: 700; }
 }
 .online-dock .link-status { margin: 0; }
 .dock-row { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; font-size: 0.9rem; }
+
+/* ---------- The menu: two match lengths, opponents, the rest ---------- */
+.play-btn { display: grid; justify-items: center; gap: 0.15rem; }
+.play-btn small, .guide-actions .btn small, .length-pick small {
+  /* The display face: in the small one, 32 reads as 98. */
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.15rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-shadow: none;
+  opacity: 0.9;
+}
+.grand-btn { background: var(--gold-deep); }
+.menu-panel .menu-actions { margin: 0 0 1.4rem; }
+.rivals-field { margin-bottom: 1.2rem; }
+.rank-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; }
+.rank-row .rank { grid-template-columns: 1fr; justify-items: center; gap: 0.25rem; padding: 0.35rem 0.3rem 0.5rem; }
+.rank-row .rank:hover { transform: translateY(-2px); }
+.rank-row .rank-name { font-size: 1.2rem; }
+.rivals-field .rank-note { margin: 0.6rem 0 0; text-align: center; }
+.menu-links { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+.menu-links .btn { font-size: 1.2rem; padding: 0.3rem 0.6rem 0.45rem; }
+.rival-line { font-family: var(--display); font-size: 1.15rem; line-height: 1.1; }
+.length-pick { margin-bottom: 0.9rem; }
+.length-pick button small { font-size: 1rem; text-wrap: balance; }
+.length-pick button { display: grid; gap: 0.1rem; font-family: var(--display); font-weight: 400; font-size: 1.4rem; line-height: 1; }
+.name-setting input {
+  width: 100%;
+  background: var(--ink);
+  border: none;
+  border-radius: 7px;
+  box-shadow: 0 0 0 2px var(--edge);
+  color: var(--paper);
+  font-family: var(--display);
+  font-size: 1.5rem;
+  line-height: 1;
+  padding: 0.2rem 0.6rem 0.3rem;
+}
+.name-setting input:focus { outline: none; box-shadow: 0 0 0 2px var(--gold); }
+
+/* ---------- The first visit: one promise, one button ---------- */
+.menu.fresh { grid-template-columns: minmax(0, 1fr); }
+.menu.fresh .menu-hero { display: grid; justify-items: center; }
+.menu.fresh .title { margin-bottom: 0.15em; }
+.menu.fresh .title-big { font-size: clamp(5rem, min(17vw, 24vh), 12rem); }
+.menu.fresh .title-small { font-size: clamp(2.4rem, min(6vw, 9vh), 4.6rem); }
+.welcome-cards { direction: ltr; display: flex; justify-content: center; margin: 1.9rem 0 1.5rem; }
+.welcome-cards img {
+  width: clamp(40px, min(11vh, 16.5vw), 84px);
+  image-rendering: pixelated;
+  margin: 0 -7px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 3px var(--ink), 0 5px 0 3px var(--ink);
+  animation: deal-in 0.5s var(--pop) both;
+  filter: brightness(0.62) saturate(0.7);
+}
+.welcome-cards img:nth-child(1) { rotate: -13deg; translate: 0 12px; }
+.welcome-cards img:nth-child(2) { rotate: -6deg; translate: 0 3px; animation-delay: 0.07s; }
+.welcome-cards img:nth-child(3) { animation-delay: 0.14s; }
+.welcome-cards img:nth-child(4) { rotate: 6deg; translate: 0 3px; animation-delay: 0.21s; }
+.welcome-cards img:nth-child(5) { rotate: 13deg; translate: 0 12px; animation-delay: 0.28s; }
+.welcome-cards .poison {
+  z-index: 1;
+  translate: 0 -14px;
+  filter: none;
+  box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px var(--crimson), 0 7px 0 7px var(--ink);
+  animation: deal-in 0.5s var(--pop) 0.14s both, poison 2.6s ease-in-out 1s infinite;
+}
+@keyframes poison { 50% { transform: translateY(-7px) rotate(2deg); } }
+.welcome-hook { font-family: var(--display); font-size: clamp(1.7rem, 4.4vw, 2.5rem); line-height: 1.05; max-width: 24em; text-wrap: balance; }
+.welcome-hook b { color: #ff8d9b; font-weight: 400; }
+.welcome-play { display: grid; justify-items: center; margin: 1.5rem 0 1.4rem; }
+.welcome-btn { font-size: clamp(2.6rem, 7vh, 3.6rem); padding: 0.3rem 3.2rem 0.5rem; animation: pop-in 0.5s var(--pop) 0.45s both; }
+.welcome-note { margin: 1.1rem 0 0.5rem; color: var(--muted); font-weight: 600; }
+
+/* ---------- The guided first game ---------- */
+.guide-coach { grid-template-columns: auto minmax(0, 1fr) auto; }
+.guide-end { width: min(520px, 94vw); text-align: center; padding: 1.6rem 1.5rem 1.4rem; }
+.guide-end h2 { margin: 0.9rem 0 0.5rem; color: var(--gold); text-wrap: balance; }
+.guide-end.stuck h2 { color: #ffb3bd; }
+.guide-end p { margin: 0 auto 1.2rem; max-width: 30em; line-height: 1.45; text-wrap: pretty; }
+.guide-art { display: flex; justify-content: center; align-items: center; gap: 1.1rem; }
+.guide-art img { width: 78px; image-rendering: pixelated; border-radius: 6px; rotate: -8deg; box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--crimson), 0 6px 0 6px var(--ink); animation: deal-in 0.5s var(--pop) both; }
+.guide-actions { display: grid; justify-items: center; gap: 0.95rem; }
+.guide-actions .btn.big { display: grid; justify-items: center; gap: 0.1rem; }
+
+@media (max-width: 860px) {
+  .menu:not(.fresh) { padding: 2.2rem 6vw 2.5rem; gap: 2rem; align-content: start; }
+  .menu:not(.fresh) .hero-kicker, .menu:not(.fresh) .tagline { display: none; }
+  .menu:not(.fresh) .title { margin: 0; }
+  .menu:not(.fresh) .title-small { font-size: 2rem; }
+  .menu:not(.fresh) .title-big { font-size: 4.8rem; }
+}
+@media (max-width: 760px) {
+  .guide-coach { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto; }
+  .guide-coach .coach-main { grid-column: 2; grid-row: 1; }
+  .guide-coach .coach-actions { grid-column: 3; grid-row: 1; }
+}
+@media (max-height: 800px) and (min-width: 861px) {
+  .menu-panel .menu-actions { margin: 0 0 1rem; }
+  .rivals-field { margin-bottom: 0.9rem; }
+}
+/* Short windows: everything still fits without scrolling. */
+@media (max-height: 700px) {
+  .menu.fresh { padding-top: 1.2rem; padding-bottom: 1rem; }
+  .menu.fresh .hero-kicker { display: none; }
+  .menu.fresh .title-big { font-size: clamp(3.6rem, min(15vw, 17vh), 8rem); }
+  .menu.fresh .title-small { font-size: clamp(1.6rem, 6.5vh, 3rem); }
+  .welcome-cards { margin: 1.3rem 0 0.9rem; }
+  .welcome-hook { font-size: clamp(1.4rem, 5vh, 2.1rem); }
+  .welcome-play { margin: 0.9rem 0 0.6rem; }
+  .welcome-btn { font-size: 2.3rem; }
+  .welcome-note { margin: 0.8rem 0 0.2rem; }
+}
+@media (max-height: 560px) {
+  .menu.fresh { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+  .welcome-cards { margin: 1rem 0 0.7rem; }
+  .welcome-cards img { width: 42px; }
+  .welcome-play { margin: 0.6rem 0 0.3rem; }
+}

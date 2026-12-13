@@ -22,6 +22,8 @@ export interface RecentMatch { total: number; place: number; won: boolean; diff:
 /** What the match in progress has done so far; kept so a resumed match still counts. */
 export interface MatchTrack {
   diff: Difficulty;
+  /** A short match: its own record, and no whole-match achievements. */
+  quick?: boolean;
   hints: number;
   /** Lowest total (ties count) after every master's eight games so far. */
   ledEveryRound: boolean;
@@ -44,6 +46,7 @@ export interface Stats {
   sweeps: number;
   ladderFirsts: number;
   rivals: Record<Difficulty, RivalStat>;
+  quick: { played: number; won: number; streak: number };
   games: Partial<Record<Contract, ContractStat>>;
   /** The games with at least one clean deal. */
   cleanGames: Contract[];
@@ -55,6 +58,7 @@ export interface Stats {
 
 function empty(): Stats {
   return {
+    quick: { played: 0, won: 0, streak: 0 },
     matches: 0, wins: 0, streak: 0, bestStreak: 0, best: null, totalPoints: 0,
     deals: 0, cleanDeals: 0, sweeps: 0, ladderFirsts: 0,
     rivals: { easy: { played: 0, won: 0, best: null }, medium: { played: 0, won: 0, best: null }, hard: { played: 0, won: 0, best: null } },
@@ -207,16 +211,16 @@ export class StatsKeeper {
     this.unlock(ACHIEVEMENTS.filter((a) => a.goal && a.progress && a.progress(this.stats) >= a.goal).map((a) => a.id), out);
   }
 
-  startMatch(diff: Difficulty) {
-    this.stats.current = { diff, hints: 0, ledEveryRound: true, lastAtHalf: false, masterDeals: 0, masterPoints: 0, masterTrickPoints: 0 };
+  startMatch(diff: Difficulty, quick = false) {
+    this.stats.current = { diff, quick, hints: 0, ledEveryRound: true, lastAtHalf: false, masterDeals: 0, masterPoints: 0, masterTrickPoints: 0 };
     this.thisMatch = [];
     this.deal = null;
     this.save();
   }
 
   /** A saved match picked up again: keep its tracking if it has one. */
-  resumeMatch(diff: Difficulty) {
-    if (!this.stats.current) this.startMatch(diff);
+  resumeMatch(diff: Difficulty, quick = false) {
+    if (!this.stats.current) this.startMatch(diff, quick);
     this.deal = null;
   }
 
@@ -318,6 +322,17 @@ export class StatsKeeper {
     const total = totals[HUMAN];
     const won = winners.includes(HUMAN);
     const place = placeOf(totals, HUMAN);
+    if (m.quick) {
+      // Four games say little about a total: only wins are kept.
+      s.quick.played++;
+      s.quick.streak = won ? s.quick.streak + 1 : 0;
+      if (won) s.quick.won++;
+      s.current = null;
+      this.save();
+      const report: MatchReport = { total, place, newBest: false, unlocked: [...this.thisMatch], streak: s.quick.streak };
+      this.thisMatch = [];
+      return { unlocked: out, report };
+    }
     const newBest = s.best === null || total < s.best;
 
     s.matches++;

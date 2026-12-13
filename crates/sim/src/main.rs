@@ -240,6 +240,7 @@ fn main() -> ExitCode {
     };
     let config = RuleConfig {
         master_sees_hand_before_choosing: !opts.hidden_hand,
+        ..RuleConfig::default()
     };
     let decisions = AtomicU64::new(0);
     let next = AtomicU64::new(0);

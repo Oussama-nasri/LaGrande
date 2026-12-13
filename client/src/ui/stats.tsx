@@ -145,7 +145,7 @@ function Record({ controller, snap, stats }: { controller: Controller; snap: Sna
             <h2>{t("rec.freshTitle")}</h2>
             <p>{t("rec.freshBody")}</p>
           </div>
-          <button className="btn primary big" onClick={() => controller.newMatch()}>{t("menu.play")}</button>
+          <button className="btn primary big" onClick={() => void controller.newMatch(true)}>{t("menu.quick")}</button>
         </div>
       )}
       <div className="hero-stats">
@@ -200,6 +200,13 @@ function Record({ controller, snap, stats }: { controller: Controller; snap: Sna
                   </div>
                 );
               })}
+              {stats.quick.played > 0 && (
+                <div className="rival tone-cyan">
+                  <span className="rank-name">{t("menu.quick")}</span>
+                  <span />
+                  <span className="rival-line">{t("rec.quick", stats.quick.won, stats.quick.played)}</span>
+                </div>
+              )}
             </div>
           </section>
           <section className="stats-block">

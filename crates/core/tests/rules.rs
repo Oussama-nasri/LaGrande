@@ -339,6 +339,7 @@ fn a_match_is_32_deals_with_each_master_playing_all_8_games_once() {
         RuleConfig::default(),
         RuleConfig {
             master_sees_hand_before_choosing: false,
+            ..RuleConfig::default()
         },
     ] {
         for seed in 0..20 {
@@ -579,6 +580,7 @@ fn cards_revealed_absent_by_play_are_really_absent() {
                 seed,
                 RuleConfig {
                     master_sees_hand_before_choosing: false,
+                    ..RuleConfig::default()
                 },
             );
             game.apply(0, Action::ChooseContract(contract)).unwrap();
@@ -923,4 +925,32 @@ fn at_the_table_only_the_last_trick_can_be_seen() {
         game.apply(seat, action).unwrap();
     }
     assert!(checked > 500);
+}
+
+#[test]
+fn a_short_match_has_four_games_one_per_master() {
+    for seed in 0..40 {
+        let mut game = Match::with_first_master(seed, RuleConfig::quick(), 2);
+        let mut bots = random_bots(seed);
+        let mut changes = 0;
+        while let Some(seat) = game.current_player() {
+            let view = game.view(seat);
+            assert_eq!(view.total_deals, 4);
+            // Seven to pick from: Jack's Ladder is for the full match.
+            assert_eq!(view.remaining.iter().count(), 7 - view.deals_played);
+            let action = bots[seat].choose(&view);
+            for event in game.apply(seat, action).unwrap() {
+                changes += matches!(event, Event::MasterChanged { .. }) as usize;
+            }
+        }
+        assert_eq!(changes, 3);
+        let history = game.history();
+        let masters: Vec<_> = history.iter().map(|d| d.master).collect();
+        assert_eq!(masters, [2, 3, 0, 1]);
+        let games: std::collections::HashSet<_> = history.iter().map(|d| d.contract).collect();
+        assert_eq!(games.len(), 4, "no game comes twice");
+        let again = Match::replay(seed, RuleConfig::quick(), 2, game.log()).unwrap();
+        assert_eq!(again.totals(), game.totals());
+    }
+    assert_eq!(RuleConfig::default().total_deals(), 32);
 }

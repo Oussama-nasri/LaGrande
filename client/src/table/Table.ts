@@ -980,6 +980,7 @@ export class Table {
         cy = my + ny * dist * bend;
       },
       onUpdate: () => {
+        if (s.destroyed) return; // the player left mid-flight
         const t = p.t, u = 1 - t;
         s.x = u * u * from.x + 2 * u * t * cx + t * t * to.x;
         s.y = u * u * from.y + 2 * u * t * cy + t * t * to.y;
@@ -998,6 +999,7 @@ export class Table {
       duration,
       ease: "power2.inOut",
       onStart: () => {
+        if (s.destroyed) return;
         a0 = Math.atan2(s.y - G.center.y, (s.x - G.center.x) / 1.25);
         r0 = Math.hypot((s.x - G.center.x) / 1.25, s.y - G.center.y);
         a1 = a1raw;
@@ -1005,6 +1007,7 @@ export class Table {
         while (a1 > a0 + Math.PI * 2.6) a1 -= Math.PI * 2;
       },
       onUpdate: () => {
+        if (s.destroyed) return;
         const t = p.t;
         const a = a0 + (a1 - a0) * t;
         const r = r0 + (r1 - r0) * t;

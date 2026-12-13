@@ -38,6 +38,8 @@ export interface PlayerView {
   dealer: Seat;
   masters_completed: number;
   deals_played: number;
+  /** 32, or 4 in a quick match. */
+  total_deals: number;
   remaining: Contract[];
   contract: Contract | null;
   hand: Card[];
@@ -115,6 +117,8 @@ export interface SavedGame {
   first_master: Seat;
   human: Seat;
   bots: string[];
+  /** A short match of four games. */
+  quick?: boolean;
   log: [Seat, Action][];
 }
 
@@ -127,7 +131,7 @@ export interface Draw {
 export type Request =
   | { cmd: "contracts" }
   | { cmd: "draw"; seed: number }
-  | { cmd: "new"; seed: number; human: Seat; bots: string[]; first_master?: Seat }
+  | { cmd: "new"; seed: number; human: Seat; bots: string[]; first_master?: Seat; quick?: boolean; opening?: Contract }
   | { cmd: "restore"; saved: SavedGame }
   | { cmd: "state" }
   | { cmd: "act"; action: Action }
@@ -145,7 +149,7 @@ export type ClientMsg =
   | { type: "create"; name: string }
   | { type: "join"; room: string; name: string }
   | { type: "rejoin"; room: string; token: string }
-  | { type: "start" }
+  | { type: "start"; quick: boolean }
   | { type: "act"; action: Action }
   | { type: "hint" }
   | { type: "history" }

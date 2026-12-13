@@ -23,10 +23,19 @@ When a rule changes, change this file and the engine's tests together.
 - Each player is **master** for 8 consecutive small games ("deals"), one per
   game type. Afterwards the role passes to the left. A match is 4 masters ×
   8 deals = **32 deals**.
+- **Quick match** (`RuleConfig::quick`). A short match is **4 deals**: the
+  master changes after every deal, so each player is master once. The games
+  come from one shared list, so none is played twice, and Jack's Ladder stays
+  out (its first master would win far too often over so few deals). Everything
+  else is the same. The full 32 deals are called the **Grand Match** in the
+  client.
 - **The first master is drawn.** Each player draws a card from a shuffled
   deck; the highest card in trick order (A, 10, K, Q, J, 9, 8, 7) wins. Suits
   do not count: if two or more players tie for the highest card, only they
-  draw again, until one is highest (`draw::draw_for_master`).
+  draw again, until one is highest (`draw::draw_for_master`). In a quick match
+  the client skips the show of the draw. Offline, it picks the first master at
+  random, and gives a player's very first match a bot as first master, with a
+  simple game already chosen.
 - Before each deal the master picks one of the game types they have not played
   yet, in any order they like.
 - By default the master **sees their hand before choosing** (the cards are

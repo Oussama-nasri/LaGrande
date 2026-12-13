@@ -81,6 +81,20 @@ lots of "juice") but all the art and the theme are La Grande's own.
 - **Type.** Jersey 10 for titles and numbers, Pixelify Sans for the interface.
   Panels and buttons are solid blocks with ink outlines and a drop ledge.
 
+## First visit and match lengths
+
+- **Newcomers** (no save, no lesson, no deal played, `settings.met` unset) see
+  the title, one sentence and one Play button. It starts the **guided game**:
+  one real deal of Kill the King (`game/guide.ts`), from a short list of deals
+  where the player holds the K♥ and always gets a chance to throw it. The tips
+  are computed from the `PlayerView`, so they fit whatever the player does. It
+  is not saved and does not count in the stats.
+- **Quick match** (4 deals) and **Grand Match** (32) start from the menu; in an
+  online room the host picks. Quick matches keep their own record
+  (`stats.quick`) and leave the totals of full matches alone.
+- A player's first quick match opens with an easy game chosen by a bot, and the
+  opponents are set to Apprentice.
+
 ## Opponents
 
 | Level | Bot | Notes |
@@ -104,6 +118,7 @@ client/
     │   └── client.ts          promise API over the worker
     ├── game/
     │   ├── controller.ts      runs the match: bot turns, events → animations + sounds, saving
+    │   ├── guide.ts           the guided first game: its deals and its live tips
     │   ├── model.ts           what the table draws, built from a PlayerView
     │   └── cards.ts           card helpers, sorting, penalty cards, short rule texts
     ├── table/

@@ -19,7 +19,10 @@ function pointsClass(p: number) {
 const fmt = (p: number) => (p > 0 ? `+${p}` : `${p}`);
 
 export function ContractPicker({ snap, onChoose, remaining }: { snap: Snapshot; onChoose: (c: Contract) => void; remaining?: Contract[] }) {
-  const open = remaining ?? snap.state!.view.remaining;
+  const view = snap.state?.view;
+  const open = remaining ?? view!.remaining;
+  // Jack's Ladder is not part of a quick match.
+  const games = !remaining && view!.total_deals < 32 ? snap.contracts.filter((c) => c.id !== "jacks_ladder") : snap.contracts;
   return (
     <div className="picker panel" role="dialog" aria-label={t("picker.title")}>
       <div className="picker-head">
@@ -27,7 +30,7 @@ export function ContractPicker({ snap, onChoose, remaining }: { snap: Snapshot; 
         <div className="eyebrow">{t("picker.sub")}</div>
       </div>
       <div className="picker-grid">
-        {snap.contracts.map((c) => {
+        {games.map((c) => {
           const available = open.includes(c.id);
           const ladder = c.id === "jacks_ladder";
           return (
@@ -69,15 +72,15 @@ export function DealResultPanel({ snap, result, onContinue }: { snap: Snapshot; 
   // The crown: who leads alone now, and who did before this deal.
   const before = totals.map((total, s) => (result.resets.find((r) => r.seat === s)?.from ?? total) - result.points[s]);
   const king = soleLeader(totals);
-  const stolen = result.dealNumber > MARKS_FROM_DEAL && result.dealNumber < 32 && king !== null && king !== soleLeader(before);
+  const stolen = result.dealNumber > MARKS_FROM_DEAL && result.dealNumber < result.totalDeals && king !== null && king !== soleLeader(before);
   const worst = Math.max(...totals);
   const last = result.dealNumber >= MARKS_FROM_DEAL && totals.filter((p) => p === worst).length === 1 ? totals.indexOf(worst) : null;
   const mine = totals[snap.me];
-  const goal = result.dealNumber < 32 ? RESET_TOTALS.find((r) => mine < r && r - mine <= NEAR_RESET) : undefined;
+  const goal = result.dealNumber < result.totalDeals ? RESET_TOTALS.find((r) => mine < r && r - mine <= NEAR_RESET) : undefined;
   return (
     <div className="scrim">
       <div className="panel result" role="dialog" aria-label={t("result.aria")}>
-        <div className="eyebrow">{t("result.eyebrow", result.dealNumber)}</div>
+        <div className="eyebrow">{t("result.eyebrow", result.dealNumber, result.totalDeals)}</div>
         <h2>{gameName(result.contract)}</h2>
         {result.sweptBy !== null && (
           <p className="sweep-note">
@@ -118,7 +121,7 @@ export function DealResultPanel({ snap, result, onContinue }: { snap: Snapshot; 
         </table>
         {goal !== undefined && <p className="near-reset">{t("result.nearReset", mine, goal)}</p>}
         <button className="btn primary" autoFocus onClick={onContinue}>
-          {result.dealNumber >= 32 ? t("result.final") : t("result.next")} <kbd>Enter</kbd>
+          {result.dealNumber >= result.totalDeals ? t("result.final") : t("result.next")} <kbd>Enter</kbd>
         </button>
       </div>
     </div>

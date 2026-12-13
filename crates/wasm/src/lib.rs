@@ -37,6 +37,13 @@ pub enum Request {
         bots: Vec<String>,
         #[serde(default)]
         first_master: Seat,
+        /// A short match of four games.
+        #[serde(default)]
+        quick: bool,
+        /// Plays this game first, whatever the master would choose: the guided
+        /// first game uses it.
+        #[serde(default)]
+        opening: Option<Contract>,
     },
     /// Rebuilds a match from `save` output.
     Restore { saved: SavedGame },
@@ -61,6 +68,8 @@ pub struct SavedGame {
     pub first_master: Seat,
     pub human: Seat,
     pub bots: Vec<String>,
+    #[serde(default)]
+    pub quick: bool,
     pub log: Vec<(Seat, Action)>,
 }
 
@@ -118,20 +127,24 @@ impl Engine {
                 human,
                 bots,
                 first_master,
+                quick,
+                opening,
             } => {
                 let seed = seed as u64;
-                let game = Match::with_first_master(
-                    seed,
-                    RuleConfig::default(),
-                    first_master % NUM_PLAYERS,
-                );
+                let master = first_master % NUM_PLAYERS;
+                let mut game =
+                    Match::with_first_master(seed, RuleConfig::for_match(quick), master);
+                if let Some(contract) = opening {
+                    game.apply(master, Action::ChooseContract(contract))
+                        .map_err(|e| e.to_string())?;
+                }
                 self.session = Some(self.build(game, seed, human, bots)?);
                 self.state()
             }
             Request::Restore { saved } => {
                 let game = Match::replay(
                     saved.seed,
-                    RuleConfig::default(),
+                    RuleConfig::for_match(saved.quick),
                     saved.first_master,
                     &saved.log,
                 )
@@ -172,6 +185,7 @@ impl Engine {
                     first_master: s.game.first_master(),
                     human: s.human,
                     bots: s.bot_names.clone(),
+                    quick: s.game.config().quick,
                     log: s.game.log().to_vec(),
                 }))
             }
@@ -408,6 +422,29 @@ mod tests {
         let mut other = Engine::default();
         let restored = call(&mut other, json!({ "cmd": "restore", "saved": saved }));
         assert_eq!(restored, final_view);
+    }
+
+    #[test]
+    fn a_short_match_and_its_save() {
+        let mut engine = Engine::default();
+        let bots = ["human", "heuristic", "target:heuristic", "ismcts:20"];
+        let state = call(
+            &mut engine,
+            json!({ "cmd": "new", "seed": 3, "human": 0, "bots": bots, "first_master": 2,
+                    "quick": true, "opening": "kill_the_king" }),
+        );
+        assert_eq!(state["view"]["contract"], "kill_the_king");
+        assert_eq!(state["view"]["total_deals"], 4);
+        play_out(&mut engine);
+        let deals = call(&mut engine, json!({ "cmd": "history" }));
+        assert_eq!(deals.as_array().map(Vec::len), Some(4));
+        let saved = call(&mut engine, json!({ "cmd": "save" }));
+        let end = call(&mut engine, json!({ "cmd": "state" }));
+        let mut other = Engine::default();
+        assert_eq!(
+            call(&mut other, json!({ "cmd": "restore", "saved": saved })),
+            end
+        );
     }
 
     #[test]
