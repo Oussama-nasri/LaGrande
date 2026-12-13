@@ -628,6 +628,7 @@ b { color: var(--gold); font-weight: 700; }
 .result-table .sticker, .no-sticker { display: inline-block; width: 26px; height: 26px; margin-inline-end: 0.45rem; vertical-align: middle; }
 .result-table .sticker { filter: none; }
 .crown-note { display: flex; justify-content: center; align-items: center; gap: 0.5rem; margin: -0.2rem 0 0.6rem; font-family: var(--display); font-size: 1.5rem; line-height: 1; color: var(--gold); animation: pop-in 0.5s var(--pop) 0.45s both; }
+.near-reset { margin: 0 auto 1rem; max-width: 30rem; color: var(--gold); font-family: var(--display); font-size: 1.4rem; line-height: 1.15; text-align: center; text-wrap: balance; animation: pop-in 0.5s var(--pop) 0.45s both; }
 .row-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
 
 .modal { width: min(580px, 94vw); max-height: 86vh; display: flex; flex-direction: column; }

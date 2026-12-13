@@ -58,6 +58,11 @@ function soleLeader(totals: number[]): number | null {
   return totals.filter((p) => p === best).length === 1 ? totals.indexOf(best) : null;
 }
 
+/** Match totals that go back to 0 when hit exactly (the engine's `RESET_TOTALS`). */
+const RESET_TOTALS = [500, 1000, 1500];
+/** The reminder about them starts this many points below. */
+const NEAR_RESET = 120;
+
 export function DealResultPanel({ snap, result, onContinue }: { snap: Snapshot; result: DealResult; onContinue: () => void }) {
   const { totals } = result;
   const order = [0, 1, 2, 3].sort((a, b) => totals[a] - totals[b]);
@@ -67,6 +72,8 @@ export function DealResultPanel({ snap, result, onContinue }: { snap: Snapshot; 
   const stolen = result.dealNumber > MARKS_FROM_DEAL && result.dealNumber < 32 && king !== null && king !== soleLeader(before);
   const worst = Math.max(...totals);
   const last = result.dealNumber >= MARKS_FROM_DEAL && totals.filter((p) => p === worst).length === 1 ? totals.indexOf(worst) : null;
+  const mine = totals[snap.me];
+  const goal = result.dealNumber < 32 ? RESET_TOTALS.find((r) => mine < r && r - mine <= NEAR_RESET) : undefined;
   return (
     <div className="scrim">
       <div className="panel result" role="dialog" aria-label={t("result.aria")}>
@@ -109,6 +116,7 @@ export function DealResultPanel({ snap, result, onContinue }: { snap: Snapshot; 
             })}
           </tbody>
         </table>
+        {goal !== undefined && <p className="near-reset">{t("result.nearReset", mine, goal)}</p>}
         <button className="btn primary" autoFocus onClick={onContinue}>
           {result.dealNumber >= 32 ? t("result.final") : t("result.next")} <kbd>Enter</kbd>
         </button>

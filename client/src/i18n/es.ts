@@ -81,6 +81,7 @@ export const es: Catalog = {
   "result.aria": "Resultado del reparto",
   "result.eyebrow": (n: number) => `Reparto ${n} de 32 · bazas reveladas`,
   "result.swept": (who: string, you: boolean) => (you ? "Te llevaste las 32 cartas" : `${who} se llevó las 32 cartas`),
+  "result.nearReset": (total: number, goal: number) => `Tienes ${total} puntos. ¡Llega justo a ${goal} y vuelves a 0! Te faltan ${goal - total}.`,
   "result.reset": (who: string, you: boolean, from: number) => (you ? `¡Llegaste justo a ${from}: vuelves a 0!` : `¡${who} llegó justo a ${from}: vuelve a 0!`),
   "result.crown": (who: string, you: boolean) => (you ? "¡La corona es tuya!" : `¡${who} se lleva la corona!`),
   "result.thisDeal": "Este reparto",

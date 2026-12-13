@@ -83,6 +83,7 @@ export const en = {
   "result.aria": "Deal result",
   "result.eyebrow": (n: number) => `Deal ${n} of 32 · piles revealed`,
   "result.swept": (who: string, you: boolean) => `${you ? "You" : who} took all 32 cards`,
+  "result.nearReset": (total: number, goal: number) => `You have ${total}. Land on exactly ${goal} and you go back to 0! ${goal - total} to go.`,
   "result.reset": (who: string, you: boolean, from: number) => `${you ? "You" : who} landed on exactly ${from}: back to 0!`,
   "result.crown": (who: string, you: boolean) => (you ? "The crown is yours!" : `${who} takes the crown!`),
   "result.thisDeal": "This deal",

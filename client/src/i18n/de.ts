@@ -82,6 +82,7 @@ export const de: Catalog = {
   "result.aria": "Ergebnis der Runde",
   "result.eyebrow": (n: number) => `Runde ${n} von 32 · Stiche aufgedeckt`,
   "result.swept": (who: string, you: boolean) => (you ? "Du hast alle 32 Karten gemacht" : `${who} hat alle 32 Karten gemacht`),
+  "result.nearReset": (total: number, goal: number) => `Du hast ${total} Punkte. Triff genau ${goal} und du fällst auf 0 zurück! Noch ${goal - total}.`,
   "result.reset": (who: string, you: boolean, from: number) => (you ? `Du hast genau ${from} erreicht: zurück auf 0!` : `${who} hat genau ${from} erreicht: zurück auf 0!`),
   "result.crown": (who: string, you: boolean) => (you ? "Die Krone gehört dir!" : `${who} holt sich die Krone!`),
   "result.thisDeal": "Diese Runde",

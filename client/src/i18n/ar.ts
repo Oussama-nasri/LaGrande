@@ -87,6 +87,7 @@ export const ar: Catalog = {
   "result.aria": "نتيجة التوزيعة",
   "result.eyebrow": (n: number) => `التوزيعة ${n} من 32 · كُشفت الأكوام`,
   "result.swept": (who: string, you: boolean) => `الأوراق الـ32 كلها ${li(who, you)}!`,
+  "result.nearReset": (total: number, goal: number) => `مجموعك ${total}. إذا وصلت إلى ${goal} بالضبط تعود إلى 0! الباقي: ${goal - total}.`,
   "result.reset": (who: string, you: boolean, from: number) => `${you ? "أنت" : who}: ${from} بالضبط، والعودة إلى 0!`,
   "result.crown": (who: string, you: boolean) => (you ? "التاج لك!" : `التاج الآن لـ${who}!`),
   "result.thisDeal": "هذه التوزيعة",

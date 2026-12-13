@@ -83,6 +83,7 @@ export const fr: Catalog = {
   "result.aria": "Résultat de la donne",
   "result.eyebrow": (n: number) => `Donne ${n} sur 32 · plis dévoilés`,
   "result.swept": (who: string, you: boolean) => (you ? "Tu as pris les 32 cartes" : `${who} a pris les 32 cartes`),
+  "result.nearReset": (total: number, goal: number) => `Tu as ${total} points. Tombe pile sur ${goal} et tu reviens à 0 ! Plus que ${goal - total}.`,
   "result.reset": (who: string, you: boolean, from: number) => (you ? `Tu tombes pile sur ${from} : retour à 0 !` : `${who} tombe pile sur ${from} : retour à 0 !`),
   "result.crown": (who: string, you: boolean) => (you ? "La couronne est à toi !" : `${who} prend la couronne !`),
   "result.thisDeal": "Cette donne",
