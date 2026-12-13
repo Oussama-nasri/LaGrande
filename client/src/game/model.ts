@@ -1,4 +1,5 @@
 import type { Card, Contract, Phase, PlayerView, Seat } from "../engine/protocol";
+import type { Help } from "./aids";
 import { marksOf, type Mark } from "./marks";
 
 /** Everything the table draws. Built from a PlayerView, then stepped by events. */
@@ -27,6 +28,8 @@ export interface TableModel {
   passing: Passing;
   /** Lessons that are not about masters leave out the master's tag. */
   hideMaster?: boolean;
+  /** Card help to draw on the cards (see aids.ts). Unset: none. */
+  help?: Exclude<Help, "off">;
 }
 
 /** "must": no card fits. "may": only aces fit, so the human may hold them back. */

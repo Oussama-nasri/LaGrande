@@ -1,0 +1,249 @@
+// The first minute, for somebody who may never have held a card: guess, then
+// see. Three tiny scenes build the only ideas the game needs: which card is
+// stronger, who takes a round, and that taking is bad. Nothing to memorise:
+// the line built here stays on the table afterwards.
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import type { Card } from "../engine/protocol";
+import type { Controller, Snapshot } from "../game/controller";
+import { strength, strongest, verdictOf } from "../game/aids";
+import { SUIT_SYMBOL, TRICK_ORDER, cardLabel, rankOf, suitOf } from "../game/cards";
+import { play } from "../audio/sound";
+import { t } from "../i18n";
+import { cardImage } from "../table/cardArt";
+import { Arrow, Ranks, Tip } from "./aids";
+import { Spark } from "./icons";
+
+/** Who beats whom. The King meets the 10 late, once he looks unbeatable. */
+const DUELS: [string, string][] = [["9", "7"], ["9", "J"], ["J", "8"], ["K", "Q"], ["K", "10"], ["10", "A"]];
+const SUIT = "H";
+
+/** Two rounds: the first is won by strength, the second hides an ace of the wrong suit. */
+const ROUNDS: Card[][] = [["9C", "KC", "7C", "10C"], ["8D", "AS", "JD", "7D"]];
+
+/** The last scene: the poison is on the table, and one of your two cards takes it. */
+const DANGER: { trick: Card[]; hand: Card[] } = { trick: ["9H", "KH", "JH"], hand: ["8H", "10H"] };
+
+type Scene = "order" | "round" | "danger";
+const SCENES: Scene[] = ["order", "round", "danger"];
+
+export function Warmup({ controller, snap }: { controller: Controller; snap: Snapshot }) {
+  const [scene, setScene] = useState<Scene>("order");
+  const next = () => {
+    const i = SCENES.indexOf(scene);
+    if (i + 1 < SCENES.length) setScene(SCENES[i + 1]);
+    else void controller.startGuide();
+  };
+  return (
+    <div className="warmup">
+      <header className="warmup-head">
+        <span className="warmup-dots" aria-hidden>
+          {SCENES.map((s, i) => <i key={s} className={i < SCENES.indexOf(scene) ? "done" : s === scene ? "now" : ""} />)}
+        </span>
+        <button className="chip" onClick={() => void controller.startGuide()}>{t("warm.skip")}</button>
+      </header>
+      {scene === "order" && <Order onDone={next} />}
+      {scene === "round" && <Round snap={snap} onDone={next} />}
+      {scene === "danger" && <Danger snap={snap} onDone={next} />}
+    </div>
+  );
+}
+
+function PlayCard({ card, className = "", onClick, children }: { card: Card; className?: string; onClick?: () => void; children?: ReactNode }) {
+  return (
+    <button className={`w-card ${className}`} disabled={!onClick} onClick={onClick} aria-label={cardLabel(card)}>
+      <img src={cardImage(card)} alt="" draggable={false} />
+      {children}
+    </button>
+  );
+}
+
+/** Waits, unless the scene is left first. */
+function useLater() {
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  return (fn: () => void, ms: number) => void timers.current.push(window.setTimeout(fn, ms));
+}
+
+/** Scene 1: tap the stronger of two cards; the winners build the line of strength. */
+function Order({ onDone }: { onDone: () => void }) {
+  const later = useLater();
+  const [i, setI] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [line, setLine] = useState<string[]>([]);
+  const done = i >= DUELS.length;
+  const duel = DUELS[Math.min(i, DUELS.length - 1)];
+  const winner = strength(duel[0] + SUIT) > strength(duel[1] + SUIT) ? duel[0] : duel[1];
+  const right = picked === winner;
+  const surprise = duel.includes("K") && duel.includes("10");
+
+  const pick = (rank: string) => {
+    if (picked) return;
+    setPicked(rank);
+    play(rank === winner ? "chime" : "penalty");
+    setLine((l) => [...new Set([...l, ...duel])]);
+    later(() => {
+      setPicked(null);
+      setI((n) => n + 1);
+      if (i + 1 >= DUELS.length) play("win");
+    }, surprise ? 3600 : 1500);
+  };
+
+  const text = done
+    ? t("warm.orderDone")
+    : !picked
+      ? i === 0 ? t("warm.order") : t("warm.orderNext")
+      : surprise
+        ? right ? t("warm.tenRight") : t("warm.ten")
+        : t("warm.beats", cardLabel(winner + SUIT), cardLabel((winner === duel[0] ? duel[1] : duel[0]) + SUIT));
+
+  return (
+    <section className="w-scene">
+      <h1 className={`w-say${picked ? (right ? " good" : " bad") : ""}`} key={text} aria-live="polite">{text}</h1>
+      {!done ? (
+        <div className="w-duel" dir="ltr" key={i}>
+          {duel.map((r, k) => (
+            <PlayCard key={r} card={r + SUIT} onClick={picked ? undefined : () => pick(r)} className={picked ? (r === winner ? "wins" : "loses") : `enter-${k}`} />
+          ))}
+          <span className="w-vs" aria-hidden>{t("warm.vs")}</span>
+        </div>
+      ) : (
+        <div className="w-finish">
+          <div className="w-stairs" dir="ltr" aria-hidden>
+            {TRICK_ORDER.map((r, k) => (
+              <img key={r} src={cardImage(r + SUIT)} alt="" draggable={false} className={r === "10" ? "odd" : ""} style={{ "--k": k } as CSSProperties} />
+            ))}
+          </div>
+          <div className="strength-ends w-ends" dir="ltr"><span>{t("line.weak")}</span><span>{t("line.strong")}</span></div>
+          <p className="w-note"><Spark size={10} /> {t("warm.orderKeep")} <Spark size={10} /></p>
+          <button className="btn primary big" autoFocus onClick={() => { play("click"); onDone(); }}>{t("warm.next")}</button>
+        </div>
+      )}
+      {!done && <div className="w-line">
+        {line.length > 0 && (
+          <>
+            <Ranks suit={SUIT} only={line} />
+            <div className="strength-ends" dir="ltr"><span>{t("line.weak")}</span><span>{t("line.strong")}</span></div>
+          </>
+        )}
+      </div>}
+    </section>
+  );
+}
+
+/** Scene 2: four players, one card each: who takes them? */
+function Round({ snap, onDone }: { snap: Snapshot; onDone: () => void }) {
+  const [n, setN] = useState(0);
+  const [dealt, setDealt] = useState(0);
+  const [picked, setPicked] = useState<Card | null>(null);
+  const cards = ROUNDS[n];
+  const names = snap.names.length === 4 ? snap.names : [t("you"), t("bot.0"), t("bot.1"), t("bot.2")];
+  const best = strongest(cards.map((card) => ({ card })))!.card;
+  const suit = suitOf(cards[0]);
+  const right = picked === best;
+
+  useEffect(() => {
+    if (dealt >= 4) return;
+    const id = setTimeout(() => {
+      play("play", { rate: 1 + dealt * 0.07 });
+      setDealt((d) => d + 1);
+    }, dealt ? 420 : 900);
+    return () => clearTimeout(id);
+  }, [dealt, n]);
+
+  const pick = (card: Card) => {
+    if (picked) return;
+    setPicked(card);
+    play(card === best ? "chime" : "penalty");
+  };
+  const go = () => {
+    play("click");
+    if (n + 1 < ROUNDS.length) {
+      setN(n + 1);
+      setDealt(0);
+      setPicked(null);
+    } else onDone();
+  };
+
+  const wrongSuit = cards.find((c) => suitOf(c) !== suit);
+  const text = !picked
+    ? dealt < 4 ? t(n ? "warm.roundAgain" : "warm.round") : t("warm.who")
+    : wrongSuit
+      ? t("warm.onlySuit", SUIT_SYMBOL[suit], cardLabel(wrongSuit))
+      : t("warm.takes", cardLabel(best), right);
+
+  return (
+    <section className="w-scene">
+      <h1 className={`w-say${picked ? (right ? " good" : " bad") : ""}`} key={text} aria-live="polite">{text}</h1>
+      <div className="w-round">
+        {cards.map((c, i) => (
+          <div className={`w-seat${i < dealt ? " in" : ""}`} key={`${n}${c}`}>
+            <span className="w-name">{names[(i + 1) % 4]}</span>
+            <PlayCard card={c} onClick={picked || dealt < 4 ? undefined : () => pick(c)} className={picked ? (c === best ? "wins" : suitOf(c) !== suit ? "void" : "loses") : ""} />
+            {i === 0 && <span className="w-first">{t("warm.first")}</span>}
+          </div>
+        ))}
+      </div>
+      <div className="w-line">
+        {picked && (
+          <>
+            <Ranks suit={suit} table={cards.filter((c) => suitOf(c) === suit).map(rankOf)} best={rankOf(best)} />
+            <div className="strength-ends" dir="ltr"><span>{t("line.weak")}</span><span>{t("line.strong")}</span></div>
+          </>
+        )}
+      </div>
+      <div className="w-finish">
+        {picked && <button className="btn primary big" autoFocus onClick={go}>{t("warm.next")}</button>}
+      </div>
+    </section>
+  );
+}
+
+/** Scene 3: the same arrows as on the real table, and one card that bites. */
+function Danger({ snap, onDone }: { snap: Snapshot; onDone: () => void }) {
+  const later = useLater();
+  const [played, setPlayed] = useState<Card | null>(null);
+  const names = snap.names.length === 4 ? snap.names : [t("you"), t("bot.0"), t("bot.1"), t("bot.2")];
+  const trick = DANGER.trick.map((card) => ({ card }));
+  const safe = played !== null && verdictOf(played, trick, DANGER.hand) === "under";
+  const pick = (card: Card) => {
+    if (played) return;
+    setPlayed(card);
+    const ok = verdictOf(card, trick, DANGER.hand) === "under";
+    play(ok ? "win" : "penalty_big");
+    if (!ok) later(() => setPlayed(null), 3200);
+  };
+  const text = !played ? t("warm.danger") : safe ? t("warm.dangerSafe", names[2]) : t("warm.dangerHit");
+  const all = played ? [...DANGER.trick, played] : DANGER.trick;
+  const best = strongest(all.map((card) => ({ card })))!.card;
+  return (
+    <section className="w-scene">
+      <h1 className={`w-say${played ? (safe ? " good" : " bad") : ""}`} key={text} aria-live="polite">{text}</h1>
+      <div className="w-round danger">
+        {DANGER.trick.map((c, i) => (
+          <div className="w-seat in" key={c}>
+            <span className="w-name">{names[i + 1]}</span>
+            <PlayCard card={c} className={c === best ? "best" : ""}>
+              {c === "KH" && <span className="w-cost">60</span>}
+            </PlayCard>
+          </div>
+        ))}
+        <div className="w-seat in" key="you">
+          <span className="w-name you">{names[0]}</span>
+          {played ? <PlayCard card={played} className={played === best ? "best" : ""} /> : <span className="w-slot">?</span>}
+        </div>
+      </div>
+      <div className="w-hand">
+        {safe ? (
+          <button className="btn primary big" autoFocus onClick={() => { play("click"); onDone(); }}>{t("warm.real")}</button>
+        ) : (
+          DANGER.hand.map((c) => (
+            <PlayCard key={c} card={c} className={played === c ? "gone" : ""} onClick={played ? undefined : () => pick(c)}>
+              <span className={`w-arrow ${verdictOf(c, trick, DANGER.hand) === "under" ? "down" : "up"}`}><Arrow up={verdictOf(c, trick, DANGER.hand) !== "under"} size={3} /></span>
+            </PlayCard>
+          ))
+        )}
+      </div>
+      <p className="w-legend"><Tip text={t("warm.legend")} /></p>
+    </section>
+  );
+}

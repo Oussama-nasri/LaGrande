@@ -50,9 +50,12 @@ This repository is the whole game, built from scratch:
   a golden astrolabe for a table, and a deck drawn pixel by pixel in code.
 - **AI opponents at three levels**, including a neural network that learned by
   watching a search engine play 4,000 matches against itself.
-- **A first game that teaches itself.** New players press one button and play
-  a real hand of Kill the King, with a tip when it matters. It takes about a
-  minute. After that, 15 interactive lessons cover the rest.
+- **No card knowledge needed.** The first two minutes are a guessing game
+  (does the King beat the 10? Not here), then a real hand of Kill the King.
+  After that, 15 interactive lessons cover the rest.
+- **Card help on the table:** the order of the cards stays beside your hand,
+  the winning card is framed, and arrows show which of your cards slip under
+  and which ones take the round. It steps back after a few matches.
 - **Two match lengths:** a quick match of 4 games (about 4 minutes) and the
   Grand Match of 32, offline or with friends.
 - **Stats and 29 achievements** to keep you coming back.

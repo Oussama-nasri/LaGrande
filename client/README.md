@@ -84,8 +84,10 @@ lots of "juice") but all the art and the theme are La Grande's own.
 ## First visit and match lengths
 
 - **Newcomers** (no save, no lesson, no deal played, `settings.met` unset) see
-  the title, one sentence and one Play button. It starts the **guided game**:
-  one real deal of Kill the King (`game/guide.ts`), from a short list of deals
+  the title, one sentence and one Play button. It starts the **first minute**
+  (`ui/warmup.tsx`): card duels that build the order of the cards, two rounds to
+  judge, and one poisoned King to dodge. Then comes the **guided game**: one
+  real deal of Kill the King (`game/guide.ts`), from a short list of deals
   where the player holds the K♥ and always gets a chance to throw it. The tips
   are computed from the `PlayerView`, so they fit whatever the player does. It
   is not saved and does not count in the stats.
@@ -94,6 +96,24 @@ lots of "juice") but all the art and the theme are La Grande's own.
   (`stats.quick`) and leave the totals of full matches alone.
 - A player's first quick match opens with an easy game chosen by a bot, and the
   opponents are set to Apprentice.
+
+## Card help
+
+`game/aids.ts` works out what a newcomer needs to see, from the table and the
+player's own hand only. It never peeks, and never counts played cards. The
+setting `help` has three levels:
+
+| Level | What it shows |
+|---|---|
+| `full` | Everything in `light`, plus arrows on playable cards (green: cannot take the round; amber: strongest so far; red: takes it), a short introduction the first time each game is met, a suggested game, and why a round became yours (twice a deal at most) |
+| `light` | The line of strength beside the hand, a gold frame on the winning card, and the cost on cards that cost points |
+| `off` | The plain table |
+
+Newcomers start on `full`. It steps back to `light` once, after 4 finished
+matches (`HELP_MATCHES`). "I know the game", and anybody who played before this
+existed, get `off`. With help on, the hand runs from weak to strong, like the
+line. Introductions and suggestions are offline only. La Grande and Jack's
+Ladder are never suggested: `gentleGame` picks a simpler one.
 
 ## Opponents
 
@@ -119,6 +139,7 @@ client/
     ├── game/
     │   ├── controller.ts      runs the match: bot turns, events → animations + sounds, saving
     │   ├── guide.ts           the guided first game: its deals and its live tips
+    │   ├── aids.ts            card help: winning card, verdict per card, line of strength
     │   ├── model.ts           what the table draws, built from a PlayerView
     │   └── cards.ts           card helpers, sorting, penalty cards, short rule texts
     ├── table/

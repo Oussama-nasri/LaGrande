@@ -33,6 +33,10 @@ export function LearnScreen({ controller, snap }: { controller: Controller; snap
       <p className="learn-lede">
         {t("learn.lede")}
       </p>
+      <button className="learn-intro" onClick={() => controller.startWarmup()}>
+        <span className="learn-intro-cards" aria-hidden><MiniCard card="KH" /><MiniCard card="10H" mark /></span>
+        <span><b>{t("learn.introTitle")}</b><small>{t("learn.introNote")}</small></span>
+      </button>
       <div className="learn-chapters">
         {[0, 1, 2, 3, 4].map((ch) => t(`chapter.${ch}` as "chapter.0")).map((name, ch) => (
           <section className="chapter" key={name}>

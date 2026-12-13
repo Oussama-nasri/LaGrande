@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { DealSummary } from "../engine/protocol";
 import type { Controller, Snapshot, Speed } from "../game/controller";
 import type { LastTrick } from "../game/model";
+import type { Help } from "../game/aids";
 import { cardImage } from "../table/cardArt";
 import { LANGS, gameDesc, gameName, playerName, t, type Lang } from "../i18n";
 import { MARK_ART } from "../game/marks";
@@ -208,6 +209,16 @@ export function SettingsModal({ controller, snap, onClose }: { controller: Contr
             {(["slow", "normal", "fast"] as Speed[]).map((sp) => (
               <button key={sp} className={s.speed === sp ? "on" : ""} onClick={() => controller.updateSettings({ speed: sp })}>
                 {t(`speed.${sp}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="setting">
+          <span>{t("help.label")}</span>
+          <div className="segmented small">
+            {(["full", "light", "off"] as Help[]).map((h) => (
+              <button key={h} className={s.help === h ? "on" : ""} onClick={() => controller.updateSettings({ help: h })}>
+                {t(`help.${h}` as "help.full")}
               </button>
             ))}
           </div>

@@ -3,6 +3,7 @@
 import type { Controller, Snapshot } from "../game/controller";
 import { t } from "../i18n";
 import { cardImage } from "../table/cardArt";
+import { StrengthLine, Tip } from "./aids";
 import { Spark } from "./icons";
 import { Sticker } from "./stickers";
 
@@ -23,7 +24,7 @@ export function Guide({ controller, snap }: { controller: Controller; snap: Snap
         <div className={`coach guide-coach ${guide.stage === "intro" || guide.now ? "success" : ""}`} role="status" aria-live="polite">
           <img className="mini-card mark" src={cardImage("KH")} alt="K♥" draggable={false} />
           <div className="coach-main" key={guide.tip}>
-            <p className="coach-text">{guide.tip}</p>
+            <p className="coach-text"><Tip text={guide.tip} /></p>
           </div>
           <div className="coach-actions">
             {guide.stage === "intro" && (
@@ -32,6 +33,8 @@ export function Guide({ controller, snap }: { controller: Controller; snap: Snap
           </div>
         </div>
       )}
+
+      {!over && guide.stage !== "intro" && snap.line && <StrengthLine line={snap.line} snap={snap} />}
 
       {over && (
         <div className="scrim">
@@ -61,7 +64,7 @@ export function Guide({ controller, snap }: { controller: Controller; snap: Snap
 export function Welcome({ controller, snap }: { controller: Controller; snap: Snapshot }) {
   return (
     <div className="welcome-play">
-      <button className="btn primary welcome-btn" disabled={!snap.ready} onClick={() => void controller.startGuide()}>
+      <button className="btn primary welcome-btn" disabled={!snap.ready} onClick={() => controller.startWarmup()}>
         {snap.ready ? t("menu.play") : t("menu.loading")}
       </button>
       <p className="welcome-note"><Spark size={8} /> {t("welcome.note")} <Spark size={8} /></p>

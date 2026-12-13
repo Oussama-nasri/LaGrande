@@ -10,6 +10,8 @@ import { Coach, LearnScreen, LessonBar } from "./learn";
 import { StatsScreen, UnlockToast } from "./stats";
 import { OnlineDock, OnlineScreen } from "./online";
 import { Guide } from "./guide";
+import { GameIntro, StrengthLine } from "./aids";
+import { Warmup } from "./warmup";
 import { play } from "../audio/sound";
 
 type Modal = "scores" | "rules" | "settings" | null;
@@ -87,6 +89,8 @@ export function App({ controller }: { controller: Controller }) {
       {snap.screen === "learn" && <LearnScreen controller={controller} snap={snap} />}
 
       {snap.screen === "stats" && <StatsScreen controller={controller} snap={snap} />}
+
+      {snap.screen === "warmup" && <Warmup controller={controller} snap={snap} />}
 
       {snap.screen === "online" && <OnlineScreen controller={controller} snap={snap} />}
 
@@ -168,6 +172,10 @@ export function App({ controller }: { controller: Controller }) {
           {snap.online && <OnlineDock controller={controller} snap={snap} />}
 
           {!quick && !snap.choosing && !snap.drawing && <MasterGames snap={snap} />}
+
+          {snap.line && !snap.choosing && !snap.drawing && !snap.dealResult && !snap.matchEnd && <StrengthLine line={snap.line} snap={snap} />}
+
+          {snap.intro && <GameIntro controller={controller} snap={snap} />}
 
           {snap.choosing && <ContractPicker snap={snap} onChoose={(c) => controller.chooseContract(c)} />}
 

@@ -24,7 +24,7 @@ export function ContractPicker({ snap, onChoose, remaining }: { snap: Snapshot; 
   // Jack's Ladder is not part of a quick match.
   const games = !remaining && view!.total_deals < 32 ? snap.contracts.filter((c) => c.id !== "jacks_ladder") : snap.contracts;
   return (
-    <div className="picker panel" role="dialog" aria-label={t("picker.title")}>
+    <div className={`picker panel${snap.settings.help === "full" ? " helped" : ""}`} role="dialog" aria-label={t("picker.title")}>
       <div className="picker-head">
         <h2>{t("picker.title")}</h2>
         <div className="eyebrow">{t("picker.sub")}</div>
@@ -36,7 +36,7 @@ export function ContractPicker({ snap, onChoose, remaining }: { snap: Snapshot; 
           return (
             <button
               key={c.id}
-              className={`game-card ${available ? "" : "played"} ${ladder ? "ladder" : ""}`}
+              className={`game-card ${available ? "" : "played"} ${ladder ? "ladder" : ""} ${!remaining && snap.suggested === c.id ? "suggested" : ""}`}
               disabled={!available}
               onClick={() => onChoose(c.id)}
             >
@@ -47,6 +47,7 @@ export function ContractPicker({ snap, onChoose, remaining }: { snap: Snapshot; 
               <span className="game-total">
                 {available ? (ladder ? t("picker.ladder") : t("picker.inPlay", c.base_total)) : t("picker.played")}
               </span>
+              {!remaining && snap.suggested === c.id && <span className="game-tip"><Spark size={6} /> {t("picker.suggested")}</span>}
             </button>
           );
         })}

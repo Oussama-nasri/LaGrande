@@ -11,6 +11,7 @@ import { Application, Container, Graphics, Sprite, Text, Texture, type Federated
 import gsap from "gsap";
 import type { Card, Contract, Seat } from "../engine/protocol";
 import type { TableModel } from "../game/model";
+import { cardCost, strongest, verdictOf, type Verdict } from "../game/aids";
 import { MARK_ART, type Mark } from "../game/marks";
 import { COLORS } from "../ui/icons";
 import { LADDER_ORDER, SUITS, TRICK_ORDER, rankOf, sortHand, suitOf } from "../game/cards";
@@ -85,7 +86,7 @@ const TALL: Geometry = {
   center: { x: 360, y: 600 },
   handAnchor: [{ x: 360, y: 1150 }, { x: 140, y: 92 }, { x: 360, y: 92 }, { x: 580, y: 92 }],
   trickPos: [{ x: 360, y: 690 }, { x: 262, y: 600 }, { x: 360, y: 510 }, { x: 458, y: 600 }],
-  platePos: [{ x: 96, y: 960 }, { x: 140, y: 236 }, { x: 360, y: 236 }, { x: 580, y: 236 }],
+  platePos: [{ x: 96, y: 930 }, { x: 140, y: 236 }, { x: 360, y: 236 }, { x: 580, y: 236 }],
   skyPos: [{ x: 600, y: 960 }, { x: 140, y: 318 }, { x: 360, y: 318 }, { x: 580, y: 318 }],
   drawPos: [{ x: 360, y: 820 }, { x: 160, y: 600 }, { x: 360, y: 400 }, { x: 560, y: 600 }],
   ladderDX: 78,
@@ -108,6 +109,10 @@ interface Target {
   dim?: boolean;
   /** How much the card sways while idle (0 = still). */
   sway: number;
+  /** Card help: what playing it does, what it costs, and whether it is winning. */
+  verdict?: Verdict | null;
+  cost?: number;
+  winning?: boolean;
 }
 
 /**
@@ -122,6 +127,8 @@ const PIXEL_LEVELS = [
   { sky: [150, 94], block: 1.5, curve: 0.065, fringe: 0.9 },
 ] as const;
 
+/** The seat at the right of the table, seen from the player. */
+const RIGHT_SEAT = 3;
 const BACK_SCALE = 0.3;
 const TRICK_SCALE = 0.46;
 const LAST_SCALE = 0.21;
@@ -196,6 +203,9 @@ class CardSprite extends Container {
   private _flip = 0;
   private faceTexture: Texture | null;
   readonly phase: number;
+  /** Card help drawn over the face: a gold frame, the cost, the arrow. */
+  private readonly aids = new Container();
+  private aidsKey = "";
   hover = 0;
   punch = 0;
   sway = 0;
@@ -216,7 +226,8 @@ class CardSprite extends Container {
     this.shadow.position.set(10, 16);
     this.face = new Sprite(textures.back);
     this.face.anchor.set(0.5);
-    this.body.addChild(this.face);
+    this.body.addChild(this.face, this.aids);
+    this.aids.eventMode = "none";
     this.addChild(this.shadow, this.body);
     this.flip = 1;
   }
@@ -231,6 +242,39 @@ class CardSprite extends Container {
     this.face.scale.x = sx;
     this.shadow.scale.x = sx;
     this.face.texture = v < 0.5 && this.faceTexture ? this.faceTexture : this.textures.back;
+    this.aids.visible = v < 0.25;
+  }
+
+  /** Shows the card help for this card; redraws only when something changed. */
+  help(verdict: Verdict | null, cost: number, winning: boolean) {
+    const key = `${verdict}|${cost}|${winning}`;
+    if (key === this.aidsKey) return;
+    this.aidsKey = key;
+    for (const child of this.aids.removeChildren()) child.destroy({ children: true });
+    // Cards in the hand overlap: everything sits over the left strip, which always shows.
+    const left = -CARD_W / 2, top = -CARD_H / 2;
+    if (winning) {
+      const frame = new Graphics();
+      frame.roundRect(left - 11, top - 11, CARD_W + 22, CARD_H + 22, 12).stroke({ width: 12, color: P.gold });
+      this.aids.addChild(frame);
+    }
+    if (cost) {
+      const label = pixelText(`${cost}`, { fontFamily: "Jersey 10", fontSize: 52, fill: "#fff3e0", shadow: 0 });
+      label.anchor.set(0.5);
+      const w = Math.max(58, label.width + 18);
+      const chip = new Graphics();
+      chip.roundRect(-w / 2 - 4, -26, w + 8, 56, 10).fill(P.ink).roundRect(-w / 2, -22, w, 44, 7).fill("#d92b4b");
+      const badge = new Container();
+      badge.addChild(chip, label);
+      badge.position.set(left + 42, 26);
+      this.aids.addChild(badge);
+    }
+    if (verdict) {
+      const badge = arrowBadge(verdict);
+      badge.position.set(left + 46, top - 26);
+      this.aids.addChild(badge);
+      gsap.from(badge.scale, { x: 0.2, y: 0.2, duration: 0.4, ease: "back.out(2.5)" });
+    }
   }
 
   /** Called every frame: idle sway, hover lift and tilt, landing punch. */
@@ -249,6 +293,22 @@ class CardSprite extends Container {
   kick(amount = 0.22) {
     gsap.fromTo(this, { punch: amount }, { punch: 0, duration: 0.55, ease: "elastic.out(1, 0.35)" });
   }
+}
+
+const ARROW_COLOR: Record<Verdict, string> = { under: "#2fae74", top: "#e0952b", takes: "#d92b4b" };
+const ARROW_UP: Bitmap = ["...X...", "..XXX..", ".XXXXX.", "XXXXXXX", "..XXX..", "..XXX..", "..XXX.."];
+
+/** Down: slips under. Up: takes the cards. The same two arrows as on the line of strength. */
+function arrowBadge(verdict: Verdict): Container {
+  const g = new Graphics(), k = 5;
+  g.roundRect(-33, -33, 66, 70, 13).fill(P.ink).roundRect(-28, -28, 56, 56, 9).fill(ARROW_COLOR[verdict]);
+  const rows = verdict === "under" ? [...ARROW_UP].reverse() : ARROW_UP;
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) if (row[x] === "X") g.rect((x - 3.5) * k, (y - 3.5) * k, k + 0.1, k + 0.1).fill("#fff3e0");
+  });
+  const c = new Container();
+  c.addChild(g);
+  return c;
 }
 
 /** One of the signs beside a name, as chunky pixels around (0, 0). */
@@ -400,6 +460,8 @@ export interface TableHandlers {
   onCardTap(card: Card, playable: boolean): void;
   /** The last trick was clicked: show it big. */
   onLastTrickTap(): void;
+  /** The table is about to show this model (for the line of strength beside it). */
+  onModel?(model: TableModel): void;
 }
 
 export class Table {
@@ -574,6 +636,24 @@ export class Table {
     // (on the tall table, just under the opponents' row).
     const corner = { x: this.base.x + (G.w - 8) * s, y: this.base.y + (G.portrait ? 300 : 6) * s };
     const root = document.documentElement.style;
+    // Where the line of strength goes: above the hand on the tall table, beside
+    // it on the wide one.
+    const line = G.portrait ? { x: 40, y: 796, w: 640 } : { x: 942, y: 512, w: 316 };
+    const compact = !G.portrait && line.w * s < 190;
+    const lineW = Math.max(line.w * s, compact || G.portrait ? Math.min(230, width - 16) : 0);
+    let lineLeft = this.base.x + line.x * s + (line.w * s - lineW) / 2;
+    let lineTop = this.base.y + line.y * s;
+    // Small windows: the line needs more room than the corner has. Use the
+    // edge of the screen if the hand leaves it free, else sit right above the hand.
+    if (compact) {
+      lineLeft = width - lineW - 8;
+      const handEnd = this.base.x + (G.handAnchor[0].x + G.handSpread / 2 + CARD_W * G.handScale * 0.6) * s;
+      if (lineLeft < handEnd) lineTop = handTop - 60;
+    }
+    document.documentElement.dataset.line = compact ? "compact" : "";
+    root.setProperty("--line-left", `${Math.round(Math.min(lineLeft, width - lineW - 8))}px`);
+    root.setProperty("--line-top", `${Math.round(lineTop)}px`);
+    root.setProperty("--line-width", `${Math.round(lineW)}px`);
     root.setProperty("--corner-right", `${Math.round(width - corner.x)}px`);
     root.setProperty("--corner-top", `${Math.round(corner.y)}px`);
     root.setProperty("--corner-scale", `${Math.max(0.72, Math.min(1.25, s)).toFixed(3)}`);
@@ -827,7 +907,7 @@ export class Table {
 
   private handPositions(model: TableModel): Map<Card, Target> {
     const ladder = model.contract === "jacks_ladder";
-    const hand = sortHand(model.hand, ladder);
+    const hand = sortHand(model.hand, ladder, !!model.help);
     const n = hand.length;
     const spacing = Math.min(G.handGap, G.handSpread / Math.max(n - 1, 1));
     const out = new Map<Card, Target>();
@@ -845,6 +925,8 @@ export class Table {
         playable,
         dim: model.playable !== null && !playable,
         sway: 1,
+        verdict: model.help === "full" && playable && !ladder ? verdictOf(card, model.trick, model.hand) : null,
+        cost: model.help ? cardCost(model.contract, card) : 0,
       });
     });
     return out;
@@ -890,16 +972,28 @@ export class Table {
       if (seat === model.human) continue;
       this.backPositions(seat, model.handSizes[seat]).forEach((t, i) => out.set(`back:${seat}:${i}`, t));
     }
+    const best = model.help ? strongest(model.trick)?.card : undefined;
     model.trick.forEach(({ seat, card }, i) => {
       const p = G.trickPos[this.rel(seat)];
-      out.set(card, { x: p.x, y: p.y, rotation: (hash(card) - 0.5) * 0.26, scale: TRICK_SCALE, faceUp: true, z: 300 + i, sway: 0.6 });
+      const winning = card === best;
+      out.set(card, {
+        x: p.x, y: p.y, rotation: (hash(card) - 0.5) * 0.26, faceUp: true, sway: 0.6,
+        scale: winning ? TRICK_SCALE * 1.1 : TRICK_SCALE,
+        z: winning ? 310 : 300 + i,
+        winning,
+        // Another suit cannot win: it goes grey.
+        dim: !!best && suitOf(card) !== suitOf(best),
+        cost: model.help ? cardCost(model.contract, card) : 0,
+      });
     });
     model.ladder.forEach((card) => {
       out.set(card, { ...this.ladderPosition(card), rotation: 0, scale: G.ladderScale, faceUp: true, z: 50 + LADDER_ORDER.indexOf(rankOf(card)), sway: 0 });
     });
     // The last trick: small and face up in the winner's sky. Older ones are gone.
     if (model.lastTrick) {
-      const p = G.skyPos[this.rel(model.lastTrick.winner)];
+      const rel = this.rel(model.lastTrick.winner);
+      // The line of strength sits above the right-hand seat's: make room for it.
+      const p = { x: G.skyPos[rel].x, y: G.skyPos[rel].y + (model.help && rel === RIGHT_SEAT && !G.portrait ? 26 : 0) };
       model.lastTrick.cards.forEach((card, i) => {
         out.set(card, { x: p.x + (i - 1.5) * 27, y: p.y, rotation: (i - 1.5) * 0.08, scale: LAST_SCALE, faceUp: true, z: 30 + i, sway: 0.25 });
       });
@@ -966,6 +1060,7 @@ export class Table {
       duration,
       ease: "power3.out",
       onStart: () => {
+        if (s.destroyed) return;
         from.x = s.x;
         from.y = s.y;
         const dx = to.x - from.x, dy = to.y - from.y;
@@ -1024,6 +1119,7 @@ export class Table {
   async render(model: TableModel, opts: { deal?: boolean } = {}): Promise<void> {
     const prev = this.model;
     this.model = model;
+    this.handlers.onModel?.(model);
     const sp = this.speed;
 
     if (opts.deal && this.sprites.size > 0) {
@@ -1045,7 +1141,7 @@ export class Table {
     const dealDelay = new Map<string, number>();
     if (opts.deal) {
       const order: string[] = [];
-      const hand = sortHand(model.hand, model.contract === "jacks_ladder");
+      const hand = sortHand(model.hand, model.contract === "jacks_ladder", !!model.help);
       for (let round = 0; round < 2; round++) {
         for (let k = 0; k < 4; k++) {
           const seat = (model.master + k) % 4;
@@ -1123,6 +1219,7 @@ export class Table {
         }, [], delay + dur * 0.85);
       }
       sprite.face.tint = t.dim ? 0x77708f : 0xffffff;
+      sprite.help(t.verdict ?? null, t.cost ?? 0, !!t.winning);
       sprite.face.cursor = t.playable ? "pointer" : "default";
     }
 

@@ -24,6 +24,7 @@ import { MARKS_FROM_DEAL, marksOf, type Mark } from "./marks";
 import { cloneModel, modelFromView, passingFor, type LastTrick, type Passing, type TableModel } from "./model";
 import { SUIT_SYMBOL, cardLabel, exhaustedSets, suitOf, type SuitLetter } from "./cards";
 import { botNames, browserLang, gameDesc, gameName, loadScriptFonts, playerName, setLang, t, t as tr, type Lang } from "../i18n";
+import { cardCost, gentleGame, lineOf, strongest, type Help, type LineView } from "./aids";
 import { GUIDE_DEALS, guideTip, type GuideView } from "./guide";
 import { Tutor, type LessonView } from "./tutor";
 import { LESSONS } from "./lessons";
@@ -43,6 +44,12 @@ export interface Settings {
   lang: Lang;
   /** Past the welcome: they played the guided game, or said they know the game. */
   met: boolean;
+  /** Card help on the table: arrows, the winning card, the line of strength. */
+  help: Help;
+  /** Games already introduced, so each is explained once. */
+  seen: Contract[];
+  /** Full help has already stepped back to light once. */
+  faded: boolean;
 }
 
 export interface DealResult {
@@ -83,7 +90,7 @@ export interface Banner {
 export interface Snapshot {
   ready: boolean;
   error: string | null;
-  screen: "menu" | "game" | "learn" | "lesson" | "stats" | "online";
+  screen: "menu" | "game" | "learn" | "lesson" | "stats" | "online" | "warmup";
   /** The player's seat: 0 offline, wherever the room put them online. */
   me: Seat;
   /** Set while playing with friends. */
@@ -108,6 +115,12 @@ export interface Snapshot {
   hasSave: boolean;
   modelLoaded: boolean;
   busy: boolean;
+  /** The line of strength, while card help is on and a trick game is played. */
+  line: LineView | null;
+  /** A game being introduced to somebody who meets it for the first time. */
+  intro: { contract: Contract; master: Seat } | null;
+  /** While choosing a game with help on: the one that suits the hand. */
+  suggested: Contract | null;
   /** The guided first game, while it is played. */
   guide: GuideView | null;
   /** The lesson being played, if any. */
@@ -161,10 +174,13 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 function loadSettings(): Settings {
   // The language follows the browser until the player picks one.
-  const defaults: Settings = { difficulty: "medium", speed: "normal", volume: 0.8, muted: false, name: "", pixel: 2, lang: browserLang(), met: false };
+  const defaults: Settings = { difficulty: "medium", speed: "normal", volume: 0.8, muted: false, name: "", pixel: 2, lang: browserLang(), met: false, help: "full", seen: [], faded: false };
   let s = defaults;
   try {
-    s = { ...defaults, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") };
+    const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}");
+    // Somebody who played before card help existed knows the cards: leave it off.
+    const known = stored.met || [SAVE_KEY, LESSONS_KEY, "lagrande.stats.v1"].some((k) => localStorage.getItem(k));
+    s = { ...defaults, ...(known ? { help: "off" as Help } : {}), ...stored };
   } catch {
     // keep the defaults
   }
@@ -174,6 +190,9 @@ function loadSettings(): Settings {
   setLang(s.lang);
   return s;
 }
+
+/** Finished matches before card help steps back from "full" to "light". */
+const HELP_MATCHES = 4;
 
 /** What a bot opens somebody's very first match with: one rule, no surprises. */
 const FIRST_GAMES: Contract[] = ["diamond_rush", "ladies_night", "cursed_eight"];
@@ -212,6 +231,9 @@ export class Controller {
     hasSave: !!localStorage.getItem(SAVE_KEY),
     modelLoaded: false,
     busy: false,
+    line: null,
+    intro: null,
+    suggested: null,
     guide: null,
     lesson: null,
     lessonsDone: loadLessonsDone(),
@@ -238,6 +260,10 @@ export class Controller {
   /** Ends the pause before the guided game starts. */
   private guideResume: (() => void) | null = null;
   private guideTries = 0;
+  /** Ends the pause while a new game is introduced. */
+  private introResolve: (() => void) | null = null;
+  /** Times a taken round was explained in this deal. */
+  private explained = 0;
   private unlockQueue: string[] = [];
   private unlockId = 0;
 
@@ -245,6 +271,7 @@ export class Controller {
     table.setHandlers({
       onCardTap: (card, playable) => (this.snap.screen === "lesson" ? this.tutor.tap(card) : this.tapCard(card, playable)),
       onLastTrickTap: () => this.viewLastTrick(),
+      onModel: (m) => this.syncLine(m),
     });
     this.tutor = new Tutor({
       table,
@@ -419,6 +446,10 @@ export class Controller {
       return;
     }
     this.set({ settings });
+    if (patch.help && this.model && this.snap.screen === "game") {
+      this.model = { ...this.model, help: patch.help === "off" ? undefined : patch.help };
+      void this.table.render(this.model);
+    }
   }
 
   private applySettings(s: Settings) {
@@ -457,6 +488,7 @@ export class Controller {
     const { stats } = this.snap;
     const firstEver = !stats.matches && !stats.quick.played;
     this.keeper.startMatch(this.snap.settings.difficulty, quick);
+    this.fadeHelp();
     if (quick) {
       // No draw: straight to the cards. In a first match, a bot is master
       // first, so the player sees how it goes before choosing a game.
@@ -474,6 +506,15 @@ export class Controller {
   }
 
   // --- the guided first game ---
+
+  /** The first minute: a few card duels, before the first real hand. */
+  startWarmup() {
+    play("click");
+    this.leaveOnline();
+    // Whoever asks for the introduction wants the help that goes with it.
+    this.updateSettings({ help: "full", seen: [], faded: false });
+    this.set({ screen: "warmup" });
+  }
 
   async startGuide() {
     play("click");
@@ -507,7 +548,7 @@ export class Controller {
   /** "I know how to play": the full menu, now and from now on. */
   skipWelcome() {
     play("click");
-    this.updateSettings({ met: true });
+    this.updateSettings({ met: true, help: "off" });
   }
 
   private patchGuide(patch: Partial<GuideView>) {
@@ -518,7 +559,59 @@ export class Controller {
   private modelOf(view: PlayerView): TableModel {
     const m = modelFromView(view, this.snap.names);
     if (this.snap.guide) m.hideMaster = true;
+    const help = this.help;
+    if (help !== "off") m.help = help;
     return m;
+  }
+
+  /** Card help in force: the guided game always shows all of it. */
+  private get help(): Help {
+    return this.snap.guide ? "full" : this.snap.settings.help;
+  }
+
+  private syncLine(m: TableModel) {
+    const line = this.snap.screen === "game" ? lineOf(m) : null;
+    if (JSON.stringify(line) !== JSON.stringify(this.snap.line)) this.set({ line });
+  }
+
+  /** Explains a game the first time a player on full help meets it. */
+  private async introduce(contract: Contract, master: Seat) {
+    const { seen } = this.snap.settings;
+    if (this.help !== "full" || this.online || this.snap.guide || seen.includes(contract)) return false;
+    await new Promise<void>((resolve) => {
+      this.introResolve = resolve;
+      this.set({ intro: { contract, master }, banner: null });
+    });
+    this.set({ intro: null });
+    this.updateSettings({ seen: [...this.snap.settings.seen, contract] });
+    return true;
+  }
+
+  closeIntro() {
+    play("click");
+    this.introResolve?.();
+    this.introResolve = null;
+  }
+
+  /** Which game suits the hand, for a new player facing seven choices. */
+  private async suggest(token: number) {
+    if (this.help !== "full" || this.online) return;
+    const action = await this.engine.hint();
+    if (token !== this.runToken || !this.snap.choosing || action.type !== "choose_contract") return;
+    const view = this.snap.state!.view;
+    const hard = action.value === "la_grande" || action.value === "jacks_ladder";
+    this.set({ suggested: hard ? gentleGame(view.hand, view.remaining) : action.value });
+  }
+
+  /** On full help: why these cards are now yours. Says so twice a deal at most. */
+  private explainTaken(cards: { seat: Seat; card: Card }[], contract: Contract | null): boolean {
+    if (this.help !== "full" || this.snap.guide || contract === "la_grande" || this.explained >= 2) return false;
+    const best = strongest(cards);
+    const costly = cards.filter((x) => cardCost(contract, x.card)).map((x) => cardLabel(x.card));
+    if (best?.seat !== this.me || !costly.length) return false;
+    this.explained++;
+    this.notice(t("help.taken", cardLabel(best.card), SUIT_SYMBOL[suitOf(best.card)], costly.join(" ")), 5000);
+    return true;
   }
 
   async resume() {
@@ -584,8 +677,10 @@ export class Controller {
       const { master, hand } = state.view;
       this.record?.contract(opening, master, hand);
       play("choose");
-      this.showBanner(gameName(opening), t("banner.chooses", this.who(master), master === this.me, gameDesc(opening)));
-      await sleep(this.speed.banner);
+      if (!(await this.introduce(opening, master))) {
+        this.showBanner(gameName(opening), t("banner.chooses", this.who(master), master === this.me, gameDesc(opening)));
+        await sleep(this.speed.banner);
+      }
       if (token !== this.runToken) return;
       this.notice(t("quick.intro"), 8000);
     }
@@ -599,8 +694,10 @@ export class Controller {
     this.continueResolve = null;
     this.guideResume?.();
     this.guideResume = null;
+    this.introResolve?.();
+    this.introResolve = null;
     this.leaveTable();
-    this.set({ screen: "menu", guide: null, notice: null, state: null, dealResult: null, matchEnd: null, choosing: false, passing: null, drawing: false, viewingTrick: null, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
+    this.set({ screen: "menu", guide: null, line: null, intro: null, suggested: null, notice: null, state: null, dealResult: null, matchEnd: null, choosing: false, passing: null, drawing: false, viewingTrick: null, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
   }
 
   /** Plays bot turns until it is the human's turn or the match ends. */
@@ -622,8 +719,9 @@ export class Controller {
         const passing = choosing ? null : passingFor(view);
         this.model = this.modelOf(view);
         await this.table.render(this.model);
-        this.set({ busy: false, choosing, passing });
+        this.set({ busy: false, choosing, passing, suggested: null });
         play("turn");
+        if (choosing) void this.suggest(token);
         if (this.snap.guide) {
           const { text, card } = guideTip(view);
           this.patchGuide({ tip: text, now: !!card });
@@ -685,14 +783,20 @@ export class Controller {
       case "contract_chosen": {
         this.collected.clear();
         this.announced.clear();
+        this.explained = 0;
         m.contract = ev.contract;
         m.phase = "playing";
         this.record?.contract(ev.contract, ev.master, m.hand);
         this.model = m;
         play("choose");
-        this.showBanner(gameName(ev.contract), t("banner.chooses", this.who(ev.master), ev.master === this.me, gameDesc(ev.contract)));
-        await this.table.render(m);
-        await sleep(this.speed.banner);
+        if (this.help === "full" && !this.online && !this.snap.settings.seen.includes(ev.contract)) {
+          await this.table.render(m);
+          await this.introduce(ev.contract, ev.master);
+        } else {
+          this.showBanner(gameName(ev.contract), t("banner.chooses", this.who(ev.master), ev.master === this.me, gameDesc(ev.contract)));
+          await this.table.render(m);
+          await sleep(this.speed.banner);
+        }
         // La Grande carries the one big reward: say it at the start of the deal.
         if (ev.contract === "la_grande") {
           this.notice(t("notice.sweep", ev.master === this.me), 6000);
@@ -738,8 +842,10 @@ export class Controller {
         return;
       }
       case "trick_completed": {
-        await sleep(this.speed.trick);
+        // New players need a moment longer to see which card won.
+        await sleep(this.speed.trick * (this.help === "full" ? 1.6 : 1));
         const t = ev.trick;
+        const explained = this.explainTaken(m.trick, m.contract);
         m.trick = [];
         // Only the last trick stays visible; the points stay secret until the deal ends.
         m.lastTrick = { leader: t.leader, winner: t.winner, cards: [...t.cards] };
@@ -751,7 +857,7 @@ export class Controller {
         this.table.impact(t.points);
         for (const c of t.cards) this.collected.add(c);
         const gone = exhaustedSets(m.contract, this.collected, this.announced);
-        if (gone.length && !this.snap.guide) this.notice(gone.join(" · "));
+        if (gone.length && !explained && !this.snap.guide) this.notice(gone.join(" · "));
         await this.table.render(m);
         if (this.snap.guide && !t.cards.includes("KH")) {
           this.patchGuide({ tip: tr("guide.took", this.who(t.winner), t.winner === this.me), now: false });
@@ -831,6 +937,15 @@ export class Controller {
         return;
       }
     }
+  }
+
+  /** After a few matches the arrows step back; the line of strength stays. */
+  private fadeHelp() {
+    const { stats, settings } = this.snap;
+    if (settings.help !== "full" || settings.faded || stats.matches + stats.quick.played < HELP_MATCHES) return;
+    // Once only: whoever brings the arrows back keeps them.
+    this.updateSettings({ help: "light", faded: true });
+    this.notice(t("help.fade"), 10000);
   }
 
   private who(seat: Seat): string {

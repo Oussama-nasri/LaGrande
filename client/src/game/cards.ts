@@ -16,12 +16,13 @@ export const suitOf = (card: Card) => card.slice(-1) as SuitLetter;
 
 /** Hand order: suits alternate colours (♠ ♥ ♣ ♦), strongest card first in each. */
 const HAND_SUIT_ORDER: SuitLetter[] = ["S", "H", "C", "D"];
-export function sortHand(cards: Card[], ladder = false): Card[] {
+export function sortHand(cards: Card[], ladder = false, weakFirst = false): Card[] {
   const order = ladder ? LADDER_ORDER : TRICK_ORDER;
   return [...cards].sort((a, b) => {
     const s = HAND_SUIT_ORDER.indexOf(suitOf(a)) - HAND_SUIT_ORDER.indexOf(suitOf(b));
     if (s !== 0) return s;
-    return ladder
+    // Beginners read the hand in the same direction as the line of strength.
+    return ladder || weakFirst
       ? order.indexOf(rankOf(a)) - order.indexOf(rankOf(b))
       : order.indexOf(rankOf(b)) - order.indexOf(rankOf(a));
   });
