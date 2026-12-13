@@ -115,6 +115,38 @@ existed, get `off`. With help on, the hand runs from weak to strong, like the
 line. Introductions and suggestions are offline only. La Grande and Jack's
 Ladder are never suggested: `gentleGame` picks a simpler one.
 
+## The owl
+
+`game/coach.ts` reads each finished offline deal (`reviewDeal`) and decides what
+is worth teaching. Lessons are picked by what happened, not by their order.
+
+- **The moment:** the costliest round the player took when another legal card
+  would have stayed under, with everyone else's cards as they fell. Taking on
+  purpose for a sweep of La Grande is left alone.
+- **The lesson:** what the player's deals called for most (`needs`). A lesson
+  opened from the result panel or from a game's introduction is a detour: the
+  match is saved first, and `backToPlay` returns to it.
+- **Stars:** one per lesson. Lit by the lesson, blazing once the same thing was
+  done in a real game (`proven`).
+- **Turn back time:** once a match, the move log is cut just before that round
+  and restored. The record forgets the deal (`StatsKeeper.rollback`) and the
+  match counts as played with a hint.
+- **The AI with your cards:** `aiPoints` replays the deal with the AI in every
+  seat, in about a tenth of a second, then puts the match back.
+
+All of it follows the `help` setting: nothing shows when it is `off`, and
+nothing of it runs online. Progress is in `lagrande.coach.v1`.
+
+## Tonight's hand
+
+`game/daily.ts` turns the local date into a seed, a master and one of the seven
+trick games, so everyone gets the same deal without a server. The opponents are
+always the network. The first try of the night counts for the streak
+(`lagrande.daily.v1`); nothing goes into the match record. "Challenge a friend"
+copies a spoiler-free result and a link, `?hand=<date>.<points>`. A newcomer who
+opens it gets the warm-up first, then that hand. Changing `dailyDeal`, or the
+model, changes what old links lead to.
+
 ## Opponents
 
 | Level | Bot | Notes |
@@ -140,6 +172,8 @@ client/
     │   ├── controller.ts      runs the match: bot turns, events → animations + sounds, saving
     │   ├── guide.ts           the guided first game: its deals and its live tips
     │   ├── aids.ts            card help: winning card, verdict per card, line of strength
+    │   ├── coach.ts           the owl: reads a deal, picks the lesson, keeps the stars
+    │   ├── daily.ts           tonight's hand: its deal, the streak, challenge links
     │   ├── model.ts           what the table draws, built from a PlayerView
     │   └── cards.ts           card helpers, sorting, penalty cards, short rule texts
     ├── table/

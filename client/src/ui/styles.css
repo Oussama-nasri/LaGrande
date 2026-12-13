@@ -1556,3 +1556,82 @@ b { color: var(--gold); font-weight: 700; }
 [data-line="compact"] .strength .rank-slot { padding: 0 0 0.1rem; }
 [data-line="compact"] .strength .rank-slot b { font-size: 1.15rem; }
 [data-line="compact"] .strength .rank-slot i { font-size: 0.65rem; min-height: 0.65rem; }
+
+/* ---------- The owl ---------- */
+.owl { display: block; flex: none; filter: drop-shadow(0 3px 0 var(--ink)); animation: owl-nod 5s steps(6) infinite; }
+@keyframes owl-nod { 0%, 88%, 100% { transform: none; } 92% { transform: rotate(-7deg); } 96% { transform: rotate(5deg); } }
+.owl-card { display: flex; align-items: center; gap: 0.8rem; text-align: start; padding: 0.65rem 0.8rem 0.75rem; border-radius: 8px; background: var(--panel-2); box-shadow: 0 0 0 2px var(--ink); }
+.owl-words { min-width: 0; flex: 1; display: grid; gap: 0.55rem; }
+.owl-text { font-family: var(--display); font-size: 1.25rem; line-height: 1.05; color: var(--paper); text-wrap: pretty; }
+.owl-tally { display: block; margin-top: 0.3rem; color: var(--muted); font-size: 1rem; }
+.owl-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.btn.owl-btn { font-family: var(--display); font-size: 1.15rem; line-height: 1; padding: 0.35rem 0.8rem 0.45rem; }
+.owl-btn small { opacity: 0.8; font-size: 0.95rem; }
+
+.advice { display: grid; gap: 0.6rem; margin: 0.2rem 0 1rem; }
+.ai-line, .star-line { margin: 0; font-family: var(--display); font-size: 1.2rem; line-height: 1.05; text-wrap: balance; }
+.ai-line { color: var(--muted); }
+.ai-line.won { color: var(--good); }
+.ai-line.even { color: var(--cyan); }
+.star-line { color: var(--gold); }
+.intro-goal { margin: 0 0 0.9rem; font-family: var(--display); font-size: 1.2rem; line-height: 1.1; color: var(--gold); }
+.intro-try { display: block; margin: 0 auto 0.9rem; }
+
+.stars15 { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; min-height: 14px; margin-top: 0.45rem; }
+.stars15 i { display: grid; place-items: center; width: 13px; height: 13px; opacity: 0.22; filter: grayscale(1); }
+.stars15 i.lit { opacity: 1; filter: none; }
+.stars15 i.real { opacity: 1; filter: drop-shadow(0 0 4px var(--gold)); }
+.learn-lede .stars15 { justify-content: center; }
+.learn-lede small { color: var(--muted); }
+.guide-stars { display: grid; justify-items: center; gap: 0.35rem; font-family: var(--display); font-size: 1.2rem; color: var(--gold); }
+.guide-stars .stars15 { justify-content: center; }
+.tile-star { position: absolute; top: -7px; inset-inline-end: -6px; display: block; filter: drop-shadow(0 0 5px var(--gold)); }
+
+/* ---------- Tonight's hand ---------- */
+.night-btn {
+  display: flex; align-items: center; gap: 0.8rem; width: 100%; margin: 0 0 0.8rem; padding: 0.45rem 0.8rem 0.55rem; text-align: start;
+  border: 0; border-radius: 8px; background: #173a5e; box-shadow: 0 0 0 2px var(--ink), 0 5px 0 2px var(--ink);
+  transition: transform 0.2s var(--pop), background 0.15s;
+}
+.night-btn:hover:not(:disabled) { background: #1f4d7a; transform: translateY(-2px); }
+.night-btn.done { background: var(--panel-2); }
+.night-btn .sigil { width: 36px; flex: none; }
+.night-text { flex: 1; min-width: 0; font-family: var(--display); line-height: 1.02; }
+.night-text b { display: block; font-weight: 400; font-size: 1.45rem; color: var(--gold); }
+.night-text small { font-size: 1.08rem; color: var(--paper); }
+.night-streak { display: inline-flex; align-items: center; gap: 4px; font-family: var(--display); font-size: 1.5rem; color: var(--gold); }
+.menu-panel .owl-card { margin-bottom: 1rem; }
+.challenge { margin: 0 0 1rem; padding: 0.8rem 1rem 1rem; text-align: center; border-radius: 8px; background: #4a1430; box-shadow: 0 0 0 2px var(--ink), 0 0 0 5px var(--crimson); }
+.challenge p { margin: 0 0 0.7rem; font-family: var(--display); font-size: 1.5rem; line-height: 1.05; text-wrap: balance; }
+
+.night-panel { width: min(460px, 94vw); padding: 1.3rem 1.4rem 1.4rem; text-align: center; }
+.night-panel h2 { margin: 0.4rem 0 0.8rem; font-size: 2.6rem; line-height: 1; color: var(--gold); }
+.night-panel.lost h2 { color: #ffb3bd; }
+.night-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-family: var(--display); font-size: 1.5rem; line-height: 1; }
+.night-rows li { display: grid; grid-template-columns: 1.4rem 1fr auto; gap: 0.6rem; align-items: center; text-align: start; padding: 0.35rem 0.8rem 0.45rem; background: var(--panel-2); border-radius: 6px; box-shadow: 0 0 0 2px var(--ink); }
+.night-rows li.me { background: var(--slate); color: var(--gold); }
+.night-rows b { font-weight: 400; color: inherit; }
+.night-rows em { font-style: normal; }
+.night-rows span { color: var(--muted); }
+.night-rounds { display: flex; justify-content: center; gap: 5px; margin: 1rem 0 0.7rem; }
+.night-rounds i { width: 22px; height: 22px; box-shadow: 0 0 0 2px var(--ink); background: #2fae74; animation: deal-in 0.35s var(--pop) backwards; }
+.night-rounds i.took { background: var(--gold); }
+.night-rounds i.hit { background: #d92b4b; }
+.night-same { margin: 0 auto 1rem; font-family: var(--display); font-size: 1.15rem; line-height: 1.1; color: var(--muted); text-wrap: balance; }
+.night-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; }
+.night-actions .big, .night-actions .link-btn { flex: 1 0 100%; }
+@media (prefers-reduced-motion: reduce) { .owl, .night-rounds i { animation: none; } }
+
+/* "Copied!" has to show over the result it belongs to. */
+#root > .toast { z-index: 60; }
+
+/* Short screens: the scores on one side, the owl and the button on the other. */
+@media (max-height: 560px) {
+  .result { max-height: calc(100dvh - 12px); overflow-y: auto; padding-block: 0.7rem 0.9rem; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+}
+@media (max-height: 560px) and (min-width: 640px) {
+  .result:has(.advice) { width: min(800px, 95vw); display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(6, auto) 1fr; column-gap: 1.4rem; align-items: start; justify-items: stretch; }
+  .result:has(.advice) > * { grid-column: 1; }
+  .result > .advice { grid-column: 2; grid-row: 1 / span 6; margin-top: 0; }
+  .result:has(.advice) > .btn.primary { grid-column: 2; grid-row: 7; justify-self: center; align-self: end; }
+}

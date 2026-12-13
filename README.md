@@ -56,6 +56,13 @@ This repository is the whole game, built from scratch:
 - **Card help on the table:** the order of the cards stays beside your hand,
   the winning card is framed, and arrows show which of your cards slip under
   and which ones take the round. It steps back after a few matches.
+- **An owl that coaches from your own games:** after a deal it names the one
+  round you could have avoided, offers the 30-second lesson that fits, and once
+  a match lets you turn back time and play that round again.
+- **The AI plays your cards too:** after each deal you see what it would have
+  scored with the same hand, so luck is no excuse.
+- **Tonight's hand:** one deal a day, the same for everyone, with a link that
+  challenges a friend to beat your score.
 - **Two match lengths:** a quick match of 4 games (about 4 minutes) and the
   Grand Match of 32, offline or with friends.
 - **Stats and 29 achievements** to keep you coming back.

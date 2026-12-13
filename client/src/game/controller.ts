@@ -25,6 +25,8 @@ import { cloneModel, modelFromView, passingFor, type LastTrick, type Passing, ty
 import { SUIT_SYMBOL, cardLabel, exhaustedSets, suitOf, type SuitLetter } from "./cards";
 import { botNames, browserLang, gameDesc, gameName, loadScriptFonts, playerName, setLang, t, t as tr, type Lang } from "../i18n";
 import { cardCost, gentleGame, lineOf, strongest, type Help, type LineView } from "./aids";
+import { CoachKeeper, nextMission, pickLesson, reviewDeal, type CoachState, type Moment } from "./coach";
+import { challengeFromUrl, challengeLink, dailyDeal, loadDaily, recordDaily, today, type Challenge, type DailyRecord, type DailyView } from "./daily";
 import { GUIDE_DEALS, guideTip, type GuideView } from "./guide";
 import { Tutor, type LessonView } from "./tutor";
 import { LESSONS } from "./lessons";
@@ -66,6 +68,21 @@ export interface DealResult {
   resets: { seat: Seat; from: number }[];
   /** The crown and comet signs after this deal, by seat. */
   marks: (Mark | null)[];
+  /** What the owl has to say about this deal, with card help on. */
+  advice: Advice | null;
+}
+
+/** The owl's word after a deal: one thing at a time. */
+export interface Advice {
+  /** The points the AI took playing the same cards. */
+  ai: number | null;
+  moment: Moment | null;
+  /** The moment can still be played again. */
+  rewind: boolean;
+  /** Lessons just done for real. */
+  stars: string[];
+  /** A lesson worth 30 seconds now. `needed`: the player's games call for it. */
+  lesson: { id: string; needed: boolean } | null;
 }
 
 /** Online play, as the screens need it. */
@@ -121,6 +138,15 @@ export interface Snapshot {
   intro: { contract: Contract; master: Seat } | null;
   /** While choosing a game with help on: the one that suits the hand. */
   suggested: Contract | null;
+  /** The stars done for real, and what the player's games call for. */
+  coach: CoachState;
+  /** Where a lesson opened by the owl leads back to. */
+  after: "match" | "play" | null;
+  /** Tonight's hand: the player's record, and the hand being played. */
+  daily: DailyRecord;
+  night: DailyView | null;
+  /** A friend's hand to beat, from the link that opened the page. */
+  challenge: Challenge | null;
   /** The guided first game, while it is played. */
   guide: GuideView | null;
   /** The lesson being played, if any. */
@@ -234,6 +260,11 @@ export class Controller {
     line: null,
     intro: null,
     suggested: null,
+    coach: null as unknown as CoachState,
+    after: null,
+    daily: loadDaily(),
+    night: null,
+    challenge: challengeFromUrl(),
     guide: null,
     lesson: null,
     lessonsDone: loadLessonsDone(),
@@ -245,8 +276,11 @@ export class Controller {
   private keeper = new StatsKeeper();
   /** The record to update: offline matches only, and not the guided game. */
   private get record(): StatsKeeper | null {
-    return this.online || this.snap.guide ? null : this.keeper;
+    return this.online || this.snap.guide || this.snap.night ? null : this.keeper;
   }
+  private owl = new CoachKeeper();
+  /** Where turning back time would lead: the match up to the round that hurt. */
+  private rewindPoint: { saved: SavedGame; deal: DealSummary; moment: Moment; owl: CoachState } | null = null;
   private get me(): Seat {
     return this.snap.me;
   }
@@ -281,6 +315,8 @@ export class Controller {
       banner: (title, sub) => this.showBanner(title, sub),
       pace: () => SPEED[this.snap.settings.speed].table,
       completed: (id) => {
+        this.owl.learned(id);
+        this.set({ coach: this.owl.state });
         if (this.snap.lessonsDone.includes(id)) return;
         const lessonsDone = [...this.snap.lessonsDone, id];
         localStorage.setItem(LESSONS_KEY, JSON.stringify(lessonsDone));
@@ -289,6 +325,7 @@ export class Controller {
       },
     });
     this.snap.stats = this.keeper.stats;
+    this.snap.coach = this.owl.state;
     // Lessons finished before the achievements existed still count.
     this.announce(this.keeper.lessons(this.snap.lessonsDone.length));
   }
@@ -336,7 +373,7 @@ export class Controller {
   /** The lessons map. */
   openLearn() {
     this.leaveTable();
-    this.set({ screen: "learn" });
+    this.set({ screen: "learn", after: null, hasSave: !!localStorage.getItem(SAVE_KEY) });
   }
 
   startLesson(index: number) {
@@ -348,6 +385,34 @@ export class Controller {
     document.documentElement.dataset.lesson = "";
     this.table.refit();
     this.tutor.start(index);
+  }
+
+  /** The owl's offer: a lesson now, then straight back to the table. */
+  async practise(id: string) {
+    const { state, matchEnd, night } = this.snap;
+    const index = LESSONS.findIndex((l) => l.id === id);
+    if (state && !matchEnd && !night && !this.online) {
+      // The engine may be a step ahead of the last save: keep where it stands.
+      localStorage.setItem(SAVE_KEY, JSON.stringify(await this.engine.save()));
+    }
+    // A match waiting on the menu is never replaced by a new one.
+    const after: Snapshot["after"] = localStorage.getItem(SAVE_KEY) ? "match" : "play";
+    this.startLesson(index);
+    this.introResolve?.();
+    this.introResolve = null;
+    this.set({ after, night: null, intro: null, line: null, notice: null });
+  }
+
+  /** From a lesson back to the match it interrupted, or to a new one. */
+  async backToPlay() {
+    play("click");
+    const { after, lesson } = this.snap;
+    const id = lesson?.id;
+    this.leaveTable();
+    this.set({ after: null });
+    const mission = id && !this.owl.state.proven.includes(id) ? t("owl.mission", t(`real.${id}` as "real.trick")) : null;
+    if (mission) setTimeout(() => this.snap.screen === "game" && this.notice(mission, 6000), 1800);
+    await (after === "match" ? this.resume() : this.newMatch(true));
   }
 
   /** The first lesson not yet finished, or the first. */
@@ -481,7 +546,7 @@ export class Controller {
 
   async newMatch(quick: boolean) {
     this.leaveOnline();
-    this.set({ me: 0, guide: null });
+    this.set({ me: 0, guide: null, night: null, after: null });
     const bot = this.botsFor(this.snap.settings.difficulty);
     const bots = ["human", bot, bot, bot];
     const seed = (Math.random() * 2 ** 32) >>> 0;
@@ -524,8 +589,166 @@ export class Controller {
     const state = await this.engine.newMatch(seed, 0, ["human", bot, bot, bot], master, true, "kill_the_king");
     document.documentElement.dataset.lesson = "";
     this.table.refit();
-    this.set({ me: 0, guide: { stage: "intro", tip: t("guide.intro"), now: false, victim: "" } });
+    this.set({ me: 0, night: null, after: null, guide: { stage: "intro", tip: t("guide.intro"), now: false, victim: "" } });
     await this.begin(state);
+  }
+
+  /** The warm-up leads to the hand a friend sent, or to the guided game. */
+  afterWarmup() {
+    const { challenge } = this.snap;
+    if (!challenge) return void this.startGuide();
+    this.updateSettings({ met: true, difficulty: "easy" });
+    void this.startDaily(challenge);
+  }
+
+  // --- tonight's hand ---
+
+  /** One deal, the same for everybody that night. */
+  async startDaily(to: { date: string; points?: number; friend?: number | null } | null = null) {
+    play("click");
+    this.runToken++;
+    this.leaveOnline();
+    this.leaveTable();
+    const date = to?.date ?? today();
+    const { seed, master, contract } = dailyDeal(date);
+    const bot = this.dailyBot;
+    const state = await this.engine.newMatch(seed, 0, ["human", bot, bot, bot], master, true, contract);
+    this.set({ me: 0, guide: null, after: null, night: { date, contract, friend: to?.points ?? to?.friend ?? null, result: null, counted: false } });
+    await this.begin(state, undefined, contract);
+  }
+
+  private get dailyBot(): string {
+    return this.engine.model ? "target:nn" : "target:heuristic";
+  }
+
+  private async finishDaily(deal: DealSummary) {
+    const night = this.snap.night!;
+    const review = reviewDeal(deal, this.me);
+    const ai = (await this.aiPoints(await this.engine.save(), deal)) ?? deal.points[this.me];
+    const result = { points: deal.points[this.me], ai, rounds: review.rounds };
+    const kept = recordDaily(night.date, result);
+    if (kept) this.owl.duel(result.points <= ai);
+    this.owl.prove(review.proven);
+    if (this.snap.challenge && location.search) history.replaceState(null, "", location.pathname);
+    play(result.points <= ai ? "win" : "chime");
+    if (result.points <= ai) this.table.celebrate(this.me);
+    await sleep(700);
+    this.set({ night: { ...night, result, counted: !!kept }, daily: loadDaily(), coach: this.owl.state, challenge: null });
+  }
+
+  /** Copies a challenge: the result without spoiling the cards, and a link to the same hand. */
+  async shareDaily() {
+    const night = this.snap.night;
+    if (!night?.result) return;
+    play("click");
+    const { points, ai, rounds } = night.result;
+    const marks = rounds.map((x) => (x === "clear" ? "🟩" : x === "took" ? "🟨" : "🟥")).join("");
+    const text = `${t("daily.shareText", gameName(night.contract), points, ai)}\n${marks}\n${challengeLink(night.date, points)}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      this.toast(t("daily.copied"));
+    } catch {
+      this.toast(challengeLink(night.date, points));
+    }
+  }
+
+  // --- the owl ---
+
+  /**
+   * The points the AI takes with the player's cards: the same deal again, with
+   * the AI in every seat. The engine seats one human, who cannot be a bot, so
+   * the "human" seat moves out of the way whenever its turn comes.
+   */
+  private async aiPoints(saved: SavedGame, deal: DealSummary): Promise<number | null> {
+    const token = this.runToken;
+    const bot = this.dailyBot;
+    const bots = [bot, bot, bot, bot];
+    let human = (this.me + 1) % 4;
+    const log = saved.log.slice(0, saved.log.length - deal.moves.length);
+    try {
+      let state = await this.engine.restore({ ...saved, human, bots, log });
+      for (let moves = 0; moves < 64; moves++) {
+        if (token !== this.runToken) return null;
+        if (state.current_player === human) {
+          human = (human + 1) % 4;
+          state = await this.engine.restore({ ...saved, human, bots, log });
+          if (token !== this.runToken) return null;
+        }
+        const step = await this.engine.botStep();
+        log.push([step.seat!, step.action!]);
+        const end = step.events.find((e) => e.event === "deal_ended");
+        if (end?.event === "deal_ended") return end.points[this.me];
+        state = step.state;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      // The match goes on where it was, unless the player already left it.
+      if (token === this.runToken) await this.engine.restore(saved);
+    }
+  }
+
+  /** Reads the deal that just ended. With help on, also compares and advises. */
+  private async advise(view: PlayerView): Promise<Advice | null> {
+    this.rewindPoint = null;
+    if (this.online || this.snap.guide) return null;
+    const deal = (await this.engine.history()).at(-1);
+    if (!deal) return null;
+    const owl = this.owl.state;
+    const review = reviewDeal(deal, this.me);
+    for (const [id, n] of Object.entries(review.needs)) this.owl.need(id, n);
+    const stars = this.owl.prove(review.proven);
+    if (this.help === "off") {
+      this.set({ coach: this.owl.state });
+      return null;
+    }
+    const saved = await this.engine.save();
+    const ai = await this.aiPoints(saved, deal);
+    if (ai !== null) this.owl.duel(deal.points[this.me] <= ai);
+    const { moment } = review;
+    const rewind = !!moment && owl.rewound !== saved.seed;
+    if (moment && rewind) this.rewindPoint = { saved, deal, moment, owl };
+    this.set({ coach: this.owl.state });
+    return { ai, moment, rewind, stars, lesson: view.phase === "finished" ? null : this.lessonNow(view) };
+  }
+
+  /** The lesson that fits this point of the match. */
+  private lessonNow(view: PlayerView): Advice["lesson"] {
+    const done = this.snap.lessonsDone;
+    const quick = view.total_deals < 32;
+    // About to choose a game for the first time: that is the lesson to have.
+    if (view.phase === "choosing_contract" && view.master === this.me && !done.includes("master")) return { id: "master", needed: true };
+    return pickLesson(this.owl.state, done, (id) => !(quick && (id === "jacks" || id === "aces")));
+  }
+
+  /** Once a match: back to the round that hurt, with everything else as it was. */
+  async turnBack() {
+    const point = this.rewindPoint;
+    if (!point) return;
+    const { saved, deal, moment } = point;
+    this.rewindPoint = null;
+    play("shuffle");
+    this.runToken++;
+    this.continueResolve?.();
+    this.continueResolve = null;
+    this.owl.state = { ...point.owl, rewound: saved.seed };
+    this.owl.save();
+    this.keeper.rollback();
+    this.keeper.contract(deal.contract, deal.master, deal.initial_hands[this.me]);
+    deal.tricks.slice(0, moment.round).forEach((x) => this.keeper.trick(x));
+    this.keeper.hint(); // a match with help in it
+    const back = { ...saved, log: saved.log.slice(0, saved.log.length - deal.moves.length + moment.move) };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(back));
+    const state = await this.engine.restore(back);
+    this.set({ coach: this.owl.state, stats: { ...this.keeper.stats } });
+    await this.begin(state, undefined, undefined, t("rewind.back", moment.round + 1, cardLabel(moment.alt)));
+  }
+
+  /** The owl's word on the menu and after a match: a lesson, or something to do for real. */
+  get owlOffer(): { lesson: { id: string; needed: boolean } | null; mission: string | null } {
+    const lesson = pickLesson(this.owl.state, this.snap.lessonsDone);
+    return { lesson, mission: lesson ? null : nextMission(this.owl.state) };
   }
 
   /** The player has read what the King does: start. */
@@ -618,7 +841,7 @@ export class Controller {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return;
     this.leaveOnline();
-    this.set({ me: 0, guide: null });
+    this.set({ me: 0, guide: null, night: null, after: null });
     try {
       const saved = JSON.parse(raw) as SavedGame;
       // Saves from before the bots learned to target name them without "target:".
@@ -636,7 +859,7 @@ export class Controller {
   }
 
   /** `opening`: the first game, when it was set rather than chosen. */
-  private async begin(state: EngineState, draw?: Draw, opening?: Contract) {
+  private async begin(state: EngineState, draw?: Draw, opening?: Contract, note?: string) {
     const token = ++this.runToken;
     this.collected.clear();
     this.announced.clear();
@@ -682,8 +905,9 @@ export class Controller {
         await sleep(this.speed.banner);
       }
       if (token !== this.runToken) return;
-      this.notice(t("quick.intro"), 8000);
+      if (!this.snap.night) this.notice(t("quick.intro"), 8000);
     }
+    if (note) this.notice(note, 7000);
     await (this.online ? this.runOnline(token) : this.run(token));
   }
 
@@ -697,7 +921,7 @@ export class Controller {
     this.introResolve?.();
     this.introResolve = null;
     this.leaveTable();
-    this.set({ screen: "menu", guide: null, line: null, intro: null, suggested: null, notice: null, state: null, dealResult: null, matchEnd: null, choosing: false, passing: null, drawing: false, viewingTrick: null, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
+    this.set({ screen: "menu", guide: null, night: null, after: null, line: null, intro: null, suggested: null, notice: null, state: null, dealResult: null, matchEnd: null, choosing: false, passing: null, drawing: false, viewingTrick: null, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
   }
 
   /** Plays bot turns until it is the human's turn or the match ends. */
@@ -752,11 +976,11 @@ export class Controller {
 
   private get guideOver(): boolean {
     const stage = this.snap.guide?.stage;
-    return stage === "won" || stage === "stuck";
+    return stage === "won" || stage === "stuck" || !!this.snap.night?.result;
   }
 
   private async save() {
-    if (this.online || this.snap.guide) return;
+    if (this.online || this.snap.guide || this.snap.night) return;
     if (this.snap.state?.finished) {
       localStorage.removeItem(SAVE_KEY);
       return;
@@ -791,7 +1015,9 @@ export class Controller {
         play("choose");
         if (this.help === "full" && !this.online && !this.snap.settings.seen.includes(ev.contract)) {
           await this.table.render(m);
+          const run = this.runToken;
           await this.introduce(ev.contract, ev.master);
+          if (run !== this.runToken) return;
         } else {
           this.showBanner(gameName(ev.contract), t("banner.chooses", this.who(ev.master), ev.master === this.me, gameDesc(ev.contract)));
           await this.table.render(m);
@@ -885,9 +1111,19 @@ export class Controller {
           if (won) this.table.celebrate(this.me);
           play(won ? "win" : "lose");
           await sleep(900);
+          // The first stars come from the very first hand.
+          const deal = (await this.engine.history()).at(-1);
+          if (deal) this.owl.prove(reviewDeal(deal, this.me).proven);
+          this.set({ coach: this.owl.state });
           this.patchGuide({ stage: won ? "won" : "stuck", victim: this.who(victim) });
           return;
         }
+        if (this.snap.night) {
+          const deal = (await this.engine.history()).at(-1);
+          if (deal) await this.finishDaily(deal);
+          return;
+        }
+        const run = this.runToken;
         const resets = ev.resets.map((seat) => ({ seat, from: m.totals[seat] + ev.points[seat] }));
         m.totals = [...ev.totals];
         m.marks = marksOf(finalState.view);
@@ -906,7 +1142,12 @@ export class Controller {
           sweptBy: this.sweptBy,
           resets,
           marks: m.marks,
+          advice: await this.advise(finalState.view),
         };
+        // The deal is about to be counted: leaving now must not play its end again.
+        const saved = this.record && !finalState.finished ? await this.engine.save() : null;
+        if (run !== this.runToken) return;
+        if (saved) localStorage.setItem(SAVE_KEY, JSON.stringify(saved));
         this.announce(this.record?.dealEnded(ev.contract, ev.points, ev.totals, view.deals_played, m.master, this.sweptBy) ?? []);
         this.sweptBy = null;
         const humanPts = ev.points[this.me];
@@ -915,6 +1156,7 @@ export class Controller {
           this.continueResolve = resolve;
           this.set({ dealResult: result });
         });
+        if (run !== this.runToken) return;
         this.set({ dealResult: null });
         // Say what the signs mean when they first appear.
         if (view.deals_played === MARKS_FROM_DEAL) this.notice(t("notice.marks"), 7000);
@@ -1013,6 +1255,7 @@ export class Controller {
 
   viewLastTrick() {
     if (this.snap.screen === "lesson") this.tutor.tapLastTrick();
+    else if (this.record && this.model?.lastTrick && this.owl.prove(["piles"]).length) this.set({ coach: this.owl.state });
     const t = this.snap.screen === "lesson" ? this.tutor.shownTrick : this.model?.lastTrick;
     if (!t) return;
     play("click");
@@ -1033,6 +1276,8 @@ export class Controller {
     if (!playable) {
       this.table.shakeCard(card);
       this.toast(this.whyIllegal(card));
+      // Stuck on the rule of suits: the owl remembers.
+      if (this.record && state.view.contract !== "jacks_ladder") this.owl.need("follow", 1);
       return;
     }
     this.human({ type: "play_card", value: card });
@@ -1105,6 +1350,8 @@ export class Controller {
     this.leaveTable();
     this.set({
       screen: "online",
+      night: null,
+      after: null,
       online: { link: "connecting", room: null, receivedAt: 0, code, pending: loadSession() ? "rejoin" : null },
       state: null,
       dealResult: null,

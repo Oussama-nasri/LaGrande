@@ -190,6 +190,8 @@ export interface MatchReport {
 export class StatsKeeper {
   stats: Stats = loadStats();
   private deal: DealTrack | null = null;
+  /** The record as it was when the deal in play began, for a second chance. */
+  private before: string | null = null;
   /** Unlocked during the match in progress, for its final report. */
   private thisMatch: string[] = [];
 
@@ -222,6 +224,15 @@ export class StatsKeeper {
   resumeMatch(diff: Difficulty, quick = false) {
     if (!this.stats.current) this.startMatch(diff, quick);
     this.deal = null;
+    // Nothing is written during a deal, so this is how the deal began.
+    this.before = JSON.stringify(this.stats);
+  }
+
+  /** Forgets the deal just finished: it is about to be played again. */
+  rollback() {
+    if (this.before) this.stats = JSON.parse(this.before);
+    this.thisMatch = this.thisMatch.filter((id) => this.stats.unlocked[id]);
+    this.save();
   }
 
   hint() {
@@ -237,6 +248,7 @@ export class StatsKeeper {
   }
 
   contract(contract: Contract, master: Seat, hand: Card[]) {
+    this.before = JSON.stringify(this.stats);
     this.deal = { contract, master: master === HUMAN, hand: [...hand], tricks: 0, lastHumanAce: false };
   }
 

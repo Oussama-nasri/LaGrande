@@ -7,6 +7,7 @@ import { Rich } from "../i18n/Rich";
 import type { LessonView } from "../game/tutor";
 import { cardImage } from "../table/cardArt";
 import { GameSigil, Spark } from "./icons";
+import { Stars } from "./owl";
 
 function MiniCard({ card, mark }: { card: string; mark?: boolean }) {
   return <img className={`mini-card${mark ? " mark" : ""}`} src={cardImage(card)} alt={card} draggable={false} />;
@@ -32,6 +33,8 @@ export function LearnScreen({ controller, snap }: { controller: Controller; snap
       </header>
       <p className="learn-lede">
         {t("learn.lede")}
+        <Stars coach={snap.coach} done={snap.lessonsDone} />
+        <small>{t("sky.note")}</small>
       </p>
       <button className="learn-intro" onClick={() => controller.startWarmup()}>
         <span className="learn-intro-cards" aria-hidden><MiniCard card="KH" /><MiniCard card="10H" mark /></span>
@@ -54,7 +57,9 @@ export function LearnScreen({ controller, snap }: { controller: Controller; snap
                     <span className="tile-no">{i + 1}</span>
                     <span className="tile-icon"><LessonIcon lesson={l} /></span>
                     <span className="tile-title">{l.title}</span>
-                    {done.has(l.id) && <span className="tile-tick" aria-label={t("learn.done")}>✓</span>}
+                    {snap.coach.proven.includes(l.id) ? (
+                      <span className="tile-star" title={t(`real.${l.id}` as "real.trick")}><Spark size={12} /></span>
+                    ) : done.has(l.id) && <span className="tile-tick" aria-label={t("learn.done")}>✓</span>}
                   </button>
                 ),
               )}
@@ -79,7 +84,7 @@ export function LearnScreen({ controller, snap }: { controller: Controller; snap
 }
 
 /** The top bar during a lesson. */
-export function LessonBar({ controller, lesson }: { controller: Controller; lesson: LessonView }) {
+export function LessonBar({ controller, lesson, after }: { controller: Controller; lesson: LessonView; after: Snapshot["after"] }) {
   return (
     <header className="topbar lesson-bar">
       <div className="topbar-left">
@@ -92,14 +97,18 @@ export function LessonBar({ controller, lesson }: { controller: Controller; less
       <nav className="topbar-right">
         <button className="chip hot" onClick={() => controller.lessonHint()} disabled={lesson.status !== "playing"} title={t("bar.hintTitle")}>{t("bar.hint")}</button>
         <button className="chip" onClick={() => controller.lessonRetry()} title={t("lesson.restart")}>↺</button>
-        <button className="chip" onClick={() => controller.openLearn()}>{t("lesson.lessons")}</button>
+        {after === "match" && lesson.complete && lesson.status === "success" ? null : after === "match" ? (
+          <button className="chip hot" onClick={() => void controller.backToPlay()}>{t("lesson.back")}</button>
+        ) : (
+          <button className="chip" onClick={() => controller.openLearn()}>{t("lesson.lessons")}</button>
+        )}
       </nav>
     </header>
   );
 }
 
 /** One line at a time: the step's instruction, then what happened. */
-export function Coach({ controller, lesson }: { controller: Controller; lesson: LessonView }) {
+export function Coach({ controller, lesson, after: back }: { controller: Controller; lesson: LessonView; after: Snapshot["after"] }) {
   const after = lesson.status === "success" || lesson.status === "fail";
   const text = after ? lesson.feedback : lesson.coach;
   const lastOfAll = lesson.complete && lesson.index + 1 >= lesson.total;
@@ -139,12 +148,15 @@ export function Coach({ controller, lesson }: { controller: Controller; lesson: 
         {lesson.status === "success" && lesson.watch && (
           <button className="btn" onClick={() => controller.lessonRetry()}>{t("coach.watchAgain")}</button>
         )}
-        {lesson.status === "success" && !lastOfAll && (
+        {lesson.status === "success" && lesson.complete && back && (
+          <button className="btn primary" onClick={() => void controller.backToPlay()}>{back === "match" ? t("lesson.back") : t("lesson.real")}</button>
+        )}
+        {lesson.status === "success" && !lastOfAll && !(lesson.complete && back) && (
           <button className="btn primary" onClick={() => controller.lessonNext()}>
             {lesson.complete ? t("coach.nextLesson") : t("coach.next")} <kbd>↵</kbd>
           </button>
         )}
-        {lastOfAll && (
+        {lastOfAll && !back && (
           <>
             <button className="btn" onClick={() => controller.openLearn()}>{t("lesson.lessons")}</button>
             <button className="btn primary" onClick={() => controller.playAfterLessons()}>{t("learn.playMatch")}</button>

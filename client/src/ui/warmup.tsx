@@ -31,7 +31,7 @@ export function Warmup({ controller, snap }: { controller: Controller; snap: Sna
   const next = () => {
     const i = SCENES.indexOf(scene);
     if (i + 1 < SCENES.length) setScene(SCENES[i + 1]);
-    else void controller.startGuide();
+    else controller.afterWarmup();
   };
   return (
     <div className="warmup">
@@ -39,7 +39,7 @@ export function Warmup({ controller, snap }: { controller: Controller; snap: Sna
         <span className="warmup-dots" aria-hidden>
           {SCENES.map((s, i) => <i key={s} className={i < SCENES.indexOf(scene) ? "done" : s === scene ? "now" : ""} />)}
         </span>
-        <button className="chip" onClick={() => void controller.startGuide()}>{t("warm.skip")}</button>
+        <button className="chip" onClick={() => controller.afterWarmup()}>{t("warm.skip")}</button>
       </header>
       {scene === "order" && <Order onDone={next} />}
       {scene === "round" && <Round snap={snap} onDone={next} />}

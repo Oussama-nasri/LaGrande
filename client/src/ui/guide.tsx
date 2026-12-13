@@ -5,6 +5,7 @@ import { t } from "../i18n";
 import { cardImage } from "../table/cardArt";
 import { StrengthLine, Tip } from "./aids";
 import { Spark } from "./icons";
+import { ChallengeCard, Stars } from "./owl";
 import { Sticker } from "./stickers";
 
 export function Guide({ controller, snap }: { controller: Controller; snap: Snapshot }) {
@@ -45,6 +46,9 @@ export function Guide({ controller, snap }: { controller: Controller; snap: Snap
             </div>
             <h2>{guide.stage === "won" ? t("guide.won", guide.victim) : t("guide.stuck")}</h2>
             <p>{guide.stage === "won" ? t("guide.wonBody") : t("guide.stuckBody")}</p>
+            {snap.coach.proven.length > 0 && (
+              <p className="guide-stars"><Stars coach={snap.coach} done={snap.lessonsDone} /> {t("guide.stars", snap.coach.proven.length)}</p>
+            )}
             <div className="guide-actions">
               <button className={`btn big ${guide.stage === "won" ? "primary" : ""}`} onClick={() => controller.playAfterGuide()}>
                 {t("menu.quick")}
@@ -64,9 +68,12 @@ export function Guide({ controller, snap }: { controller: Controller; snap: Snap
 export function Welcome({ controller, snap }: { controller: Controller; snap: Snapshot }) {
   return (
     <div className="welcome-play">
-      <button className="btn primary welcome-btn" disabled={!snap.ready} onClick={() => controller.startWarmup()}>
-        {snap.ready ? t("menu.play") : t("menu.loading")}
-      </button>
+      {snap.challenge && <ChallengeCard controller={controller} snap={snap} fresh />}
+      {!snap.challenge && (
+        <button className="btn primary welcome-btn" disabled={!snap.ready} onClick={() => controller.startWarmup()}>
+          {snap.ready ? t("menu.play") : t("menu.loading")}
+        </button>
+      )}
       <p className="welcome-note"><Spark size={8} /> {t("welcome.note")} <Spark size={8} /></p>
       <button className="link-btn" onClick={() => controller.skipWelcome()}>{t("welcome.known")}</button>
     </div>

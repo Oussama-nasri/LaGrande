@@ -12,6 +12,7 @@ import { OnlineDock, OnlineScreen } from "./online";
 import { Guide } from "./guide";
 import { GameIntro, StrengthLine } from "./aids";
 import { Warmup } from "./warmup";
+import { NightPanel } from "./owl";
 import { play } from "../audio/sound";
 
 type Modal = "scores" | "rules" | "settings" | null;
@@ -32,7 +33,7 @@ export function App({ controller }: { controller: Controller }) {
       }
       if (snap.screen === "lesson") {
         if (e.key === "h" || e.key === "H") controller.lessonHint();
-        if (e.key === "Enter" && snap.lesson?.status === "success") controller.lessonNext();
+        if (e.key === "Enter" && snap.lesson?.status === "success") void (snap.lesson.complete && snap.after ? controller.backToPlay() : controller.lessonNext());
         if ((e.key === "p" || e.key === "P") && snap.passing) controller.pass();
         return;
       }
@@ -40,7 +41,8 @@ export function App({ controller }: { controller: Controller }) {
       if (e.key === "h" || e.key === "H") controller.hint();
       if (e.key === "s" || e.key === "S") setModal((m) => (m === "scores" ? null : "scores"));
       if (e.key === "r" || e.key === "R") setModal((m) => (m === "rules" ? null : "rules"));
-      if (e.key === "Enter" && snap.dealResult) controller.continueDeal();
+      // Enter on one of the owl's buttons presses that button instead.
+      if (e.key === "Enter" && snap.dealResult && !document.activeElement?.closest(".owl-card")) controller.continueDeal();
       if ((e.key === "p" || e.key === "P") && snap.passing) controller.pass();
     };
     window.addEventListener("keydown", onKey);
@@ -96,8 +98,8 @@ export function App({ controller }: { controller: Controller }) {
 
       {snap.screen === "lesson" && snap.lesson && (
         <>
-          <LessonBar controller={controller} lesson={snap.lesson} />
-          <Coach controller={controller} lesson={snap.lesson} />
+          <LessonBar controller={controller} lesson={snap.lesson} after={snap.after} />
+          <Coach controller={controller} lesson={snap.lesson} after={snap.after} />
           {snap.viewingTrick && <LastTrickModal snap={snap} trick={snap.viewingTrick} onClose={() => controller.closeTrick()} />}
           {snap.lesson.choosing && (
             <ContractPicker snap={snap} remaining={snap.lesson.choosing} onChoose={(c) => controller.lessonChoose(c)} />
@@ -125,7 +127,7 @@ export function App({ controller }: { controller: Controller }) {
             <div className="topbar-left">
               <span className="wordmark">LA <em>GRANDE</em></span>
               <span className="deal-count">
-                {quick ? (
+                {snap.night ? t("daily.title") : quick ? (
                   <Rich text={t("bar.quick", dealNo, view.total_deals, masterName)} />
                 ) : (
                   <Rich text={t("bar.status", dealNo, masterName, Math.min(9 - view.remaining.length, 8))} />
@@ -193,11 +195,14 @@ export function App({ controller }: { controller: Controller }) {
             </div>
           )}
 
+          {snap.night?.result && <NightPanel controller={controller} snap={snap} night={snap.night} />}
+
           {snap.dealResult && !snap.matchEnd && (
-            <DealResultPanel snap={snap} result={snap.dealResult} onContinue={() => controller.continueDeal()} />
+            <DealResultPanel controller={controller} snap={snap} result={snap.dealResult} onContinue={() => controller.continueDeal()} />
           )}
           {snap.matchEnd && (
             <MatchEndPanel
+              controller={controller}
               snap={snap}
               onAgain={() => controller.again()}
               onMenu={() => controller.toMenu()}

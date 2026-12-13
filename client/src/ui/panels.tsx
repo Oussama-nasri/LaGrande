@@ -1,11 +1,12 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import type { Contract } from "../engine/protocol";
-import type { DealResult, Snapshot } from "../game/controller";
+import type { Controller, DealResult, Snapshot } from "../game/controller";
 import { GameSigil, PixelArt, Spark } from "./icons";
 import { MARK_ART, MARKS_FROM_DEAL } from "../game/marks";
 import { MatchReportBlock } from "./stats";
 import { Sticker, stickerFor } from "./stickers";
 import { play } from "../audio/sound";
+import { DealAdvice, OwlOffer } from "./owl";
 import { placeOf } from "../game/stats";
 import { gameDesc, gameName, t } from "../i18n";
 
@@ -67,7 +68,7 @@ const RESET_TOTALS = [500, 1000, 1500];
 /** The reminder about them starts this many points below. */
 const NEAR_RESET = 120;
 
-export function DealResultPanel({ snap, result, onContinue }: { snap: Snapshot; result: DealResult; onContinue: () => void }) {
+export function DealResultPanel({ controller, snap, result, onContinue }: { controller: Controller; snap: Snapshot; result: DealResult; onContinue: () => void }) {
   const { totals } = result;
   const order = [0, 1, 2, 3].sort((a, b) => totals[a] - totals[b]);
   // The crown: who leads alone now, and who did before this deal.
@@ -121,6 +122,7 @@ export function DealResultPanel({ snap, result, onContinue }: { snap: Snapshot; 
           </tbody>
         </table>
         {goal !== undefined && <p className="near-reset">{t("result.nearReset", mine, goal)}</p>}
+        {result.advice && <DealAdvice controller={controller} advice={result.advice} points={result.points[snap.me]} contract={result.contract} />}
         <button className="btn primary" autoFocus onClick={onContinue}>
           {result.dealNumber >= result.totalDeals ? t("result.final") : t("result.next")} <kbd>Enter</kbd>
         </button>
@@ -130,12 +132,14 @@ export function DealResultPanel({ snap, result, onContinue }: { snap: Snapshot; 
 }
 
 export function MatchEndPanel({
+  controller,
   snap,
   onAgain,
   onMenu,
   onScores,
   onStats,
 }: {
+  controller: Controller;
   snap: Snapshot;
   onAgain: () => void;
   onMenu: () => void;
@@ -199,6 +203,7 @@ export function MatchEndPanel({
           </ol>
         )}
         {snap.matchReport && <MatchReportBlock report={snap.matchReport} onStats={onStats} />}
+        {!snap.online && snap.settings.help !== "off" && <OwlOffer controller={controller} snap={snap} stars={false} />}
         <div className="row-actions">
           <button className="btn" onClick={onScores}>{t("end.scores")}</button>
           <button className="btn" onClick={onMenu}>{t("end.menu")}</button>
