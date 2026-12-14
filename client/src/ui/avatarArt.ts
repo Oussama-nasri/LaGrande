@@ -112,17 +112,22 @@ export const MARKS: (Art | null)[] = [
   art(11, ".............g......", "............ggg.....", ".............g......"),
 ];
 
-/** C cloth, c its light, x its shade. `hair`: the first row where hair shows again; "none" hides it all. */
-export const HATS: ({ hair: number | "all" | "none"; art: Art } | null)[] = [
+/**
+ * On the head. C cloth, c its light, x its shade; the other letters are in
+ * HAT_INK. `hair`: the first row where hair shows again; "none" hides it all.
+ * `drop`: how many rows the head sinks to make room for something tall (the
+ * art counts from the top of the picture, the hair from the head). `blink`:
+ * rows that change while the eyes are shut.
+ */
+export interface Hat { hair: number | "all" | "none"; drop?: number; art: Art; blink?: Record<number, string> }
+export const HAT_INK: Record<string, string> = {
+  y: "#ffe14d", Y: "#d9a01f", h: "#fff6b0", o: "#ff8a3c", O: "#c4521a", n: "#56d364", N: "#23874a", b: "#8a5a34",
+  e: "#b4bdd4", E: "#6f7a9c", p: "#ff9cc2", u: "#4fa8ff", R: "#a31d3a",
+};
+export const HATS: (Hat | null)[] = [
   null,
   // cap
   { hair: 6, art: art(1, "......CCCCCCC.......", "....CCccCCCCCCC.....", "...CCccCCCCCCCCC....", "...CcCCCCCCCCCCC....", "...CCCCCCCCCCCCCC...", "..xxxxxxxxxxxxxxxxx.") },
-  // woolly hat
-  { hair: 7, art: art(0, "........ww", ".......www", ".....CCCCC", "....CcCCcC", "...CcCCcCC", "...xCxCxCx", "...CxCxCxC") },
-  // beret
-  { hair: 5, art: art(1, ".........C..........", "......CCCCCCCCC.....", "..CCCccCCCCCCCCCC...", ".CCCCCCCCCCCCCCCC...", "..xxxxxxxxxxxxxxx...") },
-  // wide brim
-  { hair: 6, art: art(0, "......CC.C", ".....CcCCC", ".....CcCCC", ".....CCCCC", ".....kkkkk", "CCccCCCCCC", ".xxxxxxxxx") },
   // tarboosh
   { hair: 5, art: art(0, "......CCCCCCCg......", "......CcCCCCCCg.....", ".....CCcCCCCCCg.....", ".....CcCCCCCCCg.....", ".....CCCCCCCCCg.....", "....xxxxxxxxxxgg....") },
   // turban
@@ -131,14 +136,159 @@ export const HATS: ({ hair: number | "all" | "none"; art: Art } | null)[] = [
   { hair: "none", art: art(1, "......CCCC", "....CCccCC", "...CCcCCCC", "..CCcCCCCC", "..CCCCCxxx", "..CCCx....", "..CCx.....", "..CCx.....", "..CCx.....", "..CCx.....", "..CCx.....", "..CCx.....", "..CCCx....", "..CCCCx...", "..CCCCCCxx", "..CCCccCCC", "..CCccCCCC", ".CCCCCCCCC") },
   // headscarf held by a cord
   { hair: "none", art: art(1, "......wwww", "....wwwwww", "...wwCwCwC", "..kkkkkkkk", "..wwwwwwww", "..wCww....", "..wwC.....", "..wCw.....", "..wwC.....", "..wCw.....", "..wwC.....", "..wCw.....", "..wwC.....", "..wCwC....", "..wwCw....", "..wCwCw...", "..wwCwC...", ".wwCwCw...") },
-  // headband
-  { hair: "all", art: art(5, "...CcCCCCC", "...xxxxxxx") },
   // headphones
   { hair: "all", art: art(0, "......kkkk", "....kkkkkk", "...kk.....", "...k......", "..k.......", "..k.......", "..k.......", ".CCC......", ".CcC......", ".CcC......", ".CCC......", "..C.......") },
   // flowers
   { hair: "all", art: art(3, "....C....w....C.....", "...CgC..wgw..CgC.w..", "..w.C.CC.w.CC.C.wgw.", ".wgw..Cg....gC...w..", "..w.................") },
   // wizard
   { hair: 6, art: art(0, "..........CCC.......", "........CCCCCx......", ".......CCgCCC.......", "......CcCCCCCC......", ".....CcCCCCgCCC.....", "....CcCCCCCCCCCC....", ".xxxxxxxxxxxxxxxxxx.") },
+  // halo
+  { hair: 2, drop: 3, art: art(0,
+    "......hhyyyyyy......",
+    "....hy........yy....",
+    "......YYYYYYYY......",
+  ) },
+  // horns
+  { hair: "all", drop: 2, art: art(0,
+    "..C.......",
+    ".cC.......",
+    ".cCC......",
+    ".cCCx.....",
+    "..CCCx....",
+    "...CCx....",
+  ) },
+  // banana peel
+  { hair: 3, drop: 3, art: art(0,
+    ".........bb.........",
+    ".........YY.........",
+    "........yyyy........",
+    "......hyyyyyyy......",
+    ".....hyyYyyYyyy.....",
+    "...hyyyYyyyyYyyyy...",
+    "..hyyyYyyyyyyYyyyy..",
+    "..yyyY..yyyy..Yyyy..",
+    ".yyyY....yy....Yyyy.",
+    ".yyY............Yyy.",
+    ".yY..............Yy.",
+    ".b................b.",
+  ) },
+  // fried egg
+  { hair: 3, drop: 1, art: art(0,
+    "....................",
+    ".......wwwww........",
+    ".....wwwyyywww......",
+    "...wwwwyhhyyywwww...",
+    "..wwwwwyhyyyywwwww..",
+    "..wwwwwwyyyYwwwwww..",
+    "...wwwe.wwwwww.eww..",
+    "...we....ww.....e...",
+  ) },
+  // rubber duck
+  { hair: 3, drop: 3, art: art(0,
+    "..........yyy.......",
+    ".........hykyoo.....",
+    ".........yyyyoo.....",
+    ".....y...yyyy.......",
+    ".....yyyyyyyyy......",
+    ".....yyYYYyyyy......",
+    "......yyyyyyy.......",
+  ), blink: { 1: ".........hyyyoo....." } },
+  // propeller cap
+  { hair: 5, drop: 2, art: art(0,
+    "...eeeee.kk.eeeee...",
+    ".........rr.........",
+    ".......rryyuu.......",
+    ".....rrryyyyuuu.....",
+    "....rrrryyyyuuuu....",
+    "...rrrryyyyyyuuuu...",
+    "...rrrryyyyyyuuuu...",
+    "..nnnnnnnnnnnnnnnn..",
+  ), blink: { 0: "........ekke........" } },
+  // traffic cone
+  { hair: 4, drop: 3, art: art(0,
+    ".........oo.........",
+    "........oooo........",
+    "........wwww........",
+    ".......oooooo.......",
+    ".......wwwwww.......",
+    "......oooooooo......",
+    "....OOOOOOOOOOOO....",
+  ) },
+  // saucepan
+  { hair: 6, drop: 1, art: art(0,
+    "......eeeeeeeee.....",
+    ".....ewweeeeeeee....",
+    ".....eweeeeeeeEE....",
+    ".....eweeeeeeeEEbbbb",
+    ".....eeeeeeeeeEEbbbb",
+    ".....eeeeeeeeeEE....",
+    "....EEEEEEEEEEEEE...",
+  ) },
+  // arrow
+  { hair: "all", drop: 1, art: art(0,
+    "....................",
+    "....................",
+    "....................",
+    "....................",
+    "rr................e.",
+    ".rr...............ee",
+    "bbbb............bbee",
+    ".rr...............ee",
+    "rr................e.",
+  ) },
+  // sprout
+  { hair: 2, drop: 3, art: art(0,
+    "....nnn.....nnn.....",
+    "...nnNnn...nnNnn....",
+    "....nnNn...nNnn.....",
+    "......nNn.nNn.......",
+    ".........N..........",
+    ".........N..........",
+    ".........N..........",
+  ) },
+  // birthday cake
+  { hair: 4, drop: 3, art: art(0,
+    "......y...y...y.....",
+    "......p...u...p.....",
+    "......p...u...p.....",
+    ".....wwwwwwwwwww....",
+    ".....pwppwpppwpp....",
+    ".....ppppppppppp....",
+    ".....wgwwrwwgwwr....",
+    "....eeeeeeeeeeeee...",
+  ), blink: { 0: ".....y...y...y......" } },
+  // unicorn
+  { hair: 2, drop: 3, art: art(0,
+    "..........h.........",
+    ".........pw.........",
+    ".........wu.........",
+    "...ww....up....ww...",
+    "..wpww..pwwu..wwpw..",
+    "..wppw..wuup..wppw..",
+    "...wpw..uppw..wpw...",
+  ) },
+  // bunny ears
+  { hair: 2, drop: 3, art: art(0,
+    "....ww.....ww.......",
+    "...wppw...wppwww....",
+    "...wppw...wppwwww...",
+    "...wppw...wpw.www...",
+    "...wppw...wpw.......",
+    "....wpw...wpw.......",
+    "....www...www.......",
+  ) },
+  // shark
+  { hair: 6, drop: 2, art: art(0,
+    "........EE..........",
+    "........eEE.........",
+    ".....eeeeeeeeee.....",
+    "....eeeeeeeeeeee....",
+    "...eewkeeeeeekwee...",
+    "..eeeeeeeeeeeeeeee..",
+    "..eeRRRRRRRRRRRRee..",
+    "..eewRwRwRwRwRwRee..",
+    "..eE............Ee..",
+  ), blink: { 4: "...eekkeeeeeekkee..." } },
 ];
 
 /** V cloth, v its shade, u its light, S skin. Row 17 is at the neck. */

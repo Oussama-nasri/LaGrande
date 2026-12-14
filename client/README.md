@@ -201,11 +201,15 @@ that any mix of parts can still make every face:
 - Brows and lips get darker or lighter until they show on the chosen skin.
 - Glasses take part: dark ones slide down when the eyes have something to say,
   and the monocle drops.
+- Something tall on the head (a duck, a traffic cone) sinks the whole face a few
+  rows (`drop`), gesture included, so neither is cut.
 - The character (`temper`) maps the six moods to gestures, in `GESTURES`.
 
 The face is saved and sent to friends as a short code, one character per part
 (`encode`/`decode`). Add new choices at the end of a list and new parts at the
-end of `PARTS`, or old codes will show somebody else.
+end of `PARTS`, or old codes will show somebody else. If choices must go, raise
+the version (the code's first character) and translate old codes in `decode`, as
+was done when four look-alike hats left.
 
 ## Opponents
 

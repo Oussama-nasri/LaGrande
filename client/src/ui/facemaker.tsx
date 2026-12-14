@@ -5,7 +5,7 @@ import type { Controller, Snapshot } from "../game/controller";
 import { play } from "../audio/sound";
 import { faceWords, type FaceTab } from "../i18n/face";
 import { playerName, t } from "../i18n";
-import { TEMPER_IDS, countOf, decode, encode, randomLook, type Gaze, type Look, type Part } from "./avatar";
+import { TEMPER_IDS, countOf, decode, encode, hatTakesColor, randomLook, type Gaze, type Look, type Part } from "./avatar";
 import { BACKS, CLOTHS, HAIRS, IRISES, SKINS } from "./avatarArt";
 import { FACE_SIZE, Face, faceBack, facePixels, type Mood } from "./faces";
 
@@ -203,8 +203,8 @@ export function FaceMaker({ controller, snap, onClose }: { controller: Controlle
           </div>
           <div className="fm-body" ref={body} role="tabpanel">
             {current.parts.map((part) =>
-              // A bare head has no hat to colour.
-              part === "hatColor" && !look.hat ? null : <Choices key={part} look={look} part={part} label={w.parts[part]} onPick={(i) => pick(part, i)} />,
+              // A bare head has no hat to colour, and a banana peel is yellow.
+              part === "hatColor" && !hatTakesColor(look.hat) ? null : <Choices key={part} look={look} part={part} label={w.parts[part]} onPick={(i) => pick(part, i)} />,
             )}
             {tab === "temper" && (
               <div className="fm-part">

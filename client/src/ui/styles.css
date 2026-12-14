@@ -1785,8 +1785,10 @@ b { color: var(--gold); font-weight: 700; }
   gap: 0.9rem 1.6rem;
 }
 .facemaker .modal-head { grid-column: 1 / -1; padding: 0; }
-.fm-stage { display: flex; flex-direction: column; gap: 0.9rem; min-height: 0; }
-.fm-mirror { width: 100%; max-width: 280px; transform-origin: 50% 100%; border-radius: 12px; box-shadow: 0 0 0 4px var(--ink), 0 0 0 8px var(--gold-deep), 0 0 0 11px var(--ink); }
+.fm-stage { grid-row: 2 / span 2; display: flex; flex-direction: column; align-items: center; gap: 0.9rem; min-height: 0; }
+.fm-stage > * { width: 100%; }
+/* The mirror gives way to the name and the moods under it when the window is short. */
+.fm-mirror { width: min(280px, calc(min(700px, 94dvh) - 390px)); transform-origin: 50% 100%; border-radius: 12px; box-shadow: 0 0 0 4px var(--ink), 0 0 0 8px var(--gold-deep), 0 0 0 11px var(--ink); }
 .fm-mirror .face-canvas { border-radius: 10px; }
 .fm-about { display: flex; gap: 0.6rem; margin-top: 0.5rem; }
 .fm-about input { flex: 1; min-width: 0; border: none; border-radius: 7px; background: var(--ink); box-shadow: 0 0 0 2px var(--edge); color: var(--paper); font-family: var(--display); font-size: 1.5rem; line-height: 1; padding: 0.2rem 0.6rem 0.3rem; }
@@ -1819,23 +1821,29 @@ b { color: var(--gold); font-weight: 700; }
 .fm-faces { display: grid; grid-template-columns: repeat(3, 3.4rem); gap: 0.45rem; margin-bottom: 0.25rem; }
 .fm-tempers b { font-family: var(--display); font-weight: 400; font-size: 1.5rem; line-height: 1; color: #fff; }
 .fm-tempers small { font-size: 0.85rem; line-height: 1.25; color: #cfc9f2; }
-.fm-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 0.9rem; }
+.fm-actions { grid-column: 2; display: flex; justify-content: flex-end; gap: 0.9rem; }
 .fm-actions .btn { font-size: 1.4rem; padding: 0.3rem 1.1rem 0.45rem; }
 .fm-actions .btn.primary { font-size: 1.7rem; }
+/* Short windows: the moods in one row, so the mirror stays big. */
+@media (max-height: 640px) and (min-width: 761px) {
+  .fm-mirror { width: min(270px, calc(94dvh - 250px)); }
+  .fm-moods { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.35rem; padding: 0; }
+  .fm-moods button span { display: none; }
+}
 /* Phones: the mirror stays in sight above the choices. */
 @media (max-width: 760px) {
   .facemaker { width: 100vw; height: 100dvh; border-radius: 0; padding: 0.8rem 0.9rem 1rem; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 0.7rem; }
   .facemaker .modal-head h2 { font-size: 2rem; }
-  .fm-stage { display: grid; grid-template-columns: 122px minmax(0, 1fr); gap: 0.5rem 1.1rem; padding: 8px 4px 4px 10px; }
+  .fm-stage { grid-row: auto; display: grid; align-items: stretch; grid-template-columns: 122px minmax(0, 1fr); gap: 0.5rem 1.1rem; padding: 8px 4px 4px 10px; }
   .fm-mirror { grid-row: 1 / span 2; width: 122px; box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--gold-deep), 0 0 0 8px var(--ink); }
   .fm-about { margin: 0; align-items: flex-start; }
   .fm-about input { font-size: 1.3rem; }
   .fm-temper { display: none; }
-  .fm-moods { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.3rem; align-self: end; padding: 0; }
+  .fm-moods { grid-template-columns: repeat(3, 40px); justify-content: space-between; gap: 0.35rem; align-self: end; padding: 0; }
   .fm-moods button span { display: none; }
   .fm-tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -0.9rem; padding: 0.3rem 0.9rem 0.8rem; scrollbar-width: none; }
   .fm-grid { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); }
-  .fm-actions { justify-content: space-between; gap: 0.5rem; }
+  .fm-actions { grid-column: 1; justify-content: space-between; gap: 0.5rem; }
   .fm-actions .btn { font-size: 1.15rem; padding: 0.3rem 0.6rem 0.4rem; }
   .fm-actions .btn.primary { font-size: 1.35rem; padding-inline: 0.9rem; }
 }

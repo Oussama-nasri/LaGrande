@@ -3,7 +3,7 @@
 // drawn from the parts the player chose, so any mix of parts makes every face.
 //
 // A face travels as a short code (see `encode`), also between friends' browsers.
-import { BACKS, BEARDS, CLOTHES, CLOTHS, HAIR, HAIRS, HATS, IRISES, MARKS, NOSES, SHAPES, SKINS, type Art } from "./avatarArt";
+import { BACKS, BEARDS, CLOTHES, CLOTHS, HAIR, HAIRS, HATS, HAT_INK, IRISES, MARKS, NOSES, SHAPES, SKINS, type Art } from "./avatarArt";
 import type { Mood } from "./faces";
 
 const SIZE = 20;
@@ -62,18 +62,25 @@ export const PARTS: [Part, number][] = [
 export const countOf = (part: Part) => PARTS.find(([id]) => id === part)![1];
 
 /** A look as text: a version, then one character for each part. */
-export const encode = (look: Look): string => "1" + PARTS.map(([id]) => look[id].toString(36)).join("");
+export const encode = (look: Look): string => "2" + PARTS.map(([id]) => look[id].toString(36)).join("");
+
+/** Version 1 had four more hats, all much alike: their place in today's list. */
+const OLD_HATS = [0, 1, 1, 1, 1, 2, 3, 4, 5, 0, 6, 7, 8];
 
 /** Reads a code, from this browser or a friend's: anything unknown becomes the first choice. */
 export function decode(code: string | null | undefined): Look | null {
-  if (typeof code !== "string" || !/^1[0-9a-z]{1,39}$/.test(code)) return null;
+  if (typeof code !== "string" || !/^[12][0-9a-z]{1,39}$/.test(code)) return null;
   const look = {} as Look;
   PARTS.forEach(([id, count], i) => {
     const n = parseInt(code[i + 1] ?? "0", 36);
     look[id] = n < count ? n : 0;
   });
+  if (code[0] === "1") look.hat = OLD_HATS[parseInt(code[1 + PARTS.findIndex(([id]) => id === "hat")] ?? "0", 36)] ?? 0;
   return look;
 }
+
+/** Some hats come in any colour; a banana peel is yellow. */
+export const hatTakesColor = (i: number) => !!HATS[i]?.art.rows.some((r) => /[Ccx]/.test(r));
 
 export function randomLook(): Look {
   const n = (count: number) => Math.floor(Math.random() * count);
@@ -115,7 +122,10 @@ const mirror = (x: number) => SIZE - 1 - x;
 
 class Sheet {
   grid: Grid = Array.from({ length: SIZE }, () => new Array(SIZE).fill(null));
+  /** Rows everything moves down, to make room over the head. */
+  drop = 0;
   px(x: number, y: number, c: string) {
+    y += this.drop;
     if (x >= 0 && y >= 0 && x < SIZE && y < SIZE) this.grid[y][x] = c;
   }
   /** A run of pixels, each letter a colour; a letter without one draws nothing. */
@@ -133,7 +143,7 @@ class Sheet {
 }
 
 /** Everything that stays put, under the gesture. */
-function drawHead(sheet: Sheet, look: Look, skin: string, shade: string) {
+function drawHead(sheet: Sheet, look: Look, skin: string, shade: string, blink: boolean) {
   const hair = HAIRS[look.hairColor], cloth = CLOTHS[look.cloth], felt = CLOTHS[look.hatColor];
   const hat = HATS[look.hat];
   const covered = hat?.hair === "none";
@@ -174,7 +184,12 @@ function drawHead(sheet: Sheet, look: Look, skin: string, shade: string) {
     // A hearing aid, in a colour to be proud of.
     if (look.ears === 3) [[e, 8], [e - 1, 9], [e - 1, 10]].forEach(([x, y]) => sheet.both(x, y, "#35d6f5"));
   }
-  if (hat) sheet.stamp(hat.art, { ...base, C: felt, c: mix(felt, "#ffffff", 0.32), x: mix(felt, "#0c0618", 0.35) });
+  const { drop } = sheet;
+  sheet.drop = 0;
+  if (hat) {
+    const rows = hat.art.rows.map((r, i) => (blink && hat.blink?.[i]) || r);
+    sheet.stamp({ top: hat.art.top, rows }, { ...base, ...HAT_INK, C: felt, c: mix(felt, "#ffffff", 0.32), x: mix(felt, "#0c0618", 0.35) });
+  }
 
   // One outline around it all, as the rivals have.
   const solid = sheet.grid.map((r) => r.map((c) => c !== null));
@@ -183,6 +198,7 @@ function drawHead(sheet: Sheet, look: Look, skin: string, shade: string) {
       if (!solid[y][x] && (solid[y - 1]?.[x] || solid[y + 1]?.[x] || solid[y][x - 1] || solid[y][x + 1])) sheet.px(x, y, INK);
     }
   }
+  sheet.drop = drop;
 }
 
 /** Each brow from its outer end to the inner one, four pixels. */
@@ -389,7 +405,8 @@ export function drawAvatar(look: Look, mood: Mood, blink: boolean, gaze: Gaze): 
   const sheet = new Sheet();
   const skin = SKINS[look.skin], shade = mix(skin, "#7a1f3d", 0.3);
   const { brow, eyes, mouth, extra } = GESTURES[TEMPER_IDS[look.temper]][mood];
-  drawHead(sheet, look, skin, shade);
+  sheet.drop = HATS[look.hat]?.drop ?? 0;
+  drawHead(sheet, look, skin, shade, blink);
   if (extra === "blush") for (const x of [4, 5]) sheet.both(x, 12, mix(skin, "#ff5f86", 0.55));
   drawGlasses(sheet, look.glasses, eyes, gaze, true);
   // Over glasses that slid down, the eyes sit a little higher.
