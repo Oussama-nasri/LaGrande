@@ -39,13 +39,24 @@ The look borrows the *principles* of lo-fi arcade card games (a tight neon
 palette on a near-black night, chunky pixel type, hard shadows, a CRT veil and
 lots of "juice") but all the art and the theme are La Grande's own.
 
+- **One colour, one meaning.** Gold: act now, or winning (the main button, whose
+  turn it is, the card leading the round, the king). Red: costs points. Green:
+  safe. Cyan: information, help, and what is selected. Violet: everything else,
+  kept quiet. A new element takes the colour of its meaning, and at most one
+  gold button per screen. Text keeps a contrast of at least 4.5 to 1; the roles
+  and their colours are at the top of `ui/styles.css` (and `PLATE` in
+  `table/Table.ts`).
+- **What the eye sees first.** The cards in play are the brightest thing: the
+  sky and the astrolabe stay dark behind them. Each player has a plate with a
+  big score, which turns solid gold on their turn. On yours, a light comes on
+  under the hand, the cards you may play stand up, and the others sink back.
 - **Sky.** A small GLSL shader (`table/fx.ts`) paints a slow vortex of nebula
   at 320 × 200 and is scaled up with hard pixels. Its colours follow the deal:
   violet and teal for trick games, crimson for La Grande, sea-green for Jack's
   Ladder. Penalties flash it red; a sweep flashes it gold.
 - **CRT.** A filter curves the picture slightly and fringes the colours; the
   fringing spikes on big moments. Scanlines and a vignette are a CSS veil over
-  canvas and UI alike.
+  the table only: the interface sits above it, so words stay crisp.
 - **Cards** (`table/cardArt.ts`, `table/pixel.ts`) are pixel art at
   100 × 140: cheap-paper faces, a four-colour deck (indigo spades, crimson
   hearts, amber diamonds, teal clubs) and big bitmap rank letters. The King,

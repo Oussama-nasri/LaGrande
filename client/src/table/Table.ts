@@ -65,7 +65,7 @@ const WIDE: Geometry = {
   center: { x: 640, y: 392 },
   handAnchor: [{ x: 640, y: 680 }, { x: 84, y: 400 }, { x: 640, y: 64 }, { x: 1196, y: 400 }],
   trickPos: [{ x: 640, y: 474 }, { x: 546, y: 392 }, { x: 640, y: 310 }, { x: 734, y: 392 }],
-  platePos: [{ x: 228, y: 724 }, { x: 108, y: 196 }, { x: 392, y: 66 }, { x: 1172, y: 196 }],
+  platePos: [{ x: 212, y: 722 }, { x: 108, y: 196 }, { x: 392, y: 80 }, { x: 1172, y: 196 }],
   skyPos: [{ x: 1112, y: 728 }, { x: 108, y: 610 }, { x: 888, y: 66 }, { x: 1172, y: 610 }],
   drawPos: [{ x: 640, y: 566 }, { x: 250, y: 392 }, { x: 640, y: 196 }, { x: 1030, y: 392 }],
   ladderDX: 80,
@@ -86,8 +86,8 @@ const TALL: Geometry = {
   center: { x: 360, y: 600 },
   handAnchor: [{ x: 360, y: 1150 }, { x: 140, y: 92 }, { x: 360, y: 92 }, { x: 580, y: 92 }],
   trickPos: [{ x: 360, y: 690 }, { x: 262, y: 600 }, { x: 360, y: 510 }, { x: 458, y: 600 }],
-  platePos: [{ x: 96, y: 930 }, { x: 140, y: 236 }, { x: 360, y: 236 }, { x: 580, y: 236 }],
-  skyPos: [{ x: 600, y: 960 }, { x: 140, y: 318 }, { x: 360, y: 318 }, { x: 580, y: 318 }],
+  platePos: [{ x: 104, y: 930 }, { x: 140, y: 236 }, { x: 360, y: 236 }, { x: 580, y: 236 }],
+  skyPos: [{ x: 600, y: 960 }, { x: 140, y: 326 }, { x: 360, y: 326 }, { x: 580, y: 326 }],
   drawPos: [{ x: 360, y: 820 }, { x: 160, y: 600 }, { x: 360, y: 400 }, { x: 560, y: 600 }],
   ladderDX: 78,
   ladderDY: 126,
@@ -246,7 +246,9 @@ class CardSprite extends Container {
   }
 
   /** Shows the card help for this card; redraws only when something changed. */
-  help(verdict: Verdict | null, cost: number, winning: boolean) {
+  help(verdict: Verdict | null, cost: number, winning: boolean, quiet = false) {
+    // Signs on cards that cannot be played now step back with the card.
+    this.aids.alpha = quiet ? 0.5 : 1;
     const key = `${verdict}|${cost}|${winning}`;
     if (key === this.aidsKey) return;
     this.aidsKey = key;
@@ -323,7 +325,11 @@ function markSprite(id: keyof typeof MARK_ART): Graphics {
   return g;
 }
 
-/** A player's constellation, name and score. */
+/** Colours of a name plate: quiet, and lit while the player is to play. */
+const PLATE = { fill: "#120d30", edge: "#5a4fb0", name: "#d5cff2", total: P.white, lit: P.gold, litEdge: "#fff1c2", litText: P.ink };
+const PLATE_TOP = -5, PLATE_H = 68;
+
+/** A player's constellation, and a plate with the name and the score. */
 class Constellation extends Container {
   private lines = new Graphics();
   private stars: Sprite[] = [];
@@ -331,6 +337,9 @@ class Constellation extends Container {
   private nameText: Text;
   private totalText: Text;
   private tagText: Text;
+  private plate = new Graphics();
+  private plateKey = "";
+  private active = false;
   private haloTween: gsap.core.Tween | null = null;
   private lit = 0;
   private shown = { total: 0 };
@@ -346,27 +355,27 @@ class Constellation extends Container {
     this.halo = new Sprite(haloTexture);
     this.halo.anchor.set(0.5);
     this.halo.alpha = 0;
-    this.halo.y = -20;
-    this.halo.scale.set(0.8, 0.7);
+    this.halo.y = 28;
+    this.halo.scale.set(1.15, 1.15);
     this.addChild(this.halo, this.lines);
     for (const [x, y] of CONSTELLATIONS[rel]) {
       const s = new Sprite(starTexture);
       s.anchor.set(0.5);
-      s.position.set(x, y - 18);
+      s.position.set(x, y - 28);
       this.stars.push(s);
       this.addChild(s);
     }
-    this.nameText = pixelText("", { fontFamily: "Jersey 10", fontSize: 34, fill: P.paper, letterSpacing: 1 });
+    this.nameText = pixelText("", { fontFamily: "Jersey 10", fontSize: 27, fill: PLATE.name, letterSpacing: 1, shadow: 0 });
     this.nameText.anchor.set(0.5);
-    this.nameText.y = 16;
-    this.totalText = pixelText("", { fontFamily: "Pixelify Sans", fontWeight: "600", fontSize: 15, fill: P.gold, letterSpacing: 1, shadow: 2 });
+    this.nameText.y = 13;
+    this.totalText = pixelText("", { fontFamily: "Jersey 10", fontSize: 34, fill: PLATE.total, letterSpacing: 1, shadow: 0 });
     this.totalText.anchor.set(0.5);
-    this.totalText.y = 40;
-    this.tagText = pixelText("", { fontFamily: "Pixelify Sans", fontWeight: "700", fontSize: 12, fill: P.cyan, letterSpacing: 1.5, shadow: 2 });
+    this.totalText.y = 42;
+    this.tagText = pixelText("", { fontFamily: "Pixelify Sans", fontWeight: "700", fontSize: 14, fill: P.cyan, letterSpacing: 1.5, shadow: 2 });
     this.tagText.anchor.set(0.5);
-    this.tagText.y = -58;
+    this.tagText.y = -64;
     this.target.visible = false;
-    this.addChild(this.nameText, this.totalText, this.tagText, this.target);
+    this.addChild(this.plate, this.nameText, this.totalText, this.tagText, this.target);
   }
 
   private updateSigns(mark: Mark | null, master: boolean) {
@@ -380,22 +389,49 @@ class Constellation extends Container {
       this.master = this.target.visible = master;
       if (master) this.popSign(this.target);
     }
-    // Beside the name; a long name leaves room only beside the points below it.
-    const half = this.nameText.width / this.nameText.scale.x / 2;
-    const long = half > 62;
-    const x = Math.round((long ? 46 : half) + 24), y = long ? 44 : 16;
-    this.markArt?.position.set(-x, y);
-    this.target.position.set(x, y);
   }
+
+  /** The plate behind the name: a quiet panel, or solid gold for whoever is to play. */
+  private drawPlate(total: string) {
+    const name = this.nameText;
+    const wide = name.width / name.scale.x;
+    this.fit = Math.min(1, 168 / wide);
+    const w = Math.round(Math.max(118, wide * this.fit + 30, total.length * 15 + 24));
+    const key = `${w}|${this.active}`;
+    if (key === this.plateKey) return;
+    this.plateKey = key;
+    const x = -w / 2, p = this.plate.clear();
+    p.roundRect(x - 6, PLATE_TOP - 6, w + 12, PLATE_H + 16, 13).fill(P.ink);
+    p.roundRect(x - 3, PLATE_TOP - 3, w + 6, PLATE_H + 6, 10).fill(this.active ? PLATE.litEdge : PLATE.edge);
+    p.roundRect(x, PLATE_TOP, w, PLATE_H, 8).fill(this.active ? PLATE.lit : PLATE.fill);
+    name.style.fill = this.active ? PLATE.litText : PLATE.name;
+    this.totalText.style.fill = this.active ? PLATE.litText : PLATE.total;
+    // The signs sit on the plate's shoulders.
+    this.markArt?.position.set(x, PLATE_TOP);
+    this.target.position.set(-x, PLATE_TOP);
+  }
+
+  /** How much a long name is squeezed to fit its plate. */
+  private fit = 1;
 
   private popSign(sign: Graphics) {
     gsap.fromTo(sign.scale, { x: 2.6, y: 2.6 }, { x: 1, y: 1, duration: 0.7, ease: "elastic.out(1, 0.45)" });
   }
 
-  update(name: string, total: number, lit: number, tags: string[], active: boolean, mark: Mark | null = null, master = false) {
+  /** `call`: the words above this player when it is their turn. */
+  update(name: string, total: number, lit: number, tags: string[], active: boolean, mark: Mark | null = null, master = false, call = "") {
     setText(this.nameText, name);
+    if (mark !== this.mark || master !== this.master) this.plateKey = "";
     this.updateSigns(mark, master);
-    setText(this.tagText, tags.join("  ·  "));
+    const turned = active !== this.active;
+    this.active = active;
+    this.drawPlate(t("t.pts", total));
+    this.nameText.scale.set(this.fit);
+    if (turned && active) gsap.fromTo(this.nameText.scale, { x: this.fit * 1.25, y: this.fit * 1.25 }, { x: this.fit, y: this.fit, duration: 0.5, ease: "back.out(3)" });
+    const calling = active && !!call;
+    setText(this.tagText, calling ? call : tags.join("  ·  "));
+    this.tagText.style.fill = calling ? P.gold : P.cyan;
+    this.tagText.style.fontSize = calling ? 20 : 14;
     if (total !== this.total) {
       const up = total > this.total;
       this.total = total;
@@ -406,9 +442,9 @@ class Constellation extends Container {
         ease: "power3.inOut",
         onUpdate: () => setText(this.totalText, t("t.pts", Math.round(this.shown.total))),
         onComplete: () => {
-          this.totalText.style.fill = up ? "#ff5470" : P.mint;
+          this.totalText.style.fill = this.active ? PLATE.litText : up ? "#ff7a8f" : P.mint;
           gsap.fromTo(this.totalText.scale, { x: 1.6, y: 1.6 }, { x: 1, y: 1, duration: 0.6, ease: "elastic.out(1, 0.4)" });
-          gsap.delayedCall(0.8, () => (this.totalText.style.fill = P.gold));
+          gsap.delayedCall(1.4, () => (this.totalText.style.fill = this.active ? PLATE.litText : PLATE.total));
         },
       });
     } else {
@@ -422,7 +458,7 @@ class Constellation extends Container {
       const [x0, y0] = pts[a], [x1, y1] = pts[b];
       const n = Math.max(2, Math.floor(Math.hypot(x1 - x0, y1 - y0) / 5));
       for (let i = 1; i < n; i++) {
-        const x = Math.round(x0 + ((x1 - x0) * i) / n), y = Math.round(y0 - 18 + ((y1 - y0) * i) / n);
+        const x = Math.round(x0 + ((x1 - x0) * i) / n), y = Math.round(y0 - 28 + ((y1 - y0) * i) / n);
         this.lines.rect(x - 1, y - 1, 2, 2).fill({ color: on ? hex(P.goldPale) : 0x6c63a8, alpha: on ? 0.95 : active ? 0.7 : 0.45 });
       }
     }
@@ -447,7 +483,6 @@ class Constellation extends Container {
     if (active && !this.haloTween) {
       this.halo.alpha = 0.25;
       this.haloTween = gsap.to(this.halo, { alpha: 0.55, duration: 0.7, yoyo: true, repeat: -1, ease: "steps(4)" });
-      gsap.fromTo(this.nameText.scale, { x: 1.25, y: 1.25 }, { x: 1, y: 1, duration: 0.5, ease: "back.out(3)" });
     } else if (!active && this.haloTween) {
       this.haloTween.kill();
       this.haloTween = null;
@@ -482,6 +517,8 @@ export class Table {
   private fxLayer = new Container();
   private sprites = new Map<string, CardSprite>();
   private plates: Constellation[] = [];
+  private handGlow!: Sprite;
+  private glowing = false;
   private textures!: CardTextures;
   private shadowTexture!: Texture;
   private starTexture!: Texture;
@@ -544,8 +581,21 @@ export class Table {
     this.app.stage.filterArea = this.app.screen;
     this.setPixelLevel(this.pixelLevel);
 
+    // Flat bands of light, like a stage lamp in an old game.
+    const lamp = Pix.make(200, 60);
+    for (const [k, a] of [[1, 0.1], [0.86, 0.13], [0.72, 0.17], [0.58, 0.2]]) {
+      lamp.ctx.fillStyle = `rgba(255,194,61,${a})`;
+      for (let y = 0; y < 60; y++) {
+        const half = Math.round(99 * k * Math.sqrt(Math.max(0, 1 - ((y - 29.5) / (30 * k)) ** 2)));
+        if (half) lamp.ctx.fillRect(100 - half, y, half * 2, 1);
+      }
+    }
+    this.handGlow = new Sprite(pixelTextureFrom(lamp.canvas, 800));
+    this.handGlow.anchor.set(0.5);
+    this.handGlow.alpha = 0;
+    this.placeGlow();
     this.cardLayer.sortableChildren = true;
-    this.root.addChild(this.twinkleLayer, this.astrolabe, this.ladderGuide, this.plateLayer, this.cardLayer, this.fxLayer);
+    this.root.addChild(this.twinkleLayer, this.astrolabe, this.ladderGuide, this.handGlow, this.plateLayer, this.cardLayer, this.fxLayer);
     this.app.stage.addChild(this.sky.sprite, this.root);
     this.buildTwinkles();
     this.buildAstrolabe();
@@ -650,6 +700,8 @@ export class Table {
       const handEnd = this.base.x + (G.handAnchor[0].x + G.handSpread / 2 + CARD_W * G.handScale * 0.6) * s;
       if (lineLeft < handEnd) lineTop = handTop - 60;
     }
+    // Notices go in the empty band between the far player and the cards in play.
+    root.setProperty("--notice-top", `${Math.round(this.base.y + (G.portrait ? 366 : 162) * s)}px`);
     document.documentElement.dataset.line = compact ? "compact" : "";
     root.setProperty("--line-left", `${Math.round(Math.min(lineLeft, width - lineW - 8))}px`);
     root.setProperty("--line-top", `${Math.round(lineTop)}px`);
@@ -667,6 +719,7 @@ export class Table {
   /** Puts the fixed scenery and every card where the current geometry wants them. */
   private placeScenery() {
     this.astrolabe.position.copyFrom(G.center);
+    this.placeGlow();
     this.plates.forEach((plate, rel) => plate.position.copyFrom(G.platePos[rel]));
     const alpha = this.ladderGuide.alpha;
     for (const child of this.ladderGuide.removeChildren()) child.destroy();
@@ -686,6 +739,12 @@ export class Table {
       this.alidadeAngle = Number.NaN;
       this.pointAt(this.model.toPlay);
     }
+  }
+
+  private placeGlow() {
+    this.handGlow.position.set(G.handAnchor[0].x, G.handAnchor[0].y - 20);
+    this.handGlow.width = G.handSpread + 250;
+    this.handGlow.height = CARD_H * G.handScale * 2.3;
   }
 
   seatAnchor(seat: Seat): Point {
@@ -745,11 +804,11 @@ export class Table {
       pixelate(R * 2 + 20, R * 2 + 20, 3, (ctx) => {
         const c = R + 10;
         ctx.translate(c, c);
-        ctx.fillStyle = "rgba(20,14,60,0.55)";
+        ctx.fillStyle = "rgba(9,6,30,0.82)";
         ctx.beginPath();
         ctx.arc(0, 0, R, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = P.gold;
+        ctx.strokeStyle = "#8a6531";
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.arc(0, 0, R - 2, 0, Math.PI * 2);
@@ -758,7 +817,7 @@ export class Table {
         ctx.beginPath();
         ctx.arc(0, 0, R - 24, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.strokeStyle = P.goldDeep;
+        ctx.strokeStyle = "#6a4c28";
         for (let i = 0; i < 360; i += 6) {
           const a = (i * Math.PI) / 180;
           const len = i % 30 === 0 ? 14 : 7;
@@ -768,7 +827,7 @@ export class Table {
           ctx.lineTo(Math.cos(a) * (R - 24 + len), Math.sin(a) * (R - 24 + len));
           ctx.stroke();
         }
-        ctx.strokeStyle = "rgba(143,136,201,0.55)";
+        ctx.strokeStyle = "rgba(143,136,201,0.3)";
         ctx.lineWidth = 3;
         for (let k = 1; k <= 5; k++) {
           ctx.beginPath();
@@ -810,7 +869,7 @@ export class Table {
       }),
     );
     this.rete.anchor.set(0.5);
-    this.rete.alpha = 0.75;
+    this.rete.alpha = 0.3;
     this.alidade = new Sprite(
       pixelate(360, 33, 3, (ctx) => {
         ctx.translate(180, 16);
@@ -915,15 +974,18 @@ export class Table {
     hand.forEach((card, i) => {
       const t = n > 1 ? i / (n - 1) - 0.5 : 0;
       const playable = model.playable?.includes(card) ?? false;
+      const dim = model.playable !== null && !playable;
+      // With only some cards allowed, those stand up out of the hand.
+      const lift = playable && model.playable!.length < n ? 16 : 0;
       out.set(card, {
         x: anchor.x + (i - (n - 1) / 2) * spacing,
-        y: anchor.y + t * t * 34,
+        y: anchor.y + t * t * 34 - lift,
         rotation: t * 0.22,
         scale: G.handScale,
         faceUp: true,
         z: 200 + i,
         playable,
-        dim: model.playable !== null && !playable,
+        dim,
         sway: 1,
         verdict: model.help === "full" && playable && !ladder ? verdictOf(card, model.trick, model.hand) : null,
         cost: model.help ? cardCost(model.contract, card) : 0,
@@ -1218,8 +1280,11 @@ export class Table {
           this.dust({ x: t.x, y: t.y + (toLadder ? 0 : 40) }, 5);
         }, [], delay + dur * 0.85);
       }
-      sprite.face.tint = t.dim ? 0x77708f : 0xffffff;
-      sprite.help(t.verdict ?? null, t.cost ?? 0, !!t.winning);
+      // A hand card that cannot be played sinks into the night; a losing card
+      // on the table only steps back, since it may still cost points.
+      const inHand = model.hand.includes(key);
+      sprite.face.tint = t.dim ? (inHand ? 0x615a88 : 0xa29cc0) : 0xffffff;
+      sprite.help(t.verdict ?? null, t.cost ?? 0, !!t.winning, inHand && !!t.dim);
       sprite.face.cursor = t.playable ? "pointer" : "default";
     }
 
@@ -1234,10 +1299,20 @@ export class Table {
   }
 
   private setMood(contract: Contract | null) {
+    document.documentElement.dataset.game = contract ?? "";
     const mood: Mood = contract === "la_grande" ? "grande" : contract === "jacks_ladder" ? "ladder" : "calm";
     if (mood === this.mood) return;
     this.mood = mood;
     this.sky.setMood(mood);
+  }
+
+  /** Light under the hand while the player is to act. */
+  private glow(on: boolean) {
+    if (on === this.glowing) return;
+    this.glowing = on;
+    gsap.killTweensOf(this.handGlow);
+    if (on) gsap.fromTo(this.handGlow, { alpha: 1 }, { alpha: 0.6, duration: 0.8, yoyo: true, repeat: -1, ease: "steps(5)" });
+    else gsap.to(this.handGlow, { alpha: 0, duration: 0.25 });
   }
 
   private renderPlates(model: TableModel) {
@@ -1259,8 +1334,10 @@ export class Table {
         model.toPlay === seat && model.phase !== "finished",
         model.marks[seat],
         model.master === seat && !model.hideMaster,
+        seat === model.human ? t("t.turn") : "",
       );
     }
+    this.glow(model.toPlay === model.human && model.playable !== null);
   }
 
   // ---------- effects ----------
@@ -1568,6 +1645,7 @@ export class Table {
     }
     this.sprites.clear();
     this.plates.forEach((p) => (p.visible = false));
+    this.glow(false);
     this.ladderGuide.alpha = 0;
     gsap.to(this.astrolabe, { alpha: 0, duration: 0.4 });
     this.model = null;

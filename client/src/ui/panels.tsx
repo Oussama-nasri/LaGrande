@@ -14,8 +14,9 @@ import { gameDesc, gameName, t } from "../i18n";
 const REVEAL_S = 0.75;
 
 
+/** Green for a clean deal (0 or less), red for points taken. */
 function pointsClass(p: number) {
-  return p > 0 ? "pts bad" : p < 0 ? "pts good" : "pts";
+  return p > 0 ? "pts bad" : "pts good";
 }
 const fmt = (p: number) => (p > 0 ? `+${p}` : `${p}`);
 

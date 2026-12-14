@@ -79,7 +79,7 @@ export function DealAdvice({ controller, advice, points, contract }: { controlle
           actions={(rewind || drill) && (
             <>
               {rewind && (
-                <button className="btn red owl-btn" onClick={() => void controller.turnBack()}>
+                <button className="btn violet owl-btn" onClick={() => void controller.turnBack()}>
                   {t("rewind.button")} <small>{t("rewind.once")}</small>
                 </button>
               )}

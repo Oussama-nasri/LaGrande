@@ -95,7 +95,7 @@ export function LessonBar({ controller, lesson, after }: { controller: Controlle
         <span className="contract-name">{lesson.title}</span>
       </div>
       <nav className="topbar-right">
-        <button className="chip hot" onClick={() => controller.lessonHint()} disabled={lesson.status !== "playing"} title={t("bar.hintTitle")}>{t("bar.hint")}</button>
+        <button className="chip info" onClick={() => controller.lessonHint()} disabled={lesson.status !== "playing"} title={t("bar.hintTitle")}>{t("bar.hint")}</button>
         <button className="chip" onClick={() => controller.lessonRetry()} title={t("lesson.restart")}>↺</button>
         {after === "match" && lesson.complete && lesson.status === "success" ? null : after === "match" ? (
           <button className="chip hot" onClick={() => void controller.backToPlay()}>{t("lesson.back")}</button>
@@ -143,7 +143,7 @@ export function Coach({ controller, lesson, after: back }: { controller: Control
       )}
       <div className="coach-actions">
         {lesson.status === "fail" && (
-          <button className="btn red" onClick={() => controller.lessonRetry()}>{t("coach.retry")}</button>
+          <button className="btn primary" onClick={() => controller.lessonRetry()}>{t("coach.retry")}</button>
         )}
         {lesson.status === "success" && lesson.watch && (
           <button className="btn" onClick={() => controller.lessonRetry()}>{t("coach.watchAgain")}</button>

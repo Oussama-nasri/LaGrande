@@ -449,6 +449,7 @@ export const es: Catalog = {
   "t.dealer": "REPARTE",
   "t.jacks": "LAS JOTAS ABREN LAS FILAS",
   "t.draw": "Sorteo del maestro",
+  "t.turn": "TU TURNO",
   "t.yourTurn": "Tu turno: elige una carta",
   "t.tieAgain": "¡Empate! Otra vez",
   "t.tie": "¡Empate!",

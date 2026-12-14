@@ -450,6 +450,7 @@ export const pt: Catalog = {
   "t.dealer": "DÁ AS CARTAS",
   "t.jacks": "OS VALETES ABREM AS FILEIRAS",
   "t.draw": "Sorteio do mestre",
+  "t.turn": "SUA VEZ",
   "t.yourTurn": "Sua vez: escolha uma carta",
   "t.tieAgain": "Empate! De novo",
   "t.tie": "Empate!",

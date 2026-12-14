@@ -451,6 +451,7 @@ export const fr: Catalog = {
   "t.dealer": "DONNEUR",
   "t.jacks": "LES VALETS OUVRENT LES RANGÉES",
   "t.draw": "Tirage du maître",
+  "t.turn": "À TOI !",
   "t.yourTurn": "À toi : choisis une carte",
   "t.tieAgain": "Égalité ! On retire",
   "t.tie": "Égalité !",

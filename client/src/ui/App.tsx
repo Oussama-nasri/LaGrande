@@ -140,14 +140,14 @@ export function App({ controller }: { controller: Controller }) {
               ) : contract && view.phase === "playing" ? (
                 <>
                   <span className="contract-name">{gameName(contract.id)}</span>
-                  <span className="contract-rule">{gameShort(contract.id)}</span>
+                  <span className={`contract-rule${contract.id === "jacks_ladder" ? "" : " cost"}`}>{gameShort(contract.id)}</span>
                 </>
               ) : view.phase === "choosing_contract" ? (
                 <span className="contract-rule">{view.master === snap.me ? t("bar.yourChoice") : t("bar.choosing", masterName)}</span>
               ) : null}
             </div>
             <nav className="topbar-right">
-              <button className="chip hot" onClick={() => controller.hint()} disabled={snap.busy || snap.state?.current_player !== snap.me} title={t("bar.hintTitle")}>
+              <button className="chip info" onClick={() => controller.hint()} disabled={snap.busy || snap.state?.current_player !== snap.me} title={t("bar.hintTitle")}>
                 {t("bar.hint")}
               </button>
               <button className="chip icon bar-more" onClick={() => setMore((m) => !m)} aria-expanded={more} aria-label={t("bar.more")}>

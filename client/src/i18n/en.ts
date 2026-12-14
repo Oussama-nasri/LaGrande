@@ -456,6 +456,7 @@ export const en = {
   "t.dealer": "DEALER",
   "t.jacks": "JACKS OPEN THE ROWS",
   "t.draw": "Draw for master",
+  "t.turn": "YOUR TURN",
   "t.yourTurn": "Your turn: pick a card",
   "t.tieAgain": "Tie! Draw again",
   "t.tie": "Tie!",

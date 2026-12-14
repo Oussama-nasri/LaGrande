@@ -455,6 +455,7 @@ export const ar: Catalog = {
   "t.dealer": "الموزّع",
   "t.jacks": "الأولاد يفتحون الصفوف",
   "t.draw": "سحب لتحديد السيّد",
+  "t.turn": "دورك",
   "t.yourTurn": "دورك: اختر ورقة",
   "t.tieAgain": "تعادل! اسحب مجدداً",
   "t.tie": "تعادل!",

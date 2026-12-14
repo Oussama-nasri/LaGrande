@@ -450,6 +450,7 @@ export const de: Catalog = {
   "t.dealer": "GEBER",
   "t.jacks": "DIE BUBEN ÖFFNEN DIE REIHEN",
   "t.draw": "Ziehen um den Meister",
+  "t.turn": "DU BIST DRAN",
   "t.yourTurn": "Du bist dran: zieh eine Karte",
   "t.tieAgain": "Gleichstand! Nochmal",
   "t.tie": "Gleichstand!",

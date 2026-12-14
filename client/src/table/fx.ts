@@ -103,12 +103,15 @@ const rgb = (hex: string): RGB => {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
 
-/** Colour moods of the sky: the background tells you what kind of deal it is. */
+/**
+ * Colour moods of the sky: the background tells you what kind of deal it is.
+ * They stay dark during play, so the cards are always the brightest thing.
+ */
 export const MOODS = {
-  calm: { deep: "#0a0820", mid: "#2b1d63", glow: "#1d7f96" },
-  grande: { deep: "#14051c", mid: "#5b1145", glow: "#d23a5f" },
-  ladder: { deep: "#04161a", mid: "#0f4f4c", glow: "#43c79f" },
-  menu: { deep: "#0b0724", mid: "#3a1a6e", glow: "#c2621f" },
+  calm: { deep: "#080618", mid: "#1e1648", glow: "#174a66" },
+  grande: { deep: "#100416", mid: "#420d33", glow: "#8f2543" },
+  ladder: { deep: "#031114", mid: "#0b3837", glow: "#237a63" },
+  menu: { deep: "#0a0620", mid: "#32175f", glow: "#93471c" },
 } as const;
 export type Mood = keyof typeof MOODS;
 
