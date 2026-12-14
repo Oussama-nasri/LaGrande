@@ -161,7 +161,7 @@ Every rule, with all the edge cases: **[docs/RULES.md](docs/RULES.md)**.
   </tr>
   <tr>
     <td><b>Pick your poison.</b> As master you see your hand, then choose which of your remaining games to play.</td>
-    <td><b>Your table, your way.</b> Pick your opponents and the speed, and turn the pixel slider from crisp to arcade.</td>
+    <td><b>Your table, your way.</b> Pick your opponents and the speed, and turn the pixel slider from crisp to retro.</td>
   </tr>
   <tr>
     <td><img src="docs/media/lesson.jpg" alt="A lesson: a one-line coach above the real table, showing the trick order"></td>
@@ -198,9 +198,17 @@ Every rule, with all the edge cases: **[docs/RULES.md](docs/RULES.md)**.
 - **Juice everywhere.** Cards sway, tilt and land with a punch. Penalty cards
   shake the table, and a grand sweep sets off a celebration. A CRT shader and
   scanlines sit over everything, and you choose how strong they are.
-- **Three opponents with different personalities:**
+- **Three rivals with faces and tempers.** They blink, gloat, sulk, talk back
+  and remember who won last time:
+  - **Nadia, the Hunter.** Cool and precise. She goes after whoever leads.
+  - **Karim, the Grudge.** Loud, and keeps a list. Give him points and he gives
+    them back.
+  - **Sofia, the Trickster.** All smiles, and the master's worst neighbour.
 
-  | | Opponent | Plays with | Thinks for |
+  Their characters change whom they aim at, never how strong they are. That
+  you choose, at three levels:
+
+  | | Level | Plays with | Thinks for |
   |---|---|---|---|
   | ★ | **Apprentice** | Hand-written rules | an instant |
   | ★★ | **Navigator** | The trained neural network | about 1 ms |
@@ -258,7 +266,8 @@ are bad, and with four players **25% wins is an even match**:
   that teacher.
 
 The table measures the plain bots, without targeting. To try the targeting ones,
-put `target:` before a bot's name, as in `target:heuristic`.
+put `target:` before a bot's name, as in `target:heuristic`, or a rival's temper:
+`hunter:`, `grudge:` or `trickster:`.
 
 **[All benchmarks, training curves and how to reproduce them →](docs/BENCHMARKS.md)**
 &nbsp;·&nbsp; **[Train your own network →](training/README.md)**

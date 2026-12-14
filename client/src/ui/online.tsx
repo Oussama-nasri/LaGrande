@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { Controller, OnlineView, Snapshot } from "../game/controller";
 import type { RoomInfo } from "../engine/protocol";
 import { playerName, t } from "../i18n";
+import { rivalsAt } from "../game/rivals";
+import { Face } from "./faces";
 import { Spark } from "./icons";
 
 /** Seconds before an absent player's seat may go to a bot (the server checks it too). */
@@ -131,9 +133,11 @@ function Lobby({ controller, room, online }: { controller: Controller; room: Roo
       <ol className="seat-list">
         {room.seats.map((seat, i) => {
           const away = awaySeconds(online, i);
+          const rival = rivalsAt(room)[i];
           return (
             <li key={i} className={`seat-row ${seat.kind}${i === me ? " me" : ""}${seat.kind === "human" && !seat.connected ? " away" : ""}`}>
               <span className="seat-no">{i + 1}</span>
+              {rival !== null && <Face who={rival} size={1.5} />}
               <span className="seat-name" dir="auto">
                 {seat.kind === "human" ? seat.name : t("online.empty")}
               </span>

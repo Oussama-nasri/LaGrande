@@ -14,7 +14,7 @@ use std::sync::Arc;
 use lagrande_core::bot::{bot_by_name, Bot, HeuristicBot};
 use lagrande_core::draw::draw_for_master;
 use lagrande_core::nn::{NeuralBot, PolicyValueNet};
-use lagrande_core::target::TargetingBot;
+use lagrande_core::target::{TargetingBot, Temper};
 use lagrande_core::{Action, Match, RuleConfig, Seat, NUM_PLAYERS};
 use serde::{Deserialize, Serialize};
 
@@ -41,13 +41,15 @@ impl Bots {
         Bots { net }
     }
 
-    fn make(&self, seed: u64) -> Box<dyn Bot> {
+    fn make(&self, temper: Temper, seed: u64) -> Box<dyn Bot> {
         match &self.net {
-            Some(net) => Box::new(TargetingBot::new(
+            Some(net) => Box::new(TargetingBot::with_temper(
                 NeuralBot::new(net.clone(), "nn", seed),
+                temper,
                 seed,
             )),
-            None => bot_by_name("target:heuristic", seed).expect("the heuristic bot exists"),
+            None => bot_by_name(&format!("{}:heuristic", temper.prefix()), seed)
+                .expect("the heuristic bot exists"),
         }
     }
 }
@@ -222,6 +224,17 @@ impl Room {
         match &self.seats[seat] {
             SeatState::Human(h) => h.standin,
             _ => true,
+        }
+    }
+
+    /// The character of the bot at `seat`. The browsers give the seats without a
+    /// player the rivals' faces in this same order; a stand-in has no character.
+    fn temper(&self, seat: Seat) -> Temper {
+        let rival = |s: Seat| self.human(s).is_none();
+        if rival(seat) {
+            Temper::of_rival((0..seat).filter(|&s| rival(s)).count())
+        } else {
+            Temper::Even
         }
     }
 
@@ -585,7 +598,7 @@ impl Room {
             let game = self.game.as_ref().expect("a match is being played");
             let seed = game.seed.wrapping_mul(0x9E37_79B9_7F4A_7C15)
                 ^ ((game.log.len() as u64) << 2 | seat as u64);
-            let action = bots.make(seed).choose(&m.view(seat));
+            let action = bots.make(self.temper(seat), seed).choose(&m.view(seat));
             let events = m.apply(seat, action).expect("bots only choose legal moves");
             self.log(seat, action);
             self.broadcast_step(m, seat, action, events, fx);

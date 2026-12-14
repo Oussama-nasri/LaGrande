@@ -13,6 +13,7 @@ import type { Card, Contract, Seat } from "../engine/protocol";
 import type { TableModel } from "../game/model";
 import { cardCost, strongest, verdictOf, type Verdict } from "../game/aids";
 import { MARK_ART, type Mark } from "../game/marks";
+import { FACE_BACK, FACE_SIZE, facePixels, type Mood as FaceMood, type Rival } from "../ui/faces";
 import { COLORS } from "../ui/icons";
 import { LADDER_ORDER, SUITS, TRICK_ORDER, rankOf, sortHand, suitOf } from "../game/cards";
 import { CARD_H, CARD_W, cardTextures, suitCanvas, type CardTextures } from "./cardArt";
@@ -325,6 +326,22 @@ function markSprite(id: keyof typeof MARK_ART): Graphics {
   return g;
 }
 
+const faceTextures = new Map<string, Texture>();
+function faceTexture(who: Rival, mood: FaceMood, blink: boolean): Texture {
+  const key = `${who}${mood}${blink}`;
+  let texture = faceTextures.get(key);
+  if (!texture) {
+    const pix = Pix.make(FACE_SIZE, FACE_SIZE);
+    facePixels(who, mood, blink).forEach((row, y) => row.forEach((c, x) => c && pix.px(x, y, c)));
+    faceTextures.set(key, (texture = pixelTextureFrom(pix.canvas, FACE_SIZE * FACE_PIXEL)));
+  }
+  return texture;
+}
+
+/** Screen size of a face's pixel, and the window it looks out of at the start of the plate. */
+const FACE_PIXEL = 3;
+const FACE_W = FACE_SIZE * FACE_PIXEL + 4;
+
 /** Colours of a name plate: quiet, and lit while the player is to play. */
 const PLATE = { fill: "#120d30", edge: "#5a4fb0", name: "#d5cff2", total: P.white, lit: P.gold, litEdge: "#fff1c2", litText: P.ink };
 const PLATE_TOP = -5, PLATE_H = 68;
@@ -349,6 +366,13 @@ class Constellation extends Container {
   private mark: Mark | null = null;
   private target = markSprite("target");
   private master = false;
+  /** The rival looking out of the plate, and how they feel for now. */
+  private rival: Rival | null = null;
+  private face = new Sprite();
+  private mood: FaceMood = "calm";
+  private feeling: FaceMood | null = null;
+  private calmDown: gsap.core.Tween | null = null;
+  private blink: gsap.core.Tween | null = null;
 
   constructor(private rel: number, starTexture: Texture, haloTexture: Texture) {
     super();
@@ -375,7 +399,50 @@ class Constellation extends Container {
     this.tagText.anchor.set(0.5);
     this.tagText.y = -64;
     this.target.visible = false;
-    this.addChild(this.plate, this.nameText, this.totalText, this.tagText, this.target);
+    this.face.anchor.set(0.5, 1);
+    this.face.visible = false;
+    this.addChild(this.plate, this.face, this.nameText, this.totalText, this.tagText, this.target);
+  }
+
+  /** Seats a rival behind this plate, or nobody. */
+  private seat(who: Rival | null) {
+    if (who === this.rival) return;
+    this.rival = who;
+    this.plateKey = "";
+    this.feeling = null;
+    this.face.visible = who !== null;
+    this.blink?.kill();
+    this.blink = null;
+    if (who !== null) this.blinkSoon();
+  }
+
+  private blinkSoon() {
+    this.blink = gsap.delayedCall(2 + Math.random() * 4, () => {
+      this.drawFace(true);
+      this.blink = gsap.delayedCall(0.13, () => {
+        this.drawFace();
+        this.blinkSoon();
+      });
+    });
+  }
+
+  private drawFace(blink = false) {
+    if (this.rival !== null) this.face.texture = faceTexture(this.rival, this.feeling ?? this.mood, blink);
+  }
+
+  /** A passing mood, with a little jump; then back to how they usually look. */
+  feel(mood: FaceMood, ms: number) {
+    if (this.rival === null) return;
+    this.calmDown?.kill();
+    this.feeling = mood;
+    this.drawFace();
+    const up = mood === "happy" || mood === "smug";
+    gsap.killTweensOf(this.face.scale);
+    gsap.fromTo(this.face.scale, { x: up ? 0.85 : 1.15, y: up ? 1.2 : 0.75 }, { x: 1, y: 1, duration: 0.7, ease: "elastic.out(1, 0.35)" });
+    this.calmDown = gsap.delayedCall(ms / 1000, () => {
+      this.feeling = null;
+      this.drawFace();
+    });
   }
 
   private updateSigns(mark: Mark | null, master: boolean) {
@@ -396,20 +463,33 @@ class Constellation extends Container {
     const name = this.nameText;
     const wide = name.width / name.scale.x;
     this.fit = Math.min(1, 168 / wide);
-    const w = Math.round(Math.max(118, wide * this.fit + 30, total.length * 15 + 24));
-    const key = `${w}|${this.active}`;
+    const face = this.rival === null ? 0 : FACE_W;
+    const text = Math.round(Math.max(face ? 104 : 118, wide * this.fit + (face ? 24 : 30), total.length * 15 + 24));
+    const w = text + face;
+    const key = `${w}|${face}|${this.active}`;
     if (key === this.plateKey) return;
     this.plateKey = key;
+    this.reach = w / 2 + 8;
     const x = -w / 2, p = this.plate.clear();
     p.roundRect(x - 6, PLATE_TOP - 6, w + 12, PLATE_H + 16, 13).fill(P.ink);
     p.roundRect(x - 3, PLATE_TOP - 3, w + 6, PLATE_H + 6, 10).fill(this.active ? PLATE.litEdge : PLATE.edge);
     p.roundRect(x, PLATE_TOP, w, PLATE_H, 8).fill(this.active ? PLATE.lit : PLATE.fill);
+    // The face looks out of a window at the start of the plate, name and score beside it.
+    if (this.rival !== null) {
+      p.roundRect(x, PLATE_TOP, FACE_W, PLATE_H, 8).fill(P.ink);
+      p.roundRect(x, PLATE_TOP, FACE_W - 3, PLATE_H, 8).fill(FACE_BACK[this.rival]);
+      this.face.position.set(x + (FACE_W - 3) / 2, PLATE_TOP + PLATE_H);
+    }
+    name.x = this.totalText.x = face / 2;
     name.style.fill = this.active ? PLATE.litText : PLATE.name;
     this.totalText.style.fill = this.active ? PLATE.litText : PLATE.total;
     // The signs sit on the plate's shoulders.
     this.markArt?.position.set(x, PLATE_TOP);
     this.target.position.set(-x, PLATE_TOP);
   }
+
+  /** From the plate's middle to its edge. */
+  reach = 70;
 
   /** How much a long name is squeezed to fit its plate. */
   private fit = 1;
@@ -419,7 +499,10 @@ class Constellation extends Container {
   }
 
   /** `call`: the words above this player when it is their turn. */
-  update(name: string, total: number, lit: number, tags: string[], active: boolean, mark: Mark | null = null, master = false, call = "") {
+  update(name: string, total: number, lit: number, tags: string[], active: boolean, mark: Mark | null = null, master = false, call = "", rival: Rival | null = null) {
+    this.seat(rival);
+    this.mood = active ? "think" : mark === "crown" || mark === "blaze" ? "smug" : "calm";
+    this.drawFace();
     setText(this.nameText, name);
     if (mark !== this.mark || master !== this.master) this.plateKey = "";
     this.updateSigns(mark, master);
@@ -502,7 +585,7 @@ export interface TableHandlers {
 export class Table {
   readonly app = new Application();
   private sky!: NebulaSky;
-  private pixelLevel = 2;
+  private pixelLevel = 1;
   /** Tears down a draw in progress (leaving the table mid-draw). */
   private drawAbort: (() => void) | null = null;
   private crt!: CrtFilter;
@@ -1335,6 +1418,7 @@ export class Table {
         model.marks[seat],
         model.master === seat && !model.hideMaster,
         seat === model.human ? t("t.turn") : "",
+        model.rivals[seat],
       );
     }
     this.glow(model.toPlay === model.human && model.playable !== null);
@@ -1413,6 +1497,27 @@ export class Table {
       }, i * 110);
     }
     setTimeout(() => this.dust(p, 18), 900);
+  }
+
+  /** A rival's passing mood. Seats with people have no face. */
+  feel(seat: Seat, mood: FaceMood, ms: number) {
+    this.plates[this.rel(seat)].feel(mood, ms);
+  }
+
+  /**
+   * Where a rival's speech bubble hangs, in screen pixels, clear of the cards in
+   * play and of notices: under the plates at the sides, beside the far one, and
+   * on the tall table above them, over the face-down cards. The point is the
+   * tip of its tail, by the face; `room` is the width left before the cards.
+   */
+  speechSpot(seat: Seat): { x: number; y: number; side: "under" | "beside" | "over"; room: number } {
+    const rel = this.rel(seat), p = G.platePos[rel], s = this.root.scale.x;
+    const at = (x: number, y: number) => ({ x: Math.round(this.base.x + x * s), y: Math.round(this.base.y + y * s) });
+    const half = this.plates[rel].reach, face = p.x - half + FACE_W / 2 + 6;
+    const trick = G.trickPos[rel].x, free = CARD_W * TRICK_SCALE * 0.6;
+    const room = (rel === RIGHT_SEAT ? face - trick - free : trick - free - face) * s;
+    if (G.portrait) return { ...at(face, p.y - 12), side: "over", room: Infinity };
+    return rel === 2 ? { ...at(p.x + half, p.y + 26), side: "beside", room: Infinity } : { ...at(face, p.y + 76), side: "under", room };
   }
 
   /** A short shake on a card the human may not play. */

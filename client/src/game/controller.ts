@@ -30,6 +30,8 @@ import { challengeFromUrl, challengeLink, dailyDeal, loadDaily, recordDaily, tod
 import { GUIDE_DEALS, guideTip, type GuideView } from "./guide";
 import { Tutor, type LessonView } from "./tutor";
 import { LESSONS } from "./lessons";
+import { Characters, TEMPERS, forget, loadPast, remember, rivalsAt, thinking, type Past, type Remark } from "./rivals";
+import type { Rival } from "../ui/faces";
 import { StatsKeeper, type MatchReport, type Stats } from "./stats";
 
 export type Difficulty = "easy" | "medium" | "hard";
@@ -43,6 +45,10 @@ export interface Settings {
   name: string;
   /** How pixelated the screen looks, 0 (crisp) to 4 (very coarse). */
   pixel: number;
+  /** The default look became softer once; see loadSettings. */
+  softened: boolean;
+  /** The rivals talk during the game. */
+  talk: boolean;
   lang: Lang;
   /** Past the welcome: they played the guided game, or said they know the game. */
   met: boolean;
@@ -70,6 +76,15 @@ export interface DealResult {
   marks: (Mark | null)[];
   /** What the owl has to say about this deal, with card help on. */
   advice: Advice | null;
+  /** A rival's word on it. */
+  word: Remark | null;
+}
+
+/** A rival's speech bubble over the table, with the tip of its tail. */
+export interface Speech extends Remark {
+  id: number;
+  spot: { x: number; y: number; side: "under" | "beside" | "over"; room: number };
+  duration: number;
 }
 
 /** The owl's word after a deal: one thing at a time. */
@@ -123,11 +138,14 @@ export interface Snapshot {
   /** The last trick, shown enlarged after the player clicks it. */
   viewingTrick: LastTrick | null;
   dealResult: DealResult | null;
-  matchEnd: { totals: number[]; winners: Seat[] } | null;
+  matchEnd: { totals: number[]; winners: Seat[]; word: Remark | null } | null;
   banner: Banner | null;
   toast: { id: number; text: string } | null;
   /** A short table announcement, such as "No more queens". */
   notice: { id: number; text: string; duration: number } | null;
+  /** What a rival is saying right now, and how past matches against them went. */
+  speech: Speech | null;
+  past: Past[];
   settings: Settings;
   hasSave: boolean;
   modelLoaded: boolean;
@@ -200,16 +218,22 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 function loadSettings(): Settings {
   // The language follows the browser until the player picks one.
-  const defaults: Settings = { difficulty: "medium", speed: "normal", volume: 0.8, muted: false, name: "", pixel: 2, lang: browserLang(), met: false, help: "full", seen: [], faded: false };
+  const defaults: Settings = { difficulty: "medium", speed: "normal", volume: 0.8, muted: false, name: "", pixel: 1, softened: true, talk: true, lang: browserLang(), met: false, help: "full", seen: [], faded: false };
   let s = defaults;
+  let softened = false;
   try {
     const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}");
+    softened = !!stored.softened;
     // Somebody who played before card help existed knows the cards: leave it off.
     const known = stored.met || [SAVE_KEY, LESSONS_KEY, "lagrande.stats.v1"].some((k) => localStorage.getItem(k));
     s = { ...defaults, ...(known ? { help: "off" as Help } : {}), ...stored };
   } catch {
     // keep the defaults
   }
+  // Arcade was the default look before Soft: whoever still has it gets Soft once,
+  // and can pick Arcade again.
+  if (!softened && s.pixel === 2) s.pixel = 1;
+  s.softened = true;
   // Older saves stored the English default as the name; an empty name now
   // shows "You" in the player's language.
   if (s.name === "You") s.name = "";
@@ -253,6 +277,8 @@ export class Controller {
     banner: null,
     toast: null,
     notice: null,
+    speech: null,
+    past: loadPast(),
     settings: loadSettings(),
     hasSave: !!localStorage.getItem(SAVE_KEY),
     modelLoaded: false,
@@ -279,6 +305,19 @@ export class Controller {
     return this.online || this.snap.guide || this.snap.night ? null : this.keeper;
   }
   private owl = new CoachKeeper();
+  private characters = new Characters({
+    rivals: () => this.rivals,
+    me: () => this.me,
+    feel: (seat, mood, ms) => this.table.feel(seat, mood, ms),
+    say: (remark) => this.say(remark),
+    free: () => {
+      const { settings, screen, guide, intro, choosing, drawing, dealResult, matchEnd } = this.snap;
+      return settings.talk && screen === "game" && !guide && !intro && !choosing && !drawing && !dealResult && !matchEnd;
+    },
+  });
+  private speechId = 0;
+  /** The player took the lead in the deal just shown: a rival will mind. */
+  private crowned = false;
   /** Where turning back time would lead: the match up to the round that hurt. */
   private rewindPoint: { saved: SavedGame; deal: DealSummary; moment: Moment; owl: CoachState } | null = null;
   private get me(): Seat {
@@ -340,7 +379,7 @@ export class Controller {
 
   resetStats() {
     this.keeper.reset();
-    this.set({ stats: { ...this.keeper.stats } });
+    this.set({ stats: { ...this.keeper.stats }, past: forget() });
   }
 
   /** Shows newly unlocked achievements one after another. */
@@ -525,11 +564,15 @@ export class Controller {
     document.documentElement.dataset.pixel = String(s.pixel);
   }
 
-  /** Every level also goes after the leader, the player on form and the master ("target:"). */
-  private botsFor(d: Difficulty): string {
-    if (d === "easy") return "target:heuristic";
-    if (d === "hard") return "target:ismcts:2000";
-    return this.engine.model ? "target:nn" : "target:ismcts:200";
+  /** The level is how well they play; whom each goes after first is in their character. */
+  private botsFor(d: Difficulty): string[] {
+    const bot = d === "easy" ? "heuristic" : d === "hard" ? "ismcts:2000" : this.engine.model ? "nn" : "ismcts:200";
+    return ["human", ...TEMPERS.map((temper) => `${temper}:${bot}`)];
+  }
+
+  /** Who sits where, by seat: the rivals, and null for people. */
+  get rivals(): (Rival | null)[] {
+    return rivalsAt(this.online ? this.snap.online?.room ?? null : null);
   }
 
   private namesFor(): string[] {
@@ -547,8 +590,7 @@ export class Controller {
   async newMatch(quick: boolean) {
     this.leaveOnline();
     this.set({ me: 0, guide: null, night: null, after: null });
-    const bot = this.botsFor(this.snap.settings.difficulty);
-    const bots = ["human", bot, bot, bot];
+    const bots = this.botsFor(this.snap.settings.difficulty);
     const seed = (Math.random() * 2 ** 32) >>> 0;
     const { stats } = this.snap;
     const firstEver = !stats.matches && !stats.quick.played;
@@ -780,7 +822,7 @@ export class Controller {
 
   /** The table's model of a view. The guided game does not mention masters. */
   private modelOf(view: PlayerView): TableModel {
-    const m = modelFromView(view, this.snap.names);
+    const m = modelFromView(view, this.snap.names, this.rivals);
     if (this.snap.guide) m.hideMaster = true;
     const help = this.help;
     if (help !== "off") m.help = help;
@@ -844,9 +886,9 @@ export class Controller {
     this.set({ me: 0, guide: null, night: null, after: null });
     try {
       const saved = JSON.parse(raw) as SavedGame;
-      // Saves from before the bots learned to target name them without "target:".
-      const plain = saved.bots.map((b) => b.replace(/^target:/, "")).map((b) => (b === "nn" && !this.engine.model ? "ismcts:200" : b));
-      saved.bots = plain.map((b) => (/^(heuristic|nn|ismcts)/.test(b) ? `target:${b}` : b));
+      // Older saves name the bots without their temper, or all with "target:".
+      const plain = saved.bots.map((b) => b.replace(/^(target|hunter|grudge|trickster):/, "")).map((b) => (b === "nn" && !this.engine.model ? "ismcts:200" : b));
+      saved.bots = plain.map((b, seat) => (seat && /^(heuristic|nn|ismcts)/.test(b) ? `${TEMPERS[seat - 1]}:${b}` : b));
       const state = await this.engine.restore(saved);
       const bot = plain[1] ?? "";
       this.keeper.resumeMatch(bot === "heuristic" ? "easy" : bot.startsWith("ismcts:2000") ? "hard" : "medium", !!saved.quick);
@@ -908,11 +950,13 @@ export class Controller {
       if (!this.snap.night) this.notice(t("quick.intro"), 8000);
     }
     if (note) this.notice(note, 7000);
+    else if (!state.view.deals_played && !state.view.moves.length) this.characters.greet(this.online ? null : this.snap.past);
     await (this.online ? this.runOnline(token) : this.run(token));
   }
 
   toMenu() {
     this.leaveOnline();
+    this.characters.stopWaiting();
     this.runToken++;
     this.continueResolve?.();
     this.continueResolve = null;
@@ -921,7 +965,7 @@ export class Controller {
     this.introResolve?.();
     this.introResolve = null;
     this.leaveTable();
-    this.set({ screen: "menu", guide: null, night: null, after: null, line: null, intro: null, suggested: null, notice: null, state: null, dealResult: null, matchEnd: null, choosing: false, passing: null, drawing: false, viewingTrick: null, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
+    this.set({ screen: "menu", guide: null, night: null, after: null, line: null, intro: null, suggested: null, notice: null, speech: null, state: null, dealResult: null, matchEnd: null, choosing: false, passing: null, drawing: false, viewingTrick: null, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
   }
 
   /** Plays bot turns until it is the human's turn or the match ends. */
@@ -946,6 +990,7 @@ export class Controller {
         this.set({ busy: false, choosing, passing, suggested: null });
         play("turn");
         if (choosing) void this.suggest(token);
+        else this.characters.waitFor(this.help === "full" || !!this.snap.night);
         if (this.snap.guide) {
           const { text, card } = guideTip(view);
           this.patchGuide({ tip: text, now: !!card });
@@ -953,7 +998,7 @@ export class Controller {
         }
         return;
       }
-      await sleep(this.speed.bot);
+      await sleep(this.speed.bot * thinking(this.rivals[state.current_player!]));
       if (token !== this.runToken) return;
       const step = await this.engine.botStep();
       if (token !== this.runToken) return;
@@ -1002,6 +1047,8 @@ export class Controller {
         await sleep(300);
         this.dealSounds();
         await this.table.render(this.model, { deal: true });
+        if (this.crowned) this.characters.crowned();
+        this.crowned = false;
         return;
       }
       case "contract_chosen": {
@@ -1051,6 +1098,7 @@ export class Controller {
       }
       case "passed": {
         play("pass");
+        this.characters.stuck(ev.seat);
         this.table.floatText(ev.seat, t("float.pass"), "#e9dcc0", 26);
         m.toPlay = (ev.seat + 1) % 4;
         this.model = m;
@@ -1064,6 +1112,7 @@ export class Controller {
         play("chime");
         this.table.floatText(ev.seat, t("float.out", ev.place === 0, ev.points), "#bfe8d0", 30);
         await this.table.render(m);
+        this.characters.out(ev.seat, ev.place === 0);
         await sleep(this.speed.trick);
         return;
       }
@@ -1081,6 +1130,7 @@ export class Controller {
         this.model = m;
         play(t.points >= 60 ? "penalty_big" : t.points > 0 ? "penalty" : "collect");
         this.table.impact(t.points);
+        this.characters.trick(t, m.contract);
         for (const c of t.cards) this.collected.add(c);
         const gone = exhaustedSets(m.contract, this.collected, this.announced);
         if (gone.length && !explained && !this.snap.guide) this.notice(gone.join(" · "));
@@ -1093,6 +1143,7 @@ export class Controller {
       }
       case "took_everything": {
         this.sweptBy = ev.seat;
+        this.characters.sweep(ev.seat);
         play("win");
         this.table.celebrate(ev.seat);
         this.showBanner(
@@ -1126,12 +1177,16 @@ export class Controller {
         const run = this.runToken;
         const resets = ev.resets.map((seat) => ({ seat, from: m.totals[seat] + ev.points[seat] }));
         m.totals = [...ev.totals];
+        const leads = (marks: TableModel["marks"]) => ["crown", "blaze"].includes(marks[this.me] ?? "");
+        const led = leads(m.marks);
         m.marks = marksOf(finalState.view);
+        this.crowned = !led && leads(m.marks);
         m.toPlay = null;
         this.model = m;
         await this.table.render(m);
         await sleep(400);
         const view = finalState.view;
+        const word = this.characters.afterDeal(ev.points, ev.resets, this.sweptBy);
         const result: DealResult = {
           contract: ev.contract,
           master: m.master,
@@ -1143,6 +1198,7 @@ export class Controller {
           resets,
           marks: m.marks,
           advice: await this.advise(finalState.view),
+          word: this.snap.settings.talk ? word : null,
         };
         // The deal is about to be counted: leaving now must not play its end again.
         const saved = this.record && !finalState.finished ? await this.engine.save() : null;
@@ -1166,13 +1222,16 @@ export class Controller {
         m.master = ev.master;
         this.model = m;
         this.showBanner(t("banner.master", this.who(ev.master), ev.master === this.me), finalState.view.total_deals < 32 ? t("quick.masterSub") : t("banner.masterSub"));
+        this.characters.master(ev.master);
         await sleep(this.speed.banner);
         return;
       }
       case "match_ended": {
         // Matches with friends are not counted in the record (yet).
         const { unlocked, report } = this.record?.matchEnded(ev.totals, ev.winners) ?? { unlocked: [], report: null };
-        this.set({ matchEnd: { totals: ev.totals, winners: ev.winners }, matchReport: report });
+        if (this.record) this.set({ past: remember(ev.totals, this.me, this.rivals) });
+        const word = this.snap.settings.talk ? this.characters.afterMatch(ev.totals, ev.winners) : null;
+        this.set({ matchEnd: { totals: ev.totals, winners: ev.winners, word }, matchReport: report });
         this.announce(unlocked);
         localStorage.removeItem(SAVE_KEY);
         // The final screen plays the win or lose sound when it crowns the king.
@@ -1211,6 +1270,18 @@ export class Controller {
     }, duration);
   }
 
+  /** A rival speaks: a bubble by their plate, in a voice of their own. */
+  private say(remark: Remark) {
+    const id = ++this.speechId;
+    const duration = 1700 + remark.text.length * 48;
+    const rate = [1.15, 0.62, 1.7][remark.who];
+    for (let i = 0; i < 3; i++) setTimeout(() => this.snap.speech?.id === id && play("click", { rate: rate * (0.94 + Math.random() * 0.14), volume: 0.45 }), i * 85);
+    this.set({ speech: { ...remark, id, duration, spot: this.table.speechSpot(remark.seat) } });
+    setTimeout(() => {
+      if (this.snap.speech?.id === id) this.set({ speech: null });
+    }, duration);
+  }
+
   toast(text: string) {
     const id = ++this.toastId;
     this.set({ toast: { id, text } });
@@ -1224,6 +1295,7 @@ export class Controller {
   private async human(action: Action) {
     if (this.snap.busy || this.snap.state?.current_player !== this.me) return;
     const token = this.runToken;
+    this.characters.stopWaiting();
     this.set({ busy: true, choosing: false, passing: null });
     if (this.online) {
       // The server answers with the step, which the online loop animates.
@@ -1540,7 +1612,7 @@ export class Controller {
     if (!state.finished) return null;
     const totals = state.view.totals;
     const best = Math.min(...totals);
-    return { totals, winners: [0, 1, 2, 3].filter((s) => totals[s] === best) };
+    return { totals, winners: [0, 1, 2, 3].filter((s) => totals[s] === best), word: null };
   }
 
   /** Animates the server's steps as they come; asks for our move when it is ours. */
@@ -1552,7 +1624,7 @@ export class Controller {
         if (next.type !== "step") continue;
         if (next.seat === this.me) this.awaitingMine = false;
         else if (this.botSeat(next.seat)) {
-          await sleep(this.speed.bot);
+          await sleep(this.speed.bot * thinking(this.rivals[next.seat]));
           if (token !== this.runToken) return;
         }
         await this.process(next, token);

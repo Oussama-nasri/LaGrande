@@ -24,7 +24,7 @@ use crate::deal::Deal;
 use crate::determinize::sample_hidden_hands;
 use crate::game::{Action, Phase};
 use crate::seat::{Seat, NUM_PLAYERS};
-use crate::target::{spite, target_weights};
+use crate::target::{spite, Temper};
 use crate::view::PlayerView;
 
 pub const DEFAULT_ITERATIONS: usize = 1000;
@@ -109,7 +109,7 @@ pub struct IsmctsBot {
     iterations: usize,
     exploration: f64,
     contract_samples: usize,
-    targeting: bool,
+    temper: Option<Temper>,
     name: String,
 }
 
@@ -120,7 +120,7 @@ impl IsmctsBot {
             iterations: DEFAULT_ITERATIONS,
             exploration: DEFAULT_EXPLORATION,
             contract_samples: 48,
-            targeting: false,
+            temper: None,
             name: format!("ismcts-v2:{DEFAULT_ITERATIONS}"),
         }
     }
@@ -135,9 +135,9 @@ impl IsmctsBot {
 
     /// Also aim points at the leader, the player on form and the master (see
     /// [`crate::target`]). Set the iterations first.
-    pub fn with_targeting(mut self) -> IsmctsBot {
-        self.targeting = true;
-        self.name = format!("target:{}", self.name);
+    pub fn with_temper(mut self, temper: Temper) -> IsmctsBot {
+        self.temper = Some(temper);
+        self.name = format!("{}:{}", temper.prefix(), self.name);
         self
     }
 
@@ -162,10 +162,9 @@ impl IsmctsBot {
             .contract
             .expect("ISMCTS searches play, not game choice");
         let scale = contract.score_scale() as f64;
-        let weights = if self.targeting {
-            target_weights(view)
-        } else {
-            [0.0; NUM_PLAYERS]
+        let weights = match self.temper {
+            Some(temper) => temper.weights(view),
+            None => [0.0; NUM_PLAYERS],
         };
         let mut nodes = vec![Node::new(ROOT, view.seat, None)];
 

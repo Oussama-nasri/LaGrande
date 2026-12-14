@@ -162,6 +162,10 @@ export const de: Catalog = {
   "real.aces": "Spiel ein Ass und dann gleich noch einmal.",
   "real.master": "Wähle ein Spiel und beende es mit 0 oder weniger.",
 
+  // ---------- the rivals (their lines are in talk.ts) ----------
+  "talk.label": "Gegner reden",
+  "rivals.record": (name: string, ahead: number, behind: number) => `Du ${ahead} – ${behind} ${name}`,
+
   "diff.easy": "Lehrling",
   "diff.medium": "Navigator",
   "diff.hard": "Astronom",

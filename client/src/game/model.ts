@@ -1,5 +1,6 @@
 import type { Card, Contract, Phase, PlayerView, Seat } from "../engine/protocol";
 import type { Help } from "./aids";
+import type { Rival } from "../ui/faces";
 import { marksOf, type Mark } from "./marks";
 
 /** Everything the table draws. Built from a PlayerView, then stepped by events. */
@@ -19,6 +20,8 @@ export interface TableModel {
   tricksWon: number[];
   finished: Seat[];
   totals: number[];
+  /** Whose face goes on the plate: the rival at each seat, null for people. */
+  rivals: (Rival | null)[];
   /** Who leads the match and who is on form, by seat. */
   marks: (Mark | null)[];
   toPlay: Seat | null;
@@ -47,7 +50,7 @@ export interface LastTrick {
   cards: Card[];
 }
 
-export function modelFromView(view: PlayerView, names: string[]): TableModel {
+export function modelFromView(view: PlayerView, names: string[], rivals: (Rival | null)[]): TableModel {
   const myTurn = view.to_play === view.seat && view.phase === "playing";
   const playable = myTurn
     ? view.legal.flatMap((a) => (a.type === "play_card" ? [a.value] : []))
@@ -68,6 +71,7 @@ export function modelFromView(view: PlayerView, names: string[]): TableModel {
     tricksWon: [...(view.tricks_won ?? [0, 0, 0, 0])],
     finished: [...view.finished],
     totals: [...view.totals],
+    rivals,
     marks: marksOf(view),
     toPlay: view.phase === "choosing_contract" ? view.master : view.to_play,
     playable,

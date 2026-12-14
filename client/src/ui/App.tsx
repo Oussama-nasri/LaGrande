@@ -13,6 +13,7 @@ import { Guide } from "./guide";
 import { GameIntro, StrengthLine } from "./aids";
 import { Warmup } from "./warmup";
 import { NightPanel } from "./owl";
+import { SpeechBubble } from "./rivals";
 import { play } from "../audio/sound";
 
 type Modal = "scores" | "rules" | "settings" | null;
@@ -212,6 +213,8 @@ export function App({ controller }: { controller: Controller }) {
           )}
         </>
       )}
+
+      {snap.speech && snap.screen === "game" && <SpeechBubble key={snap.speech.id} speech={snap.speech} />}
 
       {snap.notice && (snap.screen === "game" || snap.screen === "lesson") && (
         <div className="notice" key={snap.notice.id} role="status" style={{ animationDuration: `${snap.notice.duration}ms` }}>

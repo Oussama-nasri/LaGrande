@@ -5,6 +5,9 @@
 //! last games, and the master, whose points count double. It uses only what
 //! every player sees (the signs beside the names), treats humans and bots
 //! alike, and gives up very little of its own score for it.
+//!
+//! How it shares its attention out is its [`Temper`]: the three rivals at the
+//! table want the same amount of trouble, for different players.
 
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
@@ -29,11 +32,92 @@ const LEADER: f64 = 1.0;
 const ON_FORM: f64 = 0.5;
 const MASTER: f64 = 0.25;
 
-/// How much `view.seat` wants points to land on each seat (0: not at all).
+/// Whom a targeting bot goes after first. Whatever the temper, the weights add
+/// up to about the same, so it is a matter of character, not of strength.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Temper {
+    /// A bit of everything, the leader first.
+    #[default]
+    Even,
+    /// Hunts whoever leads the match, and little else.
+    Hunter,
+    /// Pays back whoever gave it the most points in this game.
+    Grudge,
+    /// Cannot resist the master, whose points count double.
+    Trickster,
+}
+
+impl Temper {
+    pub const ALL: [Temper; 4] = [
+        Temper::Even,
+        Temper::Hunter,
+        Temper::Grudge,
+        Temper::Trickster,
+    ];
+
+    /// The bot at the `k`-th seat played by a bot, in table order: the three
+    /// rivals always sit down in the same order.
+    pub fn of_rival(k: usize) -> Temper {
+        [Temper::Hunter, Temper::Grudge, Temper::Trickster][k % 3]
+    }
+
+    /// What goes before the bot's name, as in `hunter:heuristic`.
+    pub fn prefix(self) -> &'static str {
+        match self {
+            Temper::Even => "target",
+            Temper::Hunter => "hunter",
+            Temper::Grudge => "grudge",
+            Temper::Trickster => "trickster",
+        }
+    }
+
+    pub fn from_prefix(prefix: &str) -> Option<Temper> {
+        Temper::ALL.into_iter().find(|t| t.prefix() == prefix)
+    }
+
+    /// How much `view.seat` wants points to land on each seat (0: not at all).
+    pub fn weights(self, view: &PlayerView) -> [f64; NUM_PLAYERS] {
+        match self {
+            Temper::Even => weigh(view, LEADER, ON_FORM, MASTER),
+            Temper::Hunter => weigh(view, 1.4, 0.25, 0.1),
+            Temper::Trickster => weigh(view, 0.6, 0.25, 0.9),
+            Temper::Grudge => match offender(view) {
+                Some(seat) => {
+                    let mut weights = weigh(view, 0.45, 0.2, 0.1);
+                    weights[seat] += 1.0;
+                    weights
+                }
+                None => Temper::Even.weights(view),
+            },
+        }
+    }
+}
+
+/// Who put the most points in the tricks `view.seat` took in this game, if one
+/// player stands out. Everybody saw those cards being played.
+fn offender(view: &PlayerView) -> Option<usize> {
+    let contract = view.contract.filter(|c| c.is_trick_game())?;
+    let mut given = [0; NUM_PLAYERS];
+    for trick in view.tricks.iter().filter(|t| t.winner == view.seat) {
+        for (i, &card) in trick.cards.iter().enumerate() {
+            given[trick.seat_of(i)] += contract.card_penalty(card);
+        }
+    }
+    given[view.seat] = 0;
+    let most = *given.iter().max().expect("4 players");
+    let worst: Vec<usize> = (0..NUM_PLAYERS).filter(|&s| given[s] == most).collect();
+    (most > 0 && worst.len() == 1).then(|| worst[0])
+}
+
+/// The weights of the even temper.
 pub fn target_weights(view: &PlayerView) -> [f64; NUM_PLAYERS] {
+    Temper::Even.weights(view)
+}
+
+fn weigh(view: &PlayerView, leader: f64, on_form: f64, master: f64) -> [f64; NUM_PLAYERS] {
     let mut weights = [0.0; NUM_PLAYERS];
     if view.deals_played >= TARGETS_FROM_DEAL {
-        for (points, weight) in [(view.totals, LEADER), (view.recent_points, ON_FORM)] {
+        for (points, weight) in [(view.totals, leader), (view.recent_points, on_form)] {
             let best = *points.iter().min().expect("4 players");
             let tied = points.iter().filter(|&&p| p == best).count();
             // Like the signs: shared by two at most, else nobody stands out.
@@ -44,7 +128,7 @@ pub fn target_weights(view: &PlayerView) -> [f64; NUM_PLAYERS] {
             }
         }
     }
-    weights[view.master] += MASTER;
+    weights[view.master] += master;
     weights[view.seat] = 0.0;
     weights
 }
@@ -95,14 +179,20 @@ const EVEN: f64 = 2.0;
 pub struct TargetingBot<B> {
     inner: B,
     rng: ChaCha8Rng,
+    temper: Temper,
     name: String,
 }
 
 impl<B: Ranked> TargetingBot<B> {
     pub fn new(inner: B, seed: u64) -> TargetingBot<B> {
-        let name = format!("target:{}", inner.name());
+        TargetingBot::with_temper(inner, Temper::Even, seed)
+    }
+
+    pub fn with_temper(inner: B, temper: Temper, seed: u64) -> TargetingBot<B> {
+        let name = format!("{}:{}", temper.prefix(), inner.name());
         TargetingBot {
             inner,
+            temper,
             rng: ChaCha8Rng::seed_from_u64(seed ^ 0x7A26_E7ED),
             name,
         }
@@ -116,7 +206,7 @@ impl<B: Ranked> Bot for TargetingBot<B> {
 
     fn choose(&mut self, view: &PlayerView) -> Action {
         let best = self.inner.choose(view);
-        let weights = target_weights(view);
+        let weights = self.temper.weights(view);
         if view.phase != Phase::Playing || view.legal.len() == 1 || weights == [0.0; NUM_PLAYERS] {
             return best;
         }

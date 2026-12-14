@@ -17,7 +17,7 @@ use lagrande_core::bot::{bot_by_name, Bot, HeuristicBot};
 use lagrande_core::draw::draw_for_master;
 use lagrande_core::encode::OBS_SIZE;
 use lagrande_core::nn::{NeuralBot, PolicyValueNet};
-use lagrande_core::target::TargetingBot;
+use lagrande_core::target::{TargetingBot, Temper};
 use lagrande_core::{Action, Contract, Event, Match, RuleConfig, Seat, NUM_PLAYERS};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -132,8 +132,7 @@ impl Engine {
             } => {
                 let seed = seed as u64;
                 let master = first_master % NUM_PLAYERS;
-                let mut game =
-                    Match::with_first_master(seed, RuleConfig::for_match(quick), master);
+                let mut game = Match::with_first_master(seed, RuleConfig::for_match(quick), master);
                 if let Some(contract) = opening {
                     game.apply(master, Action::ChooseContract(contract))
                         .map_err(|e| e.to_string())?;
@@ -262,12 +261,15 @@ impl Engine {
             let net = self.model.clone().ok_or("no network loaded")?;
             return Ok(Box::new(NeuralBot::new(net, "nn", seed)));
         }
-        if name == "target:nn" {
+        let temper = name
+            .split_once(':')
+            .and_then(|(prefix, inner)| Some((Temper::from_prefix(prefix)?, inner)));
+        if let Some((temper, "nn")) = temper {
             let net = self.model.clone().ok_or("no network loaded")?;
             let inner = NeuralBot::new(net, "nn", seed);
-            return Ok(Box::new(TargetingBot::new(inner, seed)));
+            return Ok(Box::new(TargetingBot::with_temper(inner, temper, seed)));
         }
-        if name.starts_with("nn:") || name.starts_with("target:nn:") {
+        if name.starts_with("nn:") || temper.is_some_and(|(_, inner)| inner.starts_with("nn:")) {
             return Err(
                 "the browser cannot read model files: load the model and use \"nn\"".into(),
             );
@@ -427,7 +429,12 @@ mod tests {
     #[test]
     fn a_short_match_and_its_save() {
         let mut engine = Engine::default();
-        let bots = ["human", "heuristic", "target:heuristic", "ismcts:20"];
+        let bots = [
+            "human",
+            "heuristic",
+            "hunter:heuristic",
+            "trickster:ismcts:20",
+        ];
         let state = call(
             &mut engine,
             json!({ "cmd": "new", "seed": 3, "human": 0, "bots": bots, "first_master": 2,
@@ -487,7 +494,7 @@ mod tests {
         assert!(engine.load_model(b"junk").is_err());
         call(
             &mut engine,
-            json!({ "cmd": "new", "seed": 9, "human": 0, "bots": ["human", "nn", "target:nn", "nn"] }),
+            json!({ "cmd": "new", "seed": 9, "human": 0, "bots": ["human", "nn", "target:nn", "grudge:nn"] }),
         );
         play_out(&mut engine);
     }

@@ -123,13 +123,23 @@ levels are simply different bots or models. An evaluation league (`crates/sim`
 now, Ray-distributed later) compares versions before one is promoted.
 
 **Targeting** (`crates/core/src/target.rs`): the bots players meet, offline and
-online, are `target:` versions (`target:heuristic`, `target:nn`,
+online, are targeting versions (`target:heuristic`, `target:nn`,
 `target:ismcts:N`). They also like points to land on the match leader, the best
 player of the last 3 games (both from the third game on, like the signs on the
 table) and the master. It needs no retraining: the rule-based and network bots
 compare their close alternatives over 40 guesses of the hidden hands and switch
 only when a target clearly takes more for little cost; the search bot adds the
 targets' points to its own reward. Training and benchmarks use the plain bots.
+
+**Tempers.** How a bot shares that attention out is its `Temper`, named by the
+prefix: `target:` is even, `hunter:` goes for the leader, `grudge:` for whoever
+gave it the most points in the current game (it reads this from the tricks
+everybody saw), `trickster:` for the master. The weights add up to about the
+same, so tempers are equally strong: over 1,200 rule-based matches the four
+averaged 512 to 526 points, each ± 14. The three rivals sit down in that
+order, in the browser (`client/src/game/rivals.ts`) and on the server
+(`Temper::of_rival`), so a face always plays in character. A bot standing in
+for a player who left has the even temper.
 
 ## Online play (`crates/server`)
 

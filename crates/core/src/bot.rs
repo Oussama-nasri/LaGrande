@@ -15,7 +15,7 @@ use crate::guided::{parse_options, GuidedBot};
 use crate::ismcts::IsmctsBot;
 use crate::nn::{load_shared, NeuralBot, PolicyValueNet};
 use crate::seat::NUM_PLAYERS;
-use crate::target::TargetingBot;
+use crate::target::{TargetingBot, Temper};
 use crate::view::PlayerView;
 
 /// The single interface every AI implements, from random play to neural networks.
@@ -34,11 +34,17 @@ pub trait Bot: Send {
 /// - `nn:PATH`: a trained network (`.lgw` file) playing its policy directly
 /// - `target:BOT`: `heuristic`, `ismcts`, `ismcts:N` or `nn:PATH`, also aiming
 ///   points at the leader, the player on form and the master
+/// - `hunter:BOT`, `grudge:BOT`, `trickster:BOT`: the same, with another taste
+///   in targets (see [`Temper`])
 /// - `guided:N:PATH`: network-guided search with N simulations per move;
 ///   tuning options go after N, as in `guided:200+c=1.5+rollout=0.3:PATH`
 pub fn bot_by_name(name: &str, seed: u64) -> Result<Box<dyn Bot>, String> {
+    if let Some((prefix, inner)) = name.split_once(':') {
+        if let Some(temper) = Temper::from_prefix(prefix) {
+            return targeting_bot_by_name(inner, temper, seed);
+        }
+    }
     match name.split_once(':') {
-        Some(("target", inner)) => targeting_bot_by_name(inner, seed),
         Some(("ismcts", n)) => {
             let iterations: usize = n
                 .parse()
@@ -71,7 +77,7 @@ pub fn bot_by_name(name: &str, seed: u64) -> Result<Box<dyn Bot>, String> {
     }
 }
 
-pub const BOT_NAMES: [&str; 7] = [
+pub const BOT_NAMES: [&str; 10] = [
     "random",
     "heuristic",
     "ismcts",
@@ -79,15 +85,20 @@ pub const BOT_NAMES: [&str; 7] = [
     "nn:PATH",
     "guided:N:PATH",
     "target:BOT",
+    "hunter:BOT",
+    "grudge:BOT",
+    "trickster:BOT",
 ];
 
 /// The targeting version of a bot (see [`crate::target`]).
-fn targeting_bot_by_name(name: &str, seed: u64) -> Result<Box<dyn Bot>, String> {
+fn targeting_bot_by_name(name: &str, temper: Temper, seed: u64) -> Result<Box<dyn Bot>, String> {
     match name.split_once(':') {
-        None if name == "heuristic" => {
-            Ok(Box::new(TargetingBot::new(HeuristicBot::new(seed), seed)))
-        }
-        None if name == "ismcts" => Ok(Box::new(IsmctsBot::new(seed).with_targeting())),
+        None if name == "heuristic" => Ok(Box::new(TargetingBot::with_temper(
+            HeuristicBot::new(seed),
+            temper,
+            seed,
+        ))),
+        None if name == "ismcts" => Ok(Box::new(IsmctsBot::new(seed).with_temper(temper))),
         Some(("ismcts", n)) => {
             let n = n
                 .parse()
@@ -95,13 +106,14 @@ fn targeting_bot_by_name(name: &str, seed: u64) -> Result<Box<dyn Bot>, String> 
                 .filter(|&n| n > 0)
                 .ok_or_else(|| format!("{name:?}: iterations must be a positive number"))?;
             Ok(Box::new(
-                IsmctsBot::new(seed).with_iterations(n).with_targeting(),
+                IsmctsBot::new(seed).with_iterations(n).with_temper(temper),
             ))
         }
         Some(("nn", path)) if !path.is_empty() => {
             let net = load_shared(path).map_err(|e| format!("{path}: {e}"))?;
-            Ok(Box::new(TargetingBot::new(
+            Ok(Box::new(TargetingBot::with_temper(
                 NeuralBot::new(net, name, seed),
+                temper,
                 seed,
             )))
         }

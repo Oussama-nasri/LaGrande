@@ -223,6 +223,10 @@ export function SettingsModal({ controller, snap, onClose }: { controller: Contr
             ))}
           </div>
         </div>
+        <label className="setting">
+          <span>{t("talk.label")}</span>
+          <input type="checkbox" checked={s.talk} onChange={(e) => controller.updateSettings({ talk: e.target.checked })} />
+        </label>
         <LanguagePicker controller={controller} value={s.lang} />
         <p className="muted small">{t("settings.note")}</p>
       </div>

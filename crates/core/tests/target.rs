@@ -1,8 +1,8 @@
 //! Bots that go after the leader, the player on form and the master.
 
 use lagrande_core::bot::{bot_by_name, Bot};
-use lagrande_core::target::target_weights;
-use lagrande_core::{Match, Phase, PlayerView, RuleConfig};
+use lagrande_core::target::{target_weights, Temper};
+use lagrande_core::{Contract, Match, Phase, PlayerView, RuleConfig, TrickRecord};
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
@@ -39,6 +39,45 @@ fn weights_follow_the_signs() {
         (0.0, 0.0),
         "a three-way tie marks nobody"
     );
+}
+
+#[test]
+fn each_temper_has_its_favourite() {
+    let mut view = Match::new(1, RuleConfig::default()).view(3);
+    view.master = 2;
+    view.totals = [10, 50, 80, 90];
+    view.recent_points = [0, 10, 20, 30];
+    view.deals_played = 5;
+    view.contract = Some(Contract::LadiesNight);
+
+    let hunter = Temper::Hunter.weights(&view);
+    let trickster = Temper::Trickster.weights(&view);
+    assert!(hunter[0] > 10.0 * hunter[2], "{hunter:?}");
+    assert!(trickster[2] > trickster[0], "{trickster:?}");
+    assert_eq!(
+        Temper::Grudge.weights(&view),
+        target_weights(&view),
+        "nothing to pay back yet"
+    );
+
+    // Seat 1 leads and wins a trick with its own Queen: no grudge of seat 3's.
+    // Then seat 1 throws a Queen into a trick of seat 3's.
+    let trick = |winner, cards: [&str; 4]| TrickRecord {
+        leader: 0,
+        cards: cards.iter().map(|c| c.parse().unwrap()).collect(),
+        winner,
+        points: 20,
+    };
+    view.tricks = vec![trick(1, ["7S", "QS", "8S", "9S"])];
+    assert_eq!(Temper::Grudge.weights(&view), target_weights(&view));
+    view.tricks.push(trick(3, ["7H", "QC", "8H", "AH"]));
+    let grudge = Temper::Grudge.weights(&view);
+    assert!(grudge[1] > grudge[0] && grudge[1] > grudge[2], "{grudge:?}");
+    for temper in Temper::ALL {
+        let weights = temper.weights(&view);
+        assert_eq!(weights[3], 0.0, "{temper:?} never hurts itself");
+        assert!(weights.iter().sum::<f64>() <= 1.76, "{temper:?}");
+    }
 }
 
 /// `view`, as if `seat` led the match and were on form.
@@ -111,6 +150,7 @@ fn players_move(game: &Match, seat: usize) -> lagrande_core::Action {
 #[test]
 fn the_heuristic_bot_hurts_the_leader() {
     hurts_the_leader("target:heuristic", 12);
+    hurts_the_leader("hunter:heuristic", 12);
 }
 
 #[test]
@@ -122,6 +162,10 @@ fn the_search_bot_hurts_the_leader() {
 fn names() {
     for name in ["target:heuristic", "target:ismcts", "target:ismcts:50"] {
         assert!(bot_by_name(name, 1).unwrap().name().starts_with("target:"));
+    }
+    for name in ["hunter:heuristic", "grudge:ismcts:50", "trickster:ismcts"] {
+        let prefix = name.split(':').next().unwrap();
+        assert!(bot_by_name(name, 1).unwrap().name().starts_with(prefix));
     }
     for name in ["target:random", "target:ismcts:0", "target:"] {
         assert!(bot_by_name(name, 1).is_err(), "{name}");

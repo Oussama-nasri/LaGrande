@@ -161,6 +161,10 @@ export const en = {
   "real.aces": "Play an ace, then play again.",
   "real.master": "Choose a game and finish it with 0 or less.",
 
+  // ---------- the rivals (their lines are in talk.ts) ----------
+  "talk.label": "Rivals talk",
+  "rivals.record": (name: string, ahead: number, behind: number) => `You ${ahead} – ${behind} ${name}`,
+
   "diff.easy": "Apprentice",
   "diff.medium": "Navigator",
   "diff.hard": "Astronomer",

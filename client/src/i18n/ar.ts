@@ -167,6 +167,10 @@ export const ar: Catalog = {
   "real.aces": "العب آساً ثم العب مجدداً.",
   "real.master": "اختر لعبة وأنهها بصفر أو أقل.",
 
+  // ---------- the rivals (their lines are in talk.ts) ----------
+  "talk.label": "كلام الخصوم",
+  "rivals.record": (name: string, ahead: number, behind: number) => `أنت ${ahead} – ${behind} ${name}`,
+
   "diff.easy": "المتدرّب",
   "diff.medium": "الملّاح",
   "diff.hard": "الفلكي",

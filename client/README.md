@@ -64,8 +64,9 @@ lots of "juice") but all the art and the theme are La Grande's own.
   night sky, each with its own celestial body (the King's sun, the Queen's
   crescent moon, the Jack's comet plume). The aces are ringed planets.
   Portraits are drawn with pixel shapes and given an automatic ink outline.
-- **Pixel level.** A slider (menu and Settings) runs from Crisp to Retro: the
-  sky's resolution, the glass curve, the colour fringe, the scanlines and, at
+- **Pixel level.** A slider (in Settings) runs from Crisp to Retro; Soft is the
+  default, and whoever still had the old default, Arcade, was moved to it once.
+  It sets the sky's resolution, the glass curve, the colour fringe, the scanlines and, at
   the top two levels, a screen-wide snap to the cards' own pixel grid.
 - **Table.** A pixel astrolabe whose needle swings to whoever plays; each
   player is a constellation of eight stars, one lit per trick won (or per card
@@ -158,6 +159,34 @@ copies a spoiler-free result and a link, `?hand=<date>.<points>`. A newcomer who
 opens it gets the warm-up first, then that hand. Changing `dailyDeal`, or the
 model, changes what old links lead to.
 
+## The rivals
+
+`ui/faces.tsx` draws Nadia, Karim and Sofia as 20 × 20 pixel heads with six
+moods each (calm, think, happy, hurt, smug, mad). Their face looks out of a
+window in their name plate: it thinks on their turn, looks smug while they wear
+the crown, blinks, and jumps when something happens to them. People in an online
+room have no face.
+
+`game/rivals.ts` decides who reacts to what: a costly trick, a sweep, becoming
+master, going out first, the player taking the lead. It also keeps how past
+matches against each of them went (`lagrande.rivals.v1`), so the first words of
+a match can be about the last one. Lines are in `i18n/talk.ts`, in all six
+languages. The rules that keep it from getting tiresome:
+
+- at least 11 seconds between two remarks, unless it is a big moment;
+- nothing while a panel is open, in the guided game or in the lessons;
+- the nudge to a slow player comes once per match, and never with full card help;
+- bubbles never take a click, and hang clear of the cards in play;
+- "Rivals talk" in Settings turns the words off. The faces stay.
+
+They react only to what everybody at the table saw, so a face never gives away
+a hidden card. To add a line, add it to `talk.ts`; to add a moment, add it to
+`Line` there and call it from `Characters`.
+
+Each rival also plays in character (`crates/core/src/target.rs`): the hunter
+goes for the leader, the grudge for whoever last gave him points, the trickster
+for the master. That is taste, not strength. Strength is the level:
+
 ## Opponents
 
 | Level | Bot | Notes |
@@ -184,6 +213,7 @@ client/
     │   ├── guide.ts           the guided first game: its deals and its live tips
     │   ├── aids.ts            card help: winning card, verdict per card, line of strength
     │   ├── coach.ts           the owl: reads a deal, picks the lesson, keeps the stars
+    │   ├── rivals.ts         the three rivals: what they react to, say and remember
     │   ├── daily.ts           tonight's hand: its deal, the streak, challenge links
     │   ├── model.ts           what the table draws, built from a PlayerView
     │   └── cards.ts           card helpers, sorting, penalty cards, short rule texts
@@ -193,7 +223,8 @@ client/
     │   ├── pixel.ts           palette, glyph bitmaps, pixel texture helpers
     │   └── fx.ts              nebula shader and CRT filter
     ├── audio/sound.ts         Howler.js sound effects
-    └── ui/                    React: menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
+    ├── i18n/                  the six languages; talk.ts holds the rivals' lines
+    └── ui/                    React: faces.tsx (the rivals' portraits), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
 ```
 
 **One protocol.** The engine speaks JSON: `{"cmd":"act","action":{…}}` in,

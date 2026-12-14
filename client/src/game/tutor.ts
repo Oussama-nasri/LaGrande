@@ -7,6 +7,7 @@ import type { Table } from "../table/Table";
 import { play } from "../audio/sound";
 import { SUIT_SYMBOL, TRICK_ORDER, cardLabel, rankOf, suitOf } from "./cards";
 import type { LastTrick, Passing, TableModel } from "./model";
+import { rivalsAt } from "./rivals";
 import { ladderPassing, legalForLadder, legalForTrick, trickPoints, trickWinner } from "./rules";
 import { LESSONS, type Lesson, type Step, type StepLog } from "./lessons";
 import { localLesson, t } from "../i18n";
@@ -429,6 +430,7 @@ export class Tutor {
       tricksWon: [...this.tricksWon],
       finished: [],
       totals: [0, 0, 0, 0],
+      rivals: rivalsAt(null),
       marks: [null, null, null, null],
       toPlay: this.toPlay,
       playable,

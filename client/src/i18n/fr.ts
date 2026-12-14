@@ -163,6 +163,10 @@ export const fr: Catalog = {
   "real.aces": "Joue un as, puis rejoue.",
   "real.master": "Choisis un jeu et finis-le avec 0 ou moins.",
 
+  // ---------- the rivals (their lines are in talk.ts) ----------
+  "talk.label": "Les rivaux parlent",
+  "rivals.record": (name: string, ahead: number, behind: number) => `Toi ${ahead} – ${behind} ${name}`,
+
   "diff.easy": "Apprenti",
   "diff.medium": "Navigateur",
   "diff.hard": "Astronome",

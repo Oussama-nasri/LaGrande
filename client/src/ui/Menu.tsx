@@ -7,6 +7,7 @@ import { cardImage } from "../table/cardArt";
 import { t } from "../i18n";
 import { ChallengeCard, NightButton, OwlOffer } from "./owl";
 import { Rich } from "../i18n/Rich";
+import { Rivals } from "./rivals";
 
 const DIFFICULTIES: { id: Difficulty; stars: number; tone: string }[] = [
   { id: "easy", stars: 1, tone: "cyan" },
@@ -91,6 +92,7 @@ export function Menu({ controller, snap, onRules, onSettings }: { controller: Co
 
           <div className="field rivals-field">
             <span className="label">{t("menu.opponents")}</span>
+            <Rivals snap={snap} />
             <div className="rank-row" role="radiogroup" aria-label={t("menu.difficulty")}>
               {DIFFICULTIES.map((d) => (
                 <button

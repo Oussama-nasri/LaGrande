@@ -1,3 +1,6 @@
+import { Characters } from "../game/rivals";
+import { Face } from "./faces";
+import { Word } from "./rivals";
 import { useEffect, useState, type CSSProperties } from "react";
 import type { Contract } from "../engine/protocol";
 import type { Controller, DealResult, Snapshot } from "../game/controller";
@@ -79,6 +82,7 @@ export function DealResultPanel({ controller, snap, result, onContinue }: { cont
   const worst = Math.max(...totals);
   const last = result.dealNumber >= MARKS_FROM_DEAL && totals.filter((p) => p === worst).length === 1 ? totals.indexOf(worst) : null;
   const mine = totals[snap.me];
+  const rivals = controller.rivals;
   const goal = result.dealNumber < result.totalDeals ? RESET_TOTALS.find((r) => mine < r && r - mine <= NEAR_RESET) : undefined;
   return (
     <div className="scrim">
@@ -111,9 +115,17 @@ export function DealResultPanel({ controller, snap, result, onContinue }: { cont
               return (
               <tr key={seat} className={seat === snap.me ? "me" : ""}>
                 <td>
-                  {mark ? <span className="mark" title={t(`mark.${mark}`)}><PixelArt art={MARK_ART[mark]} size={2} /></span> : seat === last ? <Sticker id="potato" size={1} /> : <span className="no-sticker" />}
-                  {snap.names[seat]}
-                  {seat === result.master && <span className="tag">{t("result.masterTag")}</span>}
+                  <div className="result-who">
+                    {/* The sign sits on the face's shoulder, as on the table. */}
+                    <span className={`seat-badge${rivals[seat] === null ? " bare" : ""}`}>
+                      {rivals[seat] !== null && <Face who={rivals[seat]} mood={Characters.dealMood(result.points, seat)} size={1.5} />}
+                      {mark ? <span className="mark" title={t(`mark.${mark}`)}><PixelArt art={MARK_ART[mark]} size={2} /></span> : seat === last && <Sticker id="potato" size={1} />}
+                    </span>
+                    <span className="result-name">
+                      {snap.names[seat]}
+                      {seat === result.master && <span className="tag">{t("result.masterTag")}</span>}
+                    </span>
+                  </div>
                 </td>
                 <td className={pointsClass(result.points[seat])}>{fmt(result.points[seat])}</td>
                 <td className="total">{reset && <s className="reset-from">{reset.from}</s>}{result.totals[seat]}</td>
@@ -123,6 +135,7 @@ export function DealResultPanel({ controller, snap, result, onContinue }: { cont
           </tbody>
         </table>
         {goal !== undefined && <p className="near-reset">{t("result.nearReset", mine, goal)}</p>}
+        {result.word && <Word word={result.word} mood={Characters.dealMood(result.points, result.word.seat)} />}
         {result.advice && <DealAdvice controller={controller} advice={result.advice} points={result.points[snap.me]} contract={result.contract} />}
         <button className="btn primary" autoFocus onClick={onContinue}>
           {result.dealNumber >= result.totalDeals ? t("result.final") : t("result.next")} <kbd>Enter</kbd>
@@ -203,6 +216,7 @@ export function MatchEndPanel({
             })}
           </ol>
         )}
+        {snap.matchEnd!.word && <Word word={snap.matchEnd!.word} mood={winners.includes(snap.matchEnd!.word.seat) ? "happy" : "hurt"} />}
         {snap.matchReport && <MatchReportBlock report={snap.matchReport} onStats={onStats} />}
         {!snap.online && snap.settings.help !== "off" && <OwlOffer controller={controller} snap={snap} stars={false} />}
         <div className="row-actions">
