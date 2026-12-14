@@ -164,6 +164,9 @@ code or link, up to three friends join, and bots take the empty seats.
   reload or a dropped network the client sends `rejoin` and gets the match as
   it stands. A player away for 30 seconds can have a bot play for them (the
   others choose); they take the seat back when they return.
+- **Faces:** a player's face travels as a short code next to their name. The
+  server cannot read it: it only checks that it is at most 40 lowercase letters
+  and digits, and the browsers turn anything they do not know into a default.
 - **Pacing:** the server plays bots at once, and each browser animates the
   steps at its own speed. No timers run on the server.
 - **Protocol:** `protocol.rs`, mirrored in `client/src/engine/protocol.ts`.

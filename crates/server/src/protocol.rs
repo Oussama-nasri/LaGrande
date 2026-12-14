@@ -15,9 +15,21 @@ use serde::{Deserialize, Serialize};
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ClientMsg {
     /// Opens a new room with the sender in seat 0, as its host.
-    Create { name: String },
+    Create {
+        name: String,
+        /// The face they made, as a short code only browsers can read.
+        #[serde(default)]
+        face: String,
+    },
     /// Takes the first free seat of a room that has not started.
-    Join { room: String, name: String },
+    Join {
+        room: String,
+        name: String,
+        #[serde(default)]
+        face: String,
+    },
+    /// The sender changed their face.
+    Face { face: String },
     /// Takes back a seat after a lost connection or a page reload.
     Rejoin { room: String, token: String },
     /// The host starts the match (or a rematch). Empty seats get bots.
@@ -107,6 +119,9 @@ pub struct SeatInfo {
     pub kind: SeatKind,
     /// The player's name; bots are named by each browser in its own language.
     pub name: Option<String>,
+    /// The player's face code, if they made one; bots have their own faces.
+    #[serde(default)]
+    pub face: Option<String>,
     pub connected: bool,
     /// How long ago the player lost their connection, in milliseconds.
     pub away_ms: Option<u64>,

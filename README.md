@@ -198,6 +198,10 @@ Every rule, with all the edge cases: **[docs/RULES.md](docs/RULES.md)**.
 - **Juice everywhere.** Cards sway, tilt and land with a punch. Penalty cards
   shake the table, and a grand sweep sets off a celebration. A CRT shader and
   scanlines sit over everything, and you choose how strong they are.
+- **Your own face.** Make a pixel portrait of yourself: hair, skin, glasses,
+  headwear, beard and much more, and one of six characters that decides how you
+  take a win or a bad hand. It blinks, thinks, winces and gloats on your plate,
+  and friends see it in online rooms.
 - **Three rivals with faces and tempers.** They blink, gloat, sulk, talk back
   and remember who won last time:
   - **Nadia, the Hunter.** Cool and precise. She goes after whoever leads.

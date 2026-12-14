@@ -9,6 +9,10 @@ import { MARK_ART } from "../game/marks";
 import { PixelArt } from "./icons";
 import { Rich } from "../i18n/Rich";
 import { play } from "../audio/sound";
+import { faceWords } from "../i18n/face";
+import { decode } from "./avatar";
+import { OwnFace } from "./facemaker";
+import { Face } from "./faces";
 
 function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   return (
@@ -46,7 +50,7 @@ export function ScoreSheet({ controller, snap, onClose }: { controller: Controll
                 <th>#</th>
                 <th>{t("sheet.master")}</th>
                 <th>{t("sheet.game")}</th>
-                {snap.names.map((n, i) => <th key={i} className={i === snap.me ? "me" : ""}>{n}</th>)}
+                {snap.names.map((n, i) => <th key={i} className={i === snap.me ? "me" : ""}>{controller.faces[i] !== null && <Face who={controller.faces[i]} size={1.5} />}{n}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -178,8 +182,9 @@ export function LastTrickModal({ snap, trick, onClose }: { snap: Snapshot; trick
   );
 }
 
-export function SettingsModal({ controller, snap, onClose }: { controller: Controller; snap: Snapshot; onClose: () => void }) {
+export function SettingsModal({ controller, snap, onClose, onFace }: { controller: Controller; snap: Snapshot; onClose: () => void; onFace: () => void }) {
   const s = snap.settings;
+  const words = faceWords();
   return (
     <Modal title={t("settings.title")} onClose={onClose}>
       <div className="settings">
@@ -187,6 +192,13 @@ export function SettingsModal({ controller, snap, onClose }: { controller: Contr
           <span>{t("menu.name")}</span>
           <input type="text" value={s.name} maxLength={14} onChange={(e) => controller.updateSettings({ name: e.target.value })} placeholder={playerName("")} dir="auto" />
         </label>
+        <div className="setting">
+          <span>{words.title}</span>
+          <button type="button" className="face-setting" onClick={onFace}>
+            <OwnFace code={s.face} size={2} />
+            {decode(s.face) ? words.edit : words.make}
+          </button>
+        </div>
         <label className="setting">
           <span>{t("settings.volume")}</span>
           <input

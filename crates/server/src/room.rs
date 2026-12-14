@@ -27,6 +27,8 @@ pub type ConnId = String;
 pub const TAKEOVER_AFTER_MS: u64 = 30_000;
 /// Rooms untouched this long are deleted (DynamoDB's TTL does it in production).
 pub const ROOM_TTL_SECS: u64 = 24 * 60 * 60;
+/// Longest face code. A face is at most one character for each of its parts.
+const MAX_FACE: usize = 40;
 /// Longest player name, in characters.
 pub const MAX_NAME: usize = 14;
 
@@ -99,6 +101,9 @@ pub enum SeatState {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Human {
     pub name: String,
+    /// The code of the face they made (see [`clean_face`]).
+    #[serde(default)]
+    pub face: Option<String>,
     /// Proves the seat is theirs when they reconnect. Empty once they left.
     pub token: String,
     pub conn: Option<ConnId>,
@@ -158,17 +163,28 @@ pub fn clean_name(name: &str) -> Result<String, Failure> {
     Ok(name.trim().to_string())
 }
 
+/// Keeps a face code only if it looks like one. The browsers read it: the
+/// server just makes sure nothing else travels in its place.
+pub fn clean_face(face: &str) -> Option<String> {
+    let fits = (1..=MAX_FACE).contains(&face.len());
+    let plain = face
+        .bytes()
+        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit());
+    (fits && plain).then(|| face.to_string())
+}
+
 impl Room {
     /// A new room with its creator in seat 0, as host.
     pub fn create(
         code: String,
         name: &str,
+        face: &str,
         conn: &ConnId,
         token: String,
         now: u64,
     ) -> Result<(Room, Effects), Failure> {
         let mut seats = vec![SeatState::Empty; NUM_PLAYERS];
-        seats[0] = SeatState::Human(Human::new(clean_name(name)?, token.clone(), conn));
+        seats[0] = SeatState::Human(Human::new(clean_name(name)?, face, token.clone(), conn));
         let mut room = Room {
             code,
             host: 0,
@@ -261,6 +277,7 @@ impl Room {
                 SeatState::Empty => SeatInfo {
                     kind: SeatKind::Empty,
                     name: None,
+                    face: None,
                     connected: false,
                     away_ms: None,
                     standin: false,
@@ -268,6 +285,7 @@ impl Room {
                 SeatState::Bot => SeatInfo {
                     kind: SeatKind::Bot,
                     name: None,
+                    face: None,
                     connected: true,
                     away_ms: None,
                     standin: false,
@@ -275,6 +293,7 @@ impl Room {
                 SeatState::Human(h) => SeatInfo {
                     kind: SeatKind::Human,
                     name: Some(h.name.clone()),
+                    face: h.face.clone(),
                     connected: h.conn.is_some(),
                     away_ms: h.away_since.map(|t| now.saturating_sub(t)),
                     standin: h.standin,
@@ -297,9 +316,21 @@ impl Room {
         }
     }
 
+    /// A player's new face, shown to everyone at once.
+    pub fn set_face(&mut self, seat: Seat, face: &str, now: u64) -> Effects {
+        if let SeatState::Human(h) = &mut self.seats[seat] {
+            h.face = clean_face(face);
+        }
+        self.touch(now);
+        let mut fx = Effects::default();
+        self.announce(now, &mut fx);
+        fx
+    }
+
     pub fn join(
         &mut self,
         name: &str,
+        face: &str,
         conn: &ConnId,
         token: String,
         now: u64,
@@ -311,7 +342,7 @@ impl Room {
         let seat = (0..NUM_PLAYERS)
             .find(|&s| self.seats[s] == SeatState::Empty)
             .ok_or((ErrorCode::RoomFull, "this room is full".to_string()))?;
-        self.seats[seat] = SeatState::Human(Human::new(name, token.clone(), conn));
+        self.seats[seat] = SeatState::Human(Human::new(name, face, token.clone(), conn));
         self.touch(now);
         let mut fx = Effects::default();
         fx.bind.push((conn.clone(), seat));
@@ -628,9 +659,10 @@ impl Room {
 }
 
 impl Human {
-    fn new(name: String, token: String, conn: &ConnId) -> Human {
+    fn new(name: String, face: &str, token: String, conn: &ConnId) -> Human {
         Human {
             name,
+            face: clean_face(face),
             token,
             conn: Some(conn.clone()),
             away_since: None,

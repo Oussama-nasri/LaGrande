@@ -135,11 +135,12 @@ async fn route<S: Store, R: Rng + Send>(
             to: conn.clone(),
             msg: ServerMsg::Pong,
         }],
-        ClientMsg::Create { name } => {
+        ClientMsg::Create { name, face } => {
             let mut out = leave_current(store, bots, conn, now).await?;
             for _ in 0..ATTEMPTS {
                 let code = room_code(rng);
-                let (room, fx) = match Room::create(code, &name, conn, seat_token(rng), now) {
+                let token = seat_token(rng);
+                let (room, fx) = match Room::create(code, &name, &face, conn, token, now) {
                     Ok(made) => made,
                     Err((code, message)) => return Ok(reply(conn, code, message)),
                 };
@@ -160,12 +161,12 @@ async fn route<S: Store, R: Rng + Send>(
             ));
             out
         }
-        ClientMsg::Join { room, name } => {
+        ClientMsg::Join { room, name, face } => {
             let mut out = leave_current(store, bots, conn, now).await?;
             let token = seat_token(rng);
             out.extend(
                 update(store, &normalize_code(&room), conn, |r| {
-                    r.join(&name, conn, token.clone(), now)
+                    r.join(&name, &face, conn, token.clone(), now)
                 })
                 .await?,
             );
@@ -191,6 +192,7 @@ async fn route<S: Store, R: Rng + Send>(
                 ClientMsg::Hint => r.hint(seat, conn),
                 ClientMsg::History => r.history(conn),
                 ClientMsg::Takeover { seat: target } => r.takeover(seat, *target, bots, now),
+                ClientMsg::Face { face } => Ok(r.set_face(seat, face, now)),
                 ClientMsg::Leave => Ok(r.leave(seat, bots, now)),
                 _ => unreachable!("handled above"),
             })

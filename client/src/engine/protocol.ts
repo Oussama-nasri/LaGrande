@@ -146,8 +146,9 @@ export type Request =
 // ---------------------------------------------------------------------------
 
 export type ClientMsg =
-  | { type: "create"; name: string }
-  | { type: "join"; room: string; name: string }
+  | { type: "create"; name: string; face: string }
+  | { type: "join"; room: string; name: string; face: string }
+  | { type: "face"; face: string }
   | { type: "rejoin"; room: string; token: string }
   | { type: "start"; quick: boolean }
   | { type: "act"; action: Action }
@@ -163,6 +164,8 @@ export interface SeatInfo {
   kind: SeatKind;
   /** Bots have none: each browser names them in its own language. */
   name: string | null;
+  /** The code of the face they made, if any. Servers from before faces send none. */
+  face?: string | null;
   connected: boolean;
   /** How long ago the player lost their connection, when the message was sent. */
   away_ms: number | null;

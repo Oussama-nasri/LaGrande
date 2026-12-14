@@ -82,7 +82,7 @@ export function DealResultPanel({ controller, snap, result, onContinue }: { cont
   const worst = Math.max(...totals);
   const last = result.dealNumber >= MARKS_FROM_DEAL && totals.filter((p) => p === worst).length === 1 ? totals.indexOf(worst) : null;
   const mine = totals[snap.me];
-  const rivals = controller.rivals;
+  const faces = controller.faces;
   const goal = result.dealNumber < result.totalDeals ? RESET_TOTALS.find((r) => mine < r && r - mine <= NEAR_RESET) : undefined;
   return (
     <div className="scrim">
@@ -117,8 +117,8 @@ export function DealResultPanel({ controller, snap, result, onContinue }: { cont
                 <td>
                   <div className="result-who">
                     {/* The sign sits on the face's shoulder, as on the table. */}
-                    <span className={`seat-badge${rivals[seat] === null ? " bare" : ""}`}>
-                      {rivals[seat] !== null && <Face who={rivals[seat]} mood={Characters.dealMood(result.points, seat)} size={1.5} />}
+                    <span className={`seat-badge${faces[seat] === null ? " bare" : ""}`}>
+                      {faces[seat] !== null && <Face who={faces[seat]} mood={Characters.dealMood(result.points, seat)} size={1.5} />}
                       {mark ? <span className="mark" title={t(`mark.${mark}`)}><PixelArt art={MARK_ART[mark]} size={2} /></span> : seat === last && <Sticker id="potato" size={1} />}
                     </span>
                     <span className="result-name">
@@ -163,6 +163,7 @@ export function MatchEndPanel({
   const { totals, winners } = snap.matchEnd!;
   const rest = [0, 1, 2, 3].filter((s) => !winners.includes(s)).sort((a, b) => totals[a] - totals[b]);
   const won = winners.includes(snap.me);
+  const faces = controller.faces;
   // Last place is revealed first, the king at the end.
   const step = (n: number) => ({ "--reveal": `${0.35 + n * REVEAL_S}s` }) as CSSProperties;
   const crowning = rest.length;
@@ -187,6 +188,9 @@ export function MatchEndPanel({
             {winners.map((w) => <Sticker key={w} id="king" size={winners.length > 2 ? 3 : 5} />)}
           </div>
           <div className="eyebrow">{winners.length > 1 ? t("end.shared") : t("end.hail")}</div>
+          <div className="king-faces">
+            {winners.map((s) => faces[s] !== null && <Face key={s} who={faces[s]} mood="happy" size={3} />)}
+          </div>
           <h2 className="finale-title">{won && winners.length === 1 ? t("end.youKing") : winners.map((w) => snap.names[w]).join(" & ")}</h2>
           <div className="king-line">
             <span className="king-title">{t("title.king")}</span>
@@ -201,7 +205,10 @@ export function MatchEndPanel({
               const place = placeOf(totals, seat);
               return (
                 <li key={seat} className={`court-card p${place}${seat === snap.me ? " me" : ""}`} style={step(rest.length - 1 - i)}>
-                  <Sticker id={id} size={3} />
+                  <div className="court-art">
+                    <Sticker id={id} size={3} />
+                    {faces[seat] !== null && <Face who={faces[seat]} mood={place === 4 ? "mad" : place === 3 ? "hurt" : "think"} size={2} />}
+                  </div>
                   <div className="court-text">
                     <div className="court-who">
                       <span className="place">{t("ordinal", place)}</span>

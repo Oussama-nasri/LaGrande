@@ -31,7 +31,8 @@ import { GUIDE_DEALS, guideTip, type GuideView } from "./guide";
 import { Tutor, type LessonView } from "./tutor";
 import { LESSONS } from "./lessons";
 import { Characters, TEMPERS, forget, loadPast, remember, rivalsAt, thinking, type Past, type Remark } from "./rivals";
-import type { Rival } from "../ui/faces";
+import type { Rival, Who } from "../ui/faces";
+import { decode } from "../ui/avatar";
 import { StatsKeeper, type MatchReport, type Stats } from "./stats";
 
 export type Difficulty = "easy" | "medium" | "hard";
@@ -43,6 +44,8 @@ export interface Settings {
   volume: number;
   muted: boolean;
   name: string;
+  /** The code of the face the player made (see ui/avatar.ts), or empty. */
+  face: string;
   /** How pixelated the screen looks, 0 (crisp) to 4 (very coarse). */
   pixel: number;
   /** The default look became softer once; see loadSettings. */
@@ -218,7 +221,7 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 function loadSettings(): Settings {
   // The language follows the browser until the player picks one.
-  const defaults: Settings = { difficulty: "medium", speed: "normal", volume: 0.8, muted: false, name: "", pixel: 1, softened: true, talk: true, lang: browserLang(), met: false, help: "full", seen: [], faded: false };
+  const defaults: Settings = { difficulty: "medium", speed: "normal", volume: 0.8, muted: false, name: "", face: "", pixel: 1, softened: true, talk: true, lang: browserLang(), met: false, help: "full", seen: [], faded: false };
   let s = defaults;
   let softened = false;
   try {
@@ -349,6 +352,7 @@ export class Controller {
     this.tutor = new Tutor({
       table,
       names: () => this.snap.names.length ? this.snap.names : this.namesFor(),
+      faces: () => this.faces,
       show: (lesson) => this.set({ lesson, passing: lesson?.passing ?? null }),
       notice: (text, duration) => this.notice(text, duration),
       banner: (title, sub) => this.showBanner(title, sub),
@@ -367,6 +371,15 @@ export class Controller {
     this.snap.coach = this.owl.state;
     // Lessons finished before the achievements existed still count.
     this.announce(this.keeper.lessons(this.snap.lessonsDone.length));
+  }
+
+  /** Puts new faces on the plates of a game in play. */
+  private showFaces() {
+    if (!this.model || this.snap.screen !== "game") return;
+    const faces = this.faces;
+    if (faces.every((f, i) => f === this.model!.faces[i])) return;
+    this.model = { ...this.model, faces };
+    void this.table.render(this.model);
   }
 
   // --- stats and achievements ---
@@ -550,6 +563,11 @@ export class Controller {
       return;
     }
     this.set({ settings });
+    if (patch.face !== undefined) {
+      // Friends see the new face too: the room tells everybody.
+      if (this.online && this.snap.online?.room) this.online.send({ type: "face", face: settings.face });
+      else this.showFaces();
+    }
     if (patch.help && this.model && this.snap.screen === "game") {
       this.model = { ...this.model, help: patch.help === "off" ? undefined : patch.help };
       void this.table.render(this.model);
@@ -573,6 +591,13 @@ export class Controller {
   /** Who sits where, by seat: the rivals, and null for people. */
   get rivals(): (Rival | null)[] {
     return rivalsAt(this.online ? this.snap.online?.room ?? null : null);
+  }
+
+  /** Whose face shows at each seat: the rivals', and people's own. */
+  get faces(): (Who | null)[] {
+    const room = this.online ? this.snap.online?.room ?? null : null;
+    const own = (code: string | null | undefined) => (code && decode(code) ? code : null);
+    return this.rivals.map((rival, seat) => rival ?? own(room ? room.seats[seat].face : this.snap.settings.face));
   }
 
   private namesFor(): string[] {
@@ -822,7 +847,7 @@ export class Controller {
 
   /** The table's model of a view. The guided game does not mention masters. */
   private modelOf(view: PlayerView): TableModel {
-    const m = modelFromView(view, this.snap.names, this.rivals);
+    const m = modelFromView(view, this.snap.names, this.faces);
     if (this.snap.guide) m.hideMaster = true;
     const help = this.help;
     if (help !== "off") m.help = help;
@@ -1447,7 +1472,7 @@ export class Controller {
     if (!name || !this.online) return;
     play("click");
     this.patchOnline({ pending: "create" });
-    this.online.send({ type: "create", name });
+    this.online.send({ type: "create", name, face: this.snap.settings.face });
   }
 
   joinRoom(code: string) {
@@ -1456,7 +1481,7 @@ export class Controller {
     if (!name || !this.online || !room) return;
     play("click");
     this.patchOnline({ pending: "join", code: room });
-    this.online.send({ type: "join", room, name });
+    this.online.send({ type: "join", room, name, face: this.snap.settings.face });
   }
 
   startOnline(quick: boolean) {
@@ -1521,7 +1546,10 @@ export class Controller {
       case "room": {
         const { type: _, ...room } = msg;
         this.patchOnline({ room, receivedAt: Date.now() });
-        if (this.snap.screen === "game") this.set({ names: this.onlineNames(room) });
+        if (this.snap.screen === "game") {
+          this.set({ names: this.onlineNames(room) });
+          this.showFaces();
+        }
         return;
       }
       case "started": {

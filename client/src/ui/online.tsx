@@ -3,6 +3,9 @@ import type { Controller, OnlineView, Snapshot } from "../game/controller";
 import type { RoomInfo } from "../engine/protocol";
 import { playerName, t } from "../i18n";
 import { rivalsAt } from "../game/rivals";
+import { faceWords } from "../i18n/face";
+import { decode } from "./avatar";
+import { OwnFace } from "./facemaker";
 import { Face } from "./faces";
 import { Spark } from "./icons";
 
@@ -38,7 +41,7 @@ function LinkStatus({ controller, online }: { controller: Controller; online: On
 }
 
 /** The friends screen: open or join a room, then wait in it for the host to start. */
-export function OnlineScreen({ controller, snap }: { controller: Controller; snap: Snapshot }) {
+export function OnlineScreen({ controller, snap, onFace }: { controller: Controller; snap: Snapshot; onFace: () => void }) {
   const online = snap.online;
   if (!online) return null;
   return (
@@ -47,33 +50,40 @@ export function OnlineScreen({ controller, snap }: { controller: Controller; sna
         <div className="panel-title">{t("online.title")}</div>
         <LinkStatus controller={controller} online={online} />
         {online.room ? (
-          <Lobby controller={controller} room={online.room} online={online} />
+          <Lobby controller={controller} room={online.room} online={online} onFace={onFace} />
         ) : (
-          <EntryForm controller={controller} snap={snap} online={online} />
+          <EntryForm controller={controller} snap={snap} online={online} onFace={onFace} />
         )}
       </section>
     </div>
   );
 }
 
-function EntryForm({ controller, snap, online }: { controller: Controller; snap: Snapshot; online: OnlineView }) {
+function EntryForm({ controller, snap, online, onFace }: { controller: Controller; snap: Snapshot; online: OnlineView; onFace: () => void }) {
+  const words = faceWords();
   const [code, setCode] = useState(online.code);
   useEffect(() => setCode(online.code), [online.code]);
   const ready = online.link === "open" && !online.pending;
   return (
     <>
       <p className="online-intro">{t("online.intro")}</p>
-      <label className="field">
-        <span className="label">{t("menu.name")}</span>
-        <input
-          value={snap.settings.name}
-          maxLength={14}
-          onChange={(e) => controller.updateSettings({ name: e.target.value })}
-          placeholder={playerName("")}
-          dir="auto"
-          autoFocus={!snap.settings.name}
-        />
-      </label>
+      {/* Who friends will see: a face and a name. */}
+      <div className="who-am-i">
+        <button type="button" className="face-btn" onClick={onFace} title={decode(snap.settings.face) ? words.edit : words.make} aria-label={decode(snap.settings.face) ? words.edit : words.make}>
+          <OwnFace code={snap.settings.face} size={3} />
+        </button>
+        <label className="field">
+          <span className="label">{t("menu.name")}</span>
+          <input
+            value={snap.settings.name}
+            maxLength={14}
+            onChange={(e) => controller.updateSettings({ name: e.target.value })}
+            placeholder={playerName("")}
+            dir="auto"
+            autoFocus={!snap.settings.name}
+          />
+        </label>
+      </div>
       <button className="btn primary big wide" disabled={!ready} onClick={() => controller.createRoom()}>
         {t("online.create")}
       </button>
@@ -108,7 +118,8 @@ function EntryForm({ controller, snap, online }: { controller: Controller; snap:
   );
 }
 
-function Lobby({ controller, room, online }: { controller: Controller; room: RoomInfo; online: OnlineView }) {
+function Lobby({ controller, room, online, onFace }: { controller: Controller; room: RoomInfo; online: OnlineView; onFace: () => void }) {
+  const words = faceWords();
   const [quick, setQuick] = useState(true);
   const me = room.you;
   const isHost = room.host === me;
@@ -138,6 +149,12 @@ function Lobby({ controller, room, online }: { controller: Controller; room: Roo
             <li key={i} className={`seat-row ${seat.kind}${i === me ? " me" : ""}${seat.kind === "human" && !seat.connected ? " away" : ""}`}>
               <span className="seat-no">{i + 1}</span>
               {rival !== null && <Face who={rival} size={1.5} />}
+              {seat.kind === "human" && i !== me && <OwnFace code={seat.face ?? ""} size={1.5} />}
+              {i === me && (
+                <button type="button" className="face-btn small" onClick={onFace} title={words.edit} aria-label={words.edit}>
+                  <OwnFace code={seat.face ?? ""} size={1.5} />
+                </button>
+              )}
               <span className="seat-name" dir="auto">
                 {seat.kind === "human" ? seat.name : t("online.empty")}
               </span>

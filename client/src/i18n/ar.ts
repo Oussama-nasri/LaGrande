@@ -22,7 +22,7 @@ export const ar: Catalog = {
   "menu.tagline2": "اجمع *أقلّ* ما يمكن من النقاط.",
   "menu.newMatch": "مباراة جديدة",
   "menu.name": "اسمك",
-  "menu.opponents": "الخصوم",
+  "menu.table": "حول الطاولة",
   "menu.difficulty": "المستوى",
   "menu.speed": "السرعة",
   "menu.play": "العب",

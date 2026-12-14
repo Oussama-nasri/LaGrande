@@ -437,3 +437,36 @@ fn a_short_match_then_a_rematch() {
     let got = h.send("a", json!({ "type": "start" }));
     assert_eq!(last_state(&got).unwrap().view.total_deals, 32);
 }
+
+/// The faces on the seats, in the last seating `conn` was told.
+fn faces(h: &mut Harness, conn: &str) -> Vec<Option<String>> {
+    match h.take(conn).pop() {
+        Some(ServerMsg::Room(info)) => info.seats.into_iter().map(|s| s.face).collect(),
+        other => panic!("expected the seating, got {other:?}"),
+    }
+}
+
+#[test]
+fn faces_travel_with_their_owners() {
+    let mut h = Harness::new();
+    let got = h.send(
+        "a",
+        json!({ "type": "create", "name": "Ana", "face": "12a4" }),
+    );
+    let ServerMsg::Joined { room, .. } = &got[0] else {
+        panic!("{got:?}")
+    };
+    // A browser from before faces sends none; whatever is not a code is dropped.
+    h.send("b", json!({ "type": "join", "room": room, "name": "Ben" }));
+    h.send(
+        "c",
+        json!({ "type": "join", "room": room, "name": "Cleo", "face": "<b>hi</b>" }),
+    );
+    assert_eq!(faces(&mut h, "a"), [Some("12a4".into()), None, None, None]);
+    // A new face shows at once, to everybody.
+    h.send("b", json!({ "type": "face", "face": "1zz" }));
+    assert_eq!(faces(&mut h, "a")[1].as_deref(), Some("1zz"));
+    assert_eq!(faces(&mut h, "c")[1].as_deref(), Some("1zz"));
+    h.send("b", json!({ "type": "face", "face": "x".repeat(41) }));
+    assert_eq!(faces(&mut h, "a")[1], None);
+}

@@ -16,7 +16,7 @@ export const en = {
   "menu.tagline2": "Take as *few* points as you can.",
   "menu.newMatch": "New match",
   "menu.name": "Your name",
-  "menu.opponents": "Opponents",
+  "menu.table": "At the table",
   "menu.difficulty": "Difficulty",
   "menu.speed": "Speed",
   "menu.play": "Play",

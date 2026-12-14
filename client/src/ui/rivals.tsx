@@ -4,8 +4,11 @@ import { useState, type CSSProperties } from "react";
 import type { Difficulty, Snapshot, Speech } from "../game/controller";
 import type { Remark } from "../game/rivals";
 import { play } from "../audio/sound";
-import { botNames, lang, t } from "../i18n";
+import { botNames, lang, playerName, t } from "../i18n";
+import { faceWords } from "../i18n/face";
 import { voiceIn } from "../i18n/talk";
+import { decode } from "./avatar";
+import { OwnFace } from "./facemaker";
 import { Face, type Mood, type Rival } from "./faces";
 
 const EDGE = 8;
@@ -49,13 +52,22 @@ export function Word({ word, mood }: { word: Remark; mood: Mood }) {
 /** The better they play, the meaner they look. */
 const LOOK: Record<Difficulty, Mood> = { easy: "happy", medium: "calm", hard: "mad" };
 
-export function Rivals({ snap }: { snap: Snapshot }) {
+/** Everybody at the table: the player first, whose face is theirs to make, then the rivals. */
+export function Rivals({ snap, onFace }: { snap: Snapshot; onFace: () => void }) {
   const [open, setOpen] = useState<Rival | null>(null);
   const names = botNames();
   const look = LOOK[snap.settings.difficulty];
+  const { face, name } = snap.settings;
+  const made = !!decode(face);
+  const words = faceWords();
   return (
     <div className="foes">
       <div className="foe-row">
+        <button className={`foe own${made ? "" : " unmade"}`} onClick={onFace}>
+          <OwnFace code={face} size={3} />
+          <span className="foe-name" dir="auto">{playerName(name)}</span>
+          <span className="foe-title">{made ? words.edit : words.make}</span>
+        </button>
         {([0, 1, 2] as Rival[]).map((who) => (
           <button
             key={who}

@@ -184,8 +184,28 @@ a hidden card. To add a line, add it to `talk.ts`; to add a moment, add it to
 `Line` there and call it from `Characters`.
 
 Each rival also plays in character (`crates/core/src/target.rs`): the hunter
-goes for the leader, the grudge for whoever last gave him points, the trickster
+goes for the leader, the grudge for whoever gave him the most points in the game being played, the trickster
 for the master. That is taste, not strength. Strength is the level:
+
+## The player's own face
+
+`ui/facemaker.tsx` is the screen (a mirror that looks at the pointer, and every
+choice drawn on the face made so far). `ui/avatar.ts` draws the face and
+`ui/avatarArt.ts` holds the art: the same 20 × 20 grid as the rivals.
+
+A face is layers that stay put, then a gesture on top: brows, eyes, mouth. So
+that any mix of parts can still make every face:
+
+- Every part keeps to its rows (listed at the top of `avatarArt.ts`), and a
+  beard leaves room around the mouth.
+- Brows and lips get darker or lighter until they show on the chosen skin.
+- Glasses take part: dark ones slide down when the eyes have something to say,
+  and the monocle drops.
+- The character (`temper`) maps the six moods to gestures, in `GESTURES`.
+
+The face is saved and sent to friends as a short code, one character per part
+(`encode`/`decode`). Add new choices at the end of a list and new parts at the
+end of `PARTS`, or old codes will show somebody else.
 
 ## Opponents
 
@@ -223,8 +243,8 @@ client/
     │   ├── pixel.ts           palette, glyph bitmaps, pixel texture helpers
     │   └── fx.ts              nebula shader and CRT filter
     ├── audio/sound.ts         Howler.js sound effects
-    ├── i18n/                  the six languages; talk.ts holds the rivals' lines
-    └── ui/                    React: faces.tsx (the rivals' portraits), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
+    ├── i18n/                  the six languages; talk.ts holds the rivals' lines, face.ts the face maker's words
+    └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
 ```
 
 **One protocol.** The engine speaks JSON: `{"cmd":"act","action":{…}}` in,

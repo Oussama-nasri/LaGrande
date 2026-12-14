@@ -28,7 +28,7 @@ function Wobble({ text, className }: { text: string; className?: string }) {
   );
 }
 
-export function Menu({ controller, snap, onRules, onSettings }: { controller: Controller; snap: Snapshot; onRules: () => void; onSettings: () => void }) {
+export function Menu({ controller, snap, onRules, onSettings, onFace }: { controller: Controller; snap: Snapshot; onRules: () => void; onSettings: () => void; onFace: () => void }) {
   const s = snap.settings;
   const fresh = controller.newcomer;
   const unlocked = Object.keys(snap.stats.unlocked).length;
@@ -91,8 +91,8 @@ export function Menu({ controller, snap, onRules, onSettings }: { controller: Co
           {s.help !== "off" && <OwlOffer controller={controller} snap={snap} />}
 
           <div className="field rivals-field">
-            <span className="label">{t("menu.opponents")}</span>
-            <Rivals snap={snap} />
+            <span className="label">{t("menu.table")}</span>
+            <Rivals snap={snap} onFace={onFace} />
             <div className="rank-row" role="radiogroup" aria-label={t("menu.difficulty")}>
               {DIFFICULTIES.map((d) => (
                 <button

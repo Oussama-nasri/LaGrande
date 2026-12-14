@@ -1,8 +1,13 @@
 // The three rivals' faces: one 20×20 head each, and a 12×8 window over it for
 // every mood. The table draws them on the name plates, the menus as crisp SVG.
+// People make their own face instead (see avatar.ts); both are drawn from here.
+import { decode, drawAvatar, type Gaze } from "./avatar";
+import { BACKS } from "./avatarArt";
 
 /** 0 = Nadia the hunter, 1 = Karim the grudge, 2 = Sofia the trickster. */
 export type Rival = 0 | 1 | 2;
+/** Whose face: a rival, or the code of a face somebody made. */
+export type Who = Rival | string;
 export type Mood = "calm" | "think" | "happy" | "hurt" | "smug" | "mad";
 
 export const FACE_SIZE = 20;
@@ -20,7 +25,8 @@ const COLORS: Record<string, string>[] = [
 ];
 
 /** Behind the head, so it reads on a dark plate and on a gold one. */
-export const FACE_BACK = ["#3b3289", "#14544f", "#6b2a58"];
+const RIVAL_BACK = ["#3b3289", "#14544f", "#6b2a58"];
+export const faceBack = (who: Who): string => (typeof who === "number" ? RIVAL_BACK[who] : BACKS[decode(who)?.back ?? 0]);
 
 const HEAD: string[][] = [
   [
@@ -289,10 +295,18 @@ const EYES: [number, number][] = [[3, 4], [2, 3], [2, 4]];
 const cache = new Map<string, (string | null)[][]>();
 
 /** A face as rows of colours, null where nothing is drawn. */
-export function facePixels(who: Rival, mood: Mood, blink = false): (string | null)[][] {
-  const key = `${who}${mood}${blink}`;
+export function facePixels(who: Who, mood: Mood, blink = false, gaze: Gaze = 0): (string | null)[][] {
+  const key = `${who}${mood}${blink}${gaze}`;
   const known = cache.get(key);
   if (known) return known;
+  if (typeof who === "string") {
+    const look = decode(who);
+    const made = look ? drawAvatar(look, mood, blink, gaze) : [];
+    // The face maker tries hundreds of faces: forget them now and then.
+    if (cache.size > 600) cache.clear();
+    cache.set(key, made);
+    return made;
+  }
   const rows = HEAD[who].map((r) => [...r]);
   const [x0, y0] = WINDOW[who];
   MOODS[who][mood].forEach((row, y) => {
@@ -308,7 +322,7 @@ export function facePixels(who: Rival, mood: Mood, blink = false): (string | nul
   return out;
 }
 
-export function Face({ who, mood = "calm", size = 3, className = "" }: { who: Rival; mood?: Mood; size?: number; className?: string }) {
+export function Face({ who, mood = "calm", size = 3, className = "" }: { who: Who; mood?: Mood; size?: number; className?: string }) {
   const rects = facePixels(who, mood).flatMap((row, y) => {
     const out = [];
     for (let x = 0; x < row.length; ) {
@@ -320,7 +334,7 @@ export function Face({ who, mood = "calm", size = 3, className = "" }: { who: Ri
     return out;
   });
   return (
-    <svg viewBox={`0 0 ${FACE_SIZE} ${FACE_SIZE}`} width={FACE_SIZE * size} height={FACE_SIZE * size} shapeRendering="crispEdges" className={`face ${className}`} style={{ background: FACE_BACK[who] }} aria-hidden>
+    <svg viewBox={`0 0 ${FACE_SIZE} ${FACE_SIZE}`} width={FACE_SIZE * size} height={FACE_SIZE * size} shapeRendering="crispEdges" className={`face ${className}`} style={{ background: faceBack(who) }} aria-hidden>
       {rects}
     </svg>
   );

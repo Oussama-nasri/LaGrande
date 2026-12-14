@@ -85,6 +85,9 @@ const WORTH = 20;
 
 const pick = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
 
+/** People's own faces react as well, even if only the rivals talk. */
+const EVERYONE: Seat[] = [0, 1, 2, 3];
+
 export class Characters {
   private last = 0;
   /** The last variant used of each line, so a pair alternates. */
@@ -162,7 +165,7 @@ export class Characters {
   }
 
   sweep(seat: Seat) {
-    for (const s of this.seats) this.host.feel(s, s === seat ? "happy" : "hurt", 6000);
+    for (const s of EVERYONE) this.host.feel(s, s === seat ? "happy" : "hurt", 6000);
     this.speak(seat, "sweep", true);
   }
 
@@ -187,8 +190,8 @@ export class Characters {
   /** One word on the finished game, from whoever has the most to say. */
   afterDeal(points: number[], resets: Seat[], sweptBy: Seat | null): Remark | null {
     const { seats } = this;
+    for (const s of EVERYONE) this.host.feel(s, Characters.dealMood(points, s), 5000);
     if (!seats.length) return null;
-    for (const s of seats) this.host.feel(s, Characters.dealMood(points, s), 5000);
     const reborn = seats.find((s) => resets.includes(s));
     if (reborn !== undefined) return this.remark(reborn, "reset");
     if (sweptBy !== null) return seats.includes(sweptBy) ? this.remark(sweptBy, "good") : null;

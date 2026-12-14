@@ -17,7 +17,7 @@ export const pt: Catalog = {
   "menu.tagline2": "Pegue o *mínimo* de pontos possível.",
   "menu.newMatch": "Nova partida",
   "menu.name": "Seu nome",
-  "menu.opponents": "Adversários",
+  "menu.table": "Na mesa",
   "menu.difficulty": "Dificuldade",
   "menu.speed": "Velocidade",
   "menu.play": "Jogar",

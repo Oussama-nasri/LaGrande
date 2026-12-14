@@ -13,7 +13,8 @@ import type { Card, Contract, Seat } from "../engine/protocol";
 import type { TableModel } from "../game/model";
 import { cardCost, strongest, verdictOf, type Verdict } from "../game/aids";
 import { MARK_ART, type Mark } from "../game/marks";
-import { FACE_BACK, FACE_SIZE, facePixels, type Mood as FaceMood, type Rival } from "../ui/faces";
+import type { Gaze } from "../ui/avatar";
+import { FACE_SIZE, faceBack, facePixels, type Mood as FaceMood, type Who } from "../ui/faces";
 import { COLORS } from "../ui/icons";
 import { LADDER_ORDER, SUITS, TRICK_ORDER, rankOf, sortHand, suitOf } from "../game/cards";
 import { CARD_H, CARD_W, cardTextures, suitCanvas, type CardTextures } from "./cardArt";
@@ -327,12 +328,12 @@ function markSprite(id: keyof typeof MARK_ART): Graphics {
 }
 
 const faceTextures = new Map<string, Texture>();
-function faceTexture(who: Rival, mood: FaceMood, blink: boolean): Texture {
-  const key = `${who}${mood}${blink}`;
+function faceTexture(who: Who, mood: FaceMood, blink: boolean, gaze: Gaze): Texture {
+  const key = `${who}${mood}${blink}${gaze}`;
   let texture = faceTextures.get(key);
   if (!texture) {
     const pix = Pix.make(FACE_SIZE, FACE_SIZE);
-    facePixels(who, mood, blink).forEach((row, y) => row.forEach((c, x) => c && pix.px(x, y, c)));
+    facePixels(who, mood, blink, gaze).forEach((row, y) => row.forEach((c, x) => c && pix.px(x, y, c)));
     faceTextures.set(key, (texture = pixelTextureFrom(pix.canvas, FACE_SIZE * FACE_PIXEL)));
   }
   return texture;
@@ -366,8 +367,9 @@ class Constellation extends Container {
   private mark: Mark | null = null;
   private target = markSprite("target");
   private master = false;
-  /** The rival looking out of the plate, and how they feel for now. */
-  private rival: Rival | null = null;
+  /** Who looks out of the plate, how they feel for now, and where they look. */
+  private who: Who | null = null;
+  private gaze: Gaze = 0;
   private face = new Sprite();
   private mood: FaceMood = "calm";
   private feeling: FaceMood | null = null;
@@ -404,10 +406,11 @@ class Constellation extends Container {
     this.addChild(this.plate, this.face, this.nameText, this.totalText, this.tagText, this.target);
   }
 
-  /** Seats a rival behind this plate, or nobody. */
-  private seat(who: Rival | null) {
-    if (who === this.rival) return;
-    this.rival = who;
+  /** Seats somebody with a face behind this plate, or nobody. */
+  private seat(who: Who | null) {
+    if (who === this.who) return;
+    this.who = who;
+    this.gaze = 0;
     this.plateKey = "";
     this.feeling = null;
     this.face.visible = who !== null;
@@ -420,6 +423,8 @@ class Constellation extends Container {
     this.blink = gsap.delayedCall(2 + Math.random() * 4, () => {
       this.drawFace(true);
       this.blink = gsap.delayedCall(0.13, () => {
+        // Eyes move behind a blink, as real ones do.
+        this.gaze = Math.random() < 0.35 ? -1 : 1;
         this.drawFace();
         this.blinkSoon();
       });
@@ -427,12 +432,12 @@ class Constellation extends Container {
   }
 
   private drawFace(blink = false) {
-    if (this.rival !== null) this.face.texture = faceTexture(this.rival, this.feeling ?? this.mood, blink);
+    if (this.who !== null) this.face.texture = faceTexture(this.who, this.feeling ?? this.mood, blink, typeof this.who === "string" ? this.gaze : 0);
   }
 
   /** A passing mood, with a little jump; then back to how they usually look. */
   feel(mood: FaceMood, ms: number) {
-    if (this.rival === null) return;
+    if (this.who === null) return;
     this.calmDown?.kill();
     this.feeling = mood;
     this.drawFace();
@@ -463,7 +468,7 @@ class Constellation extends Container {
     const name = this.nameText;
     const wide = name.width / name.scale.x;
     this.fit = Math.min(1, 168 / wide);
-    const face = this.rival === null ? 0 : FACE_W;
+    const face = this.who === null ? 0 : FACE_W;
     const text = Math.round(Math.max(face ? 104 : 118, wide * this.fit + (face ? 24 : 30), total.length * 15 + 24));
     const w = text + face;
     const key = `${w}|${face}|${this.active}`;
@@ -475,9 +480,9 @@ class Constellation extends Container {
     p.roundRect(x - 3, PLATE_TOP - 3, w + 6, PLATE_H + 6, 10).fill(this.active ? PLATE.litEdge : PLATE.edge);
     p.roundRect(x, PLATE_TOP, w, PLATE_H, 8).fill(this.active ? PLATE.lit : PLATE.fill);
     // The face looks out of a window at the start of the plate, name and score beside it.
-    if (this.rival !== null) {
+    if (this.who !== null) {
       p.roundRect(x, PLATE_TOP, FACE_W, PLATE_H, 8).fill(P.ink);
-      p.roundRect(x, PLATE_TOP, FACE_W - 3, PLATE_H, 8).fill(FACE_BACK[this.rival]);
+      p.roundRect(x, PLATE_TOP, FACE_W - 3, PLATE_H, 8).fill(faceBack(this.who));
       this.face.position.set(x + (FACE_W - 3) / 2, PLATE_TOP + PLATE_H);
     }
     name.x = this.totalText.x = face / 2;
@@ -499,8 +504,8 @@ class Constellation extends Container {
   }
 
   /** `call`: the words above this player when it is their turn. */
-  update(name: string, total: number, lit: number, tags: string[], active: boolean, mark: Mark | null = null, master = false, call = "", rival: Rival | null = null) {
-    this.seat(rival);
+  update(name: string, total: number, lit: number, tags: string[], active: boolean, mark: Mark | null = null, master = false, call = "", who: Who | null = null) {
+    this.seat(who);
     this.mood = active ? "think" : mark === "crown" || mark === "blaze" ? "smug" : "calm";
     this.drawFace();
     setText(this.nameText, name);
@@ -799,11 +804,20 @@ export class Table {
     this.layout();
   }
 
+  /** The player's own plate grows with their face and name: never onto the cards, nor off the screen. */
+  private placePlates() {
+    this.plates.forEach((plate, rel) => {
+      const p = G.platePos[rel];
+      const x = rel !== 0 ? p.x : G.portrait ? Math.max(p.x, 14 + plate.reach) : Math.min(p.x, 296 - plate.reach);
+      plate.position.set(x, p.y);
+    });
+  }
+
   /** Puts the fixed scenery and every card where the current geometry wants them. */
   private placeScenery() {
     this.astrolabe.position.copyFrom(G.center);
     this.placeGlow();
-    this.plates.forEach((plate, rel) => plate.position.copyFrom(G.platePos[rel]));
+    this.placePlates();
     const alpha = this.ladderGuide.alpha;
     for (const child of this.ladderGuide.removeChildren()) child.destroy();
     this.buildLadderGuide();
@@ -1418,9 +1432,10 @@ export class Table {
         model.marks[seat],
         model.master === seat && !model.hideMaster,
         seat === model.human ? t("t.turn") : "",
-        model.rivals[seat],
+        model.faces[seat],
       );
     }
+    this.placePlates();
     this.glow(model.toPlay === model.human && model.playable !== null);
   }
 
