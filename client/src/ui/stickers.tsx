@@ -272,6 +272,9 @@ export function stickerFor(totals: number[], seat: Seat): StickerId {
   return pick === "blackhole" && totals[seat] <= 0 ? "jester" : pick;
 }
 
+/** A sticker's pixel rows and palette, for pictures drawn outside the page. */
+export const stickerArt = (id: StickerId) => ({ rows: ART[id], colors: COLORS });
+
 export function Sticker({ id, size = 4, className = "" }: { id: StickerId; size?: number; className?: string }) {
   const art = ART[id];
   const w = art[0].length, h = art.length;

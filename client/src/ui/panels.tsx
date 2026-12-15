@@ -12,6 +12,8 @@ import { play } from "../audio/sound";
 import { DealAdvice, OwlOffer } from "./owl";
 import { placeOf } from "../game/stats";
 import { gameDesc, gameName, t } from "../i18n";
+import { shareWords } from "../i18n/share";
+import { SharePreview, playLink } from "./share";
 
 /** Seconds between two reveals on the final screen. */
 const REVEAL_S = 0.75;
@@ -179,64 +181,74 @@ export function MatchEndPanel({
   // With friends, only the host starts the rematch.
   const room = snap.online?.room;
   const waiting = room && room.host !== snap.me ? room.seats[room.host]?.name ?? "" : null;
+  const [sharing, setSharing] = useState(false);
   return (
-    <div className="scrim finale-scrim">
-      <div className="panel finale" role="dialog" aria-label={t("end.aria")}>
-        <header className="crowning" style={step(crowning)}>
-          <div className="crown-rays" aria-hidden />
-          <div className="crown-stickers">
-            {winners.map((w) => <Sticker key={w} id="king" size={winners.length > 2 ? 3 : 5} />)}
-          </div>
-          <div className="eyebrow">{winners.length > 1 ? t("end.shared") : t("end.hail")}</div>
-          <div className="king-faces">
-            {winners.map((s) => faces[s] !== null && <Face key={s} who={faces[s]} mood="happy" size={3} />)}
-          </div>
-          <h2 className="finale-title">{won && winners.length === 1 ? t("end.youKing") : winners.map((w) => snap.names[w]).join(" & ")}</h2>
-          <div className="king-line">
-            <span className="king-title">{t("title.king")}</span>
-            <span className="king-points">{t("t.pts", totals[winners[0]])}</span>
-          </div>
-          <p className="taunt">{t("taunt.king")}</p>
-        </header>
-        {rest.length > 0 && (
-          <ol className="court">
-            {rest.map((seat, i) => {
-              const id = stickerFor(totals, seat);
-              const place = placeOf(totals, seat);
-              return (
-                <li key={seat} className={`court-card p${place}${seat === snap.me ? " me" : ""}`} style={step(rest.length - 1 - i)}>
-                  <div className="court-art">
-                    <Sticker id={id} size={3} />
-                    {faces[seat] !== null && <Face who={faces[seat]} mood={place === 4 ? "mad" : place === 3 ? "hurt" : "think"} size={2} />}
-                  </div>
-                  <div className="court-text">
-                    <div className="court-who">
-                      <span className="place">{t("ordinal", place)}</span>
-                      <span className="who">{snap.names[seat]}</span>
-                      <span className="total">{totals[seat]}</span>
+    <>
+      <div className="scrim finale-scrim">
+        <div className="panel finale" role="dialog" aria-label={t("end.aria")}>
+          <header className="crowning" style={step(crowning)}>
+            <div className="crown-rays" aria-hidden />
+            <div className="crown-stickers">
+              {winners.map((w) => <Sticker key={w} id="king" size={winners.length > 2 ? 3 : 5} />)}
+            </div>
+            <div className="eyebrow">{winners.length > 1 ? t("end.shared") : t("end.hail")}</div>
+            <div className="king-faces">
+              {winners.map((s) => faces[s] !== null && <Face key={s} who={faces[s]} mood="happy" size={3} />)}
+            </div>
+            <h2 className="finale-title">{won && winners.length === 1 ? t("end.youKing") : winners.map((w) => snap.names[w]).join(" & ")}</h2>
+            <div className="king-line">
+              <span className="king-title">{t("title.king")}</span>
+              <span className="king-points">{t("t.pts", totals[winners[0]])}</span>
+            </div>
+            <p className="taunt">{t("taunt.king")}</p>
+          </header>
+          {rest.length > 0 && (
+            <ol className="court">
+              {rest.map((seat, i) => {
+                const id = stickerFor(totals, seat);
+                const place = placeOf(totals, seat);
+                return (
+                  <li key={seat} className={`court-card p${place}${seat === snap.me ? " me" : ""}`} style={step(rest.length - 1 - i)}>
+                    <div className="court-art">
+                      <Sticker id={id} size={3} />
+                      {faces[seat] !== null && <Face who={faces[seat]} mood={place === 4 ? "mad" : place === 3 ? "hurt" : "think"} size={2} />}
                     </div>
-                    <div className="court-title">{t(`title.${id}`)}</div>
-                    <p className="taunt">{id === "blackhole" ? t("taunt.blackhole", totals[seat]) : t(`taunt.${id}`)}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-        {snap.matchEnd!.word && <Word word={snap.matchEnd!.word} mood={winners.includes(snap.matchEnd!.word.seat) ? "happy" : "hurt"} />}
-        {snap.matchReport && <MatchReportBlock report={snap.matchReport} onStats={onStats} />}
-        {!snap.online && snap.settings.help !== "off" && <OwlOffer controller={controller} snap={snap} stars={false} />}
-        <div className="row-actions">
-          <button className="btn" onClick={onScores}>{t("end.scores")}</button>
-          <button className="btn" onClick={onMenu}>{t("end.menu")}</button>
-          {waiting === null ? (
-            <button className="btn primary" onClick={onAgain}>{t("end.again")}</button>
-          ) : (
-            <span className="wait-host">{t("online.waitHost", waiting)}</span>
+                    <div className="court-text">
+                      <div className="court-who">
+                        <span className="place">{t("ordinal", place)}</span>
+                        <span className="who">{snap.names[seat]}</span>
+                        <span className="total">{totals[seat]}</span>
+                      </div>
+                      <div className="court-title">{t(`title.${id}`)}</div>
+                      <p className="taunt">{id === "blackhole" ? t("taunt.blackhole", totals[seat]) : t(`taunt.${id}`)}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
           )}
+          {snap.matchEnd!.word && <Word word={snap.matchEnd!.word} mood={winners.includes(snap.matchEnd!.word.seat) ? "happy" : "hurt"} />}
+          {snap.matchReport && <MatchReportBlock report={snap.matchReport} onStats={onStats} />}
+          {!snap.online && snap.settings.help !== "off" && <OwlOffer controller={controller} snap={snap} stars={false} />}
+          <div className="row-actions">
+            <button className="btn share-btn" onClick={() => { play("click"); setSharing(true); }}>{shareWords().button}</button>
+            <button className="btn" onClick={onScores}>{t("end.scores")}</button>
+            <button className="btn" onClick={onMenu}>{t("end.menu")}</button>
+            {waiting === null ? (
+              <button className="btn primary" onClick={onAgain}>{t("end.again")}</button>
+            ) : (
+              <span className="wait-host">{t("online.waitHost", waiting)}</span>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+      {sharing && (
+        <SharePreview
+          match={{ names: snap.names, totals, faces, me: snap.me, winners, word: snap.matchEnd!.word, link: playLink() }}
+          onClose={() => setSharing(false)}
+        />
+      )}
+    </>
   );
 }
 

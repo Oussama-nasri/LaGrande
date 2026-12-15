@@ -14,7 +14,7 @@ import { decode } from "./avatar";
 import { OwnFace } from "./facemaker";
 import { Face } from "./faces";
 
-function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   return (
     <div className="scrim" onClick={onClose}>
       <div className={`panel modal ${wide ? "wide" : ""}`} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>

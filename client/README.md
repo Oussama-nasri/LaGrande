@@ -219,6 +219,14 @@ end of `PARTS`, or old codes will show somebody else. If choices must go, raise
 the version (the code's first character) and translate old codes in `decode`, as
 was done when four look-alike hats left.
 
+## The picture to share
+
+The final screen's Share draws a square picture of the match (`ui/sharecard.ts`):
+the wordmark, the player's face with the sticker they earned, the four results,
+a rival's last word and a link to the game. `ui/share.tsx` shows it first, then
+hands it to the phone's share sheet, or saves it as `la-grande.png` where a
+browser cannot share files. Its words are in `i18n/share.ts`.
+
 ## Opponents
 
 | Level | Bot | Notes |
@@ -256,7 +264,7 @@ client/
     │   └── fx.ts              nebula shader and CRT filter
     ├── audio/sound.ts         Howler.js sound effects
     ├── i18n/                  the six languages; talk.ts holds the rivals' lines, face.ts the face maker's words
-    └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
+    └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
 ```
 
 **One protocol.** The engine speaks JSON: `{"cmd":"act","action":{…}}` in,
