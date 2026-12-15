@@ -7,7 +7,7 @@ import { cardImage } from "../table/cardArt";
 import { t } from "../i18n";
 import { ChallengeCard, NightButton, OwlOffer } from "./owl";
 import { Rich } from "../i18n/Rich";
-import { Rivals } from "./rivals";
+import { Seats } from "./rivals";
 
 const DIFFICULTIES: { id: Difficulty; stars: number; tone: string }[] = [
   { id: "easy", stars: 1, tone: "cyan" },
@@ -60,6 +60,7 @@ export function Menu({ controller, snap, onRules, onSettings, onFace }: { contro
             <Rich text={t("menu.tagline2")} />
           </p>
         )}
+        {!fresh && <Seats snap={snap} onFace={onFace} />}
       </section>
 
       {!fresh && (
@@ -91,8 +92,7 @@ export function Menu({ controller, snap, onRules, onSettings, onFace }: { contro
           {s.help !== "off" && <OwlOffer controller={controller} snap={snap} />}
 
           <div className="field rivals-field">
-            <span className="label">{t("menu.table")}</span>
-            <Rivals snap={snap} onFace={onFace} />
+            <span className="label">{t("menu.difficulty")}</span>
             <div className="rank-row" role="radiogroup" aria-label={t("menu.difficulty")}>
               {DIFFICULTIES.map((d) => (
                 <button

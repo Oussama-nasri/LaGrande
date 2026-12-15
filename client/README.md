@@ -85,7 +85,8 @@ lots of "juice") but all the art and the theme are La Grande's own.
   phones held sideways, keep the classic one. The table switches when the
   device turns. On narrow screens the top bar folds Scores, Rules, sound,
   settings and Menu into one button, and on phones the master's games panel
-  folds to its title until tapped.
+  folds to its title until tapped. The bar's left side names the master, with
+  their face, since their points count double.
 - **Juice.** Cards sway while idle, lift and tilt toward the pointer, land with
   a punch and a puff of pixel dust. Tricks with points shake the screen with a
   decaying sine; score totals count up with momentum and pop. Each card of a
@@ -164,8 +165,10 @@ model, changes what old links lead to.
 `ui/faces.tsx` draws Nadia, Karim and Sofia as 20 × 20 pixel heads with six
 moods each (calm, think, happy, hurt, smug, mad). Their face looks out of a
 window in their name plate: it thinks on their turn, looks smug while they wear
-the crown, blinks, and jumps when something happens to them. People in an online
-room have no face.
+the crown, blinks, and jumps when something happens to them. On the menu all
+four sit behind the table's edge under the logo (`Seats` in `ui/rivals.tsx`),
+the player first, and the rivals take turns to say hello or bring up the last
+match.
 
 `game/rivals.ts` decides who reacts to what: a costly trick, a sweep, becoming
 master, going out first, the player taking the lead. It also keeps how past
@@ -175,6 +178,8 @@ languages. The rules that keep it from getting tiresome:
 
 - at least 11 seconds between two remarks, unless it is a big moment;
 - nothing while a panel is open, in the guided game or in the lessons;
+- never over a tip: a greeting waits for the tip to go, a passing remark is
+  dropped;
 - the nudge to a slow player comes once per match, and never with full card help;
 - bubbles never take a click, and hang clear of the cards in play;
 - "Rivals talk" in Settings turns the words off. The faces stay.

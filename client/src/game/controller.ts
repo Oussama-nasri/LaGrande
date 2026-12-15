@@ -312,12 +312,14 @@ export class Controller {
     rivals: () => this.rivals,
     me: () => this.me,
     feel: (seat, mood, ms) => this.table.feel(seat, mood, ms),
-    say: (remark) => this.say(remark),
-    free: () => {
-      const { settings, screen, guide, intro, choosing, drawing, dealResult, matchEnd } = this.snap;
-      return settings.talk && screen === "game" && !guide && !intro && !choosing && !drawing && !dealResult && !matchEnd;
-    },
+    say: (remark, sure) => this.say(remark, sure),
+    free: () => this.canTalk(),
   });
+  /** Whether a rival may speak now: not over a picker, a result or the guided game. */
+  private canTalk(): boolean {
+    const { settings, screen, guide, intro, choosing, drawing, dealResult, matchEnd } = this.snap;
+    return settings.talk && screen === "game" && !guide && !intro && !choosing && !drawing && !dealResult && !matchEnd;
+  }
   private speechId = 0;
   /** The player took the lead in the deal just shown: a rival will mind. */
   private crowned = false;
@@ -990,6 +992,7 @@ export class Controller {
     this.introResolve?.();
     this.introResolve = null;
     this.leaveTable();
+    this.held = null;
     this.set({ screen: "menu", guide: null, night: null, after: null, line: null, intro: null, suggested: null, notice: null, speech: null, state: null, dealResult: null, matchEnd: null, choosing: false, passing: null, drawing: false, viewingTrick: null, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
   }
 
@@ -1289,14 +1292,29 @@ export class Controller {
   notice(text: string, duration = 3200) {
     const id = ++this.toastId;
     play("chime");
-    this.set({ notice: { id, text, duration } });
+    // One thing to read at a time: a tip silences whoever was talking.
+    this.set({ notice: { id, text, duration }, speech: null });
     setTimeout(() => {
-      if (this.snap.notice?.id === id) this.set({ notice: null });
+      if (this.snap.notice?.id !== id) return;
+      this.set({ notice: null });
+      const held = this.held;
+      this.held = null;
+      if (held && this.canTalk()) this.say(held, true);
     }, duration);
   }
 
-  /** A rival speaks: a bubble by their plate, in a voice of their own. */
-  private say(remark: Remark) {
+  /** A greeting that waits for the tip on screen to go. */
+  private held: Remark | null = null;
+
+  /**
+   * A rival speaks: a bubble by their plate, in a voice of their own. Never
+   * over a tip: a greeting waits for it, a passing reaction is dropped.
+   */
+  private say(remark: Remark, sure = false) {
+    if (this.snap.notice) {
+      if (sure) this.held = remark;
+      return;
+    }
     const id = ++this.speechId;
     const duration = 1700 + remark.text.length * 48;
     const rate = [1.15, 0.62, 1.7][remark.who];

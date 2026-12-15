@@ -73,7 +73,8 @@ interface Host {
   rivals(): (Rival | null)[];
   me(): Seat;
   feel(seat: Seat, mood: Mood, ms: number): void;
-  say(remark: Remark): void;
+  /** `sure`: a line worth waiting for (a greeting), not a passing reaction. */
+  say(remark: Remark, sure: boolean): void;
   /** Whether they may speak now. */
   free(): boolean;
 }
@@ -119,7 +120,7 @@ export class Characters {
     const remark = this.remark(seat, line);
     if (!remark) return;
     this.last = now;
-    this.host.say(remark);
+    this.host.say(remark, sure);
   }
 
   /** A new match: one of them greets the player, remembering last time (not online: `null`). */

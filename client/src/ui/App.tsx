@@ -15,6 +15,7 @@ import { Warmup } from "./warmup";
 import { NightPanel } from "./owl";
 import { SpeechBubble } from "./rivals";
 import { FaceMaker } from "./facemaker";
+import { Face } from "./faces";
 import { play } from "../audio/sound";
 
 type Modal = "scores" | "rules" | "settings" | "face" | null;
@@ -85,6 +86,7 @@ export function App({ controller }: { controller: Controller }) {
   const dealNo = view ? Math.min(view.deals_played + (view.phase === "finished" ? 0 : 1), view.total_deals) : 0;
   // Until the opening draw ends, nobody is master yet.
   const masterName = !view ? "" : snap.drawing ? "?" : (view.master === snap.me ? t("you") : snap.names[view.master]);
+  const masterFace = view && !snap.drawing ? controller.faces[view.master] : null;
 
   return (
     <>
@@ -130,11 +132,19 @@ export function App({ controller }: { controller: Controller }) {
               <span className="wordmark">LA <em>GRANDE</em></span>
               <span className="deal-count">
                 {snap.night ? t("daily.title") : quick ? (
-                  <Rich text={t("bar.quick", dealNo, view.total_deals, masterName)} />
+                  <Rich text={t("bar.quick", dealNo, view.total_deals)} />
                 ) : (
-                  <Rich text={t("bar.status", dealNo, masterName, Math.min(9 - view.remaining.length, 8))} />
+                  <Rich text={t("bar.status", dealNo, Math.min(9 - view.remaining.length, 8))} />
                 )}
               </span>
+              {/* Who scores double: worth reading at a glance. */}
+              {!snap.night && !snap.drawing && (
+                <span className="master-pill">
+                  {masterFace !== null && masterFace !== undefined && <Face who={masterFace} size={1.2} />}
+                  <span><Rich text={t("bar.master", masterName)} /></span>
+                  <em dir="ltr">×2</em>
+                </span>
+              )}
             </div>
             <div className="topbar-center">
               {snap.drawing ? (
