@@ -333,6 +333,7 @@ export const de: Catalog = {
   "settings.title": "Einstellungen",
   "settings.volume": "Lautstärke",
   "settings.sound": "Ton",
+  "settings.music": "Musik",
   "settings.pace": "Tempo",
   "settings.language": "Sprache",
   "settings.note": "Die Gegnerstärke wird beim Start einer Partie im Menü gewählt.",

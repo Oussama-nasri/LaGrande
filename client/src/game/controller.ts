@@ -19,6 +19,7 @@ import type {
   StepResult,
 } from "../engine/protocol";
 import { play, setVolume } from "../audio/sound";
+import { music } from "../audio/music";
 import type { Table } from "../table/Table";
 import { MARKS_FROM_DEAL, marksOf, type Mark } from "./marks";
 import { cloneModel, modelFromView, passingFor, type LastTrick, type Passing, type TableModel } from "./model";
@@ -44,6 +45,8 @@ export interface Settings {
   difficulty: Difficulty;
   speed: Speed;
   volume: number;
+  /** The music's own volume, 0 (off) to 1; the volume and the sound switch apply on top. */
+  music: number;
   muted: boolean;
   name: string;
   /** The code of the face the player made (see ui/avatar.ts), or empty. */
@@ -229,7 +232,7 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 function loadSettings(): Settings {
   // The language follows the browser until the player picks one.
-  const defaults: Settings = { difficulty: "medium", speed: "normal", volume: 0.8, muted: false, name: "", face: "", pixel: 1, softened: true, talk: true, lang: browserLang(), met: false, help: "full", seen: [], faded: false };
+  const defaults: Settings = { difficulty: "medium", speed: "normal", volume: 0.8, music: 0.5, muted: false, name: "", face: "", pixel: 1, softened: true, talk: true, lang: browserLang(), met: false, help: "full", seen: [], faded: false };
   let s = defaults;
   let softened = false;
   try {
@@ -654,6 +657,7 @@ export class Controller {
   private applySettings(s: Settings) {
     setLang(s.lang);
     setVolume(s.volume, s.muted);
+    music.setVolume(s.music);
     this.table.speed = SPEED[s.speed].table;
     this.table.setPixelLevel(s.pixel);
     document.documentElement.dataset.pixel = String(s.pixel);

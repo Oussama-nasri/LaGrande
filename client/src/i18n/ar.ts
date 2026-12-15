@@ -338,6 +338,7 @@ export const ar: Catalog = {
   "settings.title": "الإعدادات",
   "settings.volume": "مستوى الصوت",
   "settings.sound": "الصوت",
+  "settings.music": "الموسيقى",
   "settings.pace": "الإيقاع",
   "settings.language": "اللغة",
   "settings.note": "يُحدَّد مستوى الخصوم عند بدء المباراة، من القائمة.",

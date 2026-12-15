@@ -336,6 +336,7 @@ export const en = {
   "settings.title": "Settings",
   "settings.volume": "Volume",
   "settings.sound": "Sound",
+  "settings.music": "Music",
   "settings.pace": "Pace",
   "settings.language": "Language",
   "settings.note": "Opponent difficulty is set when a match starts, from the menu.",

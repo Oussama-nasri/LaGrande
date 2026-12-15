@@ -243,6 +243,23 @@ a rival's last word and a link to the game. `ui/share.tsx` shows it first, then
 hands it to the phone's share sheet, or saves it as `la-grande.png` where a
 browser cannot share files. Its words are in `i18n/share.ts`.
 
+## Music
+
+`audio/music.ts` plays quiet chiptune made in the browser: no files, only
+oscillators (pulse waves, a triangle bass, a noise tick and a soft bell) through
+Howler's own audio graph, so the volume and the sound switch apply to it too.
+Settings has its own Music slider (0 turns it off; it starts at the middle).
+
+There are two tunes in A minor. On the menu and the other screens, "Night Watch"
+(88 bpm, 16 bars): a melody, then a round without it. At the table, "Low Lamp"
+(70 bpm, 8 bars), softer and sparser for thinking, with now and then a high bell
+like a star. A new screen crossfades to its tune. A hidden page fades the music
+out, and it starts again on return.
+
+Measured at the default setting, the menu tune sits about 16 dB under the sound
+effects and the table tune about 20 dB under. The notes are written in the file
+(`line("E5:2 A5:2 G5 E5 D5:2")`, lengths in eighths), so a tune is changed there.
+
 ## Opponents
 
 | Level | Bot | Notes |
@@ -280,6 +297,7 @@ client/
     │   ├── pixel.ts           palette, glyph bitmaps, pixel texture helpers
     │   └── fx.ts              nebula shader and CRT filter
     ├── audio/sound.ts         Howler.js sound effects
+    ├── audio/music.ts         the background music, made in the browser
     ├── i18n/                  the six languages; talk.ts holds the rivals' lines, face.ts the face maker's words
     └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), react.tsx (reactions online), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
 ```
@@ -305,4 +323,4 @@ by rendering the engine's own view.
 
 ## Keys
 
-`H` hint · `S` score sheet · `R` rules · `P` pass (Jack's Ladder) · `Enter` next deal · `Esc` close
+`H` hint · `S` score sheet · `R` rules · `P` pass (Jack's Ladder) · `E` reactions (online) · `Enter` next deal · `Esc` close

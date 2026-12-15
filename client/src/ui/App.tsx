@@ -18,6 +18,7 @@ import { ReactionPicker } from "./react";
 import { FaceMaker } from "./facemaker";
 import { Face } from "./faces";
 import { play } from "../audio/sound";
+import { music } from "../audio/music";
 
 type Modal = "scores" | "rules" | "settings" | "face" | null;
 
@@ -26,6 +27,11 @@ export function App({ controller }: { controller: Controller }) {
   const [modal, setModal] = useState<Modal>(null);
   /** The top bar's folded menu, on screens too narrow for every button. */
   const [more, setMore] = useState(false);
+
+  // The table has its own quieter tune; every other screen has the night theme.
+  useEffect(() => {
+    music.tune(snap.screen === "game" || snap.screen === "lesson" || snap.screen === "warmup" ? "table" : "menu");
+  }, [snap.screen]);
 
   // A tap on the player's own plate opens the face maker.
   useEffect(() => {

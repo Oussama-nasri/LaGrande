@@ -210,6 +210,10 @@ export function SettingsModal({ controller, snap, onClose, onFace }: { controlle
             onChange={(e) => controller.updateSettings({ volume: Number(e.target.value), muted: false })}
           />
         </label>
+        <label className="setting">
+          <span>{t("settings.music")}</span>
+          <input type="range" min={0} max={1} step={0.05} value={s.music} onChange={(e) => controller.updateSettings({ music: Number(e.target.value) })} />
+        </label>
         <PixelSlider controller={controller} value={s.pixel} />
         <label className="setting">
           <span>{t("settings.sound")}</span>

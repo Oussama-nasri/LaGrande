@@ -232,7 +232,8 @@ Every rule, with all the edge cases: **[docs/RULES.md](docs/RULES.md)**.
 - **The little things:** a hint button, a score sheet, save and resume, and
   keyboard shortcuts (`H` hint, `S` scores, `R` rules, `P` pass, `Enter`
   continue). Sounds are synthesized by a script, so they're as original as
-  the art.
+  the art, and the quiet chiptune music is played by the browser itself, with
+  a calmer tune at the table and its own volume.
 
 ## The AI
 
@@ -398,7 +399,7 @@ language is one new file: copy `en.ts`, translate it, and add it to the list in
 
 ## Credits
 
-The game, the card art and the sound effects are original to this project.
+The game, the card art, the sound effects and the music are original to this project.
 The cards are drawn in code, and the sounds are synthesized by
 [`client/scripts/gen_sounds.py`](client/scripts/gen_sounds.py). The pixel
 fonts are [Jersey 10](https://fonts.google.com/specimen/Jersey+10) and

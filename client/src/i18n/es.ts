@@ -332,6 +332,7 @@ export const es: Catalog = {
   "settings.title": "Ajustes",
   "settings.volume": "Volumen",
   "settings.sound": "Sonido",
+  "settings.music": "Música",
   "settings.pace": "Ritmo",
   "settings.language": "Idioma",
   "settings.note": "La dificultad de los rivales se elige al empezar una partida, desde el menú.",
