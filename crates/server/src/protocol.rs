@@ -30,6 +30,10 @@ pub enum ClientMsg {
     },
     /// The sender changed their face.
     Face { face: String },
+    /// The sender's face makes a gesture, or says a short line, for the others
+    /// to see. Only the number travels: each browser knows the words in its
+    /// own language (see [`crate::room::REACTIONS`]).
+    React { react: u8 },
     /// Takes back a seat after a lost connection or a page reload.
     Rejoin { room: String, token: String },
     /// The host starts the match (or a rematch). Empty seats get bots.
@@ -85,6 +89,11 @@ pub enum ServerMsg {
     },
     History {
         deals: Vec<DealSummary>,
+    },
+    /// A player's gesture or short line (see [`ClientMsg::React`]).
+    React {
+        seat: Seat,
+        react: u8,
     },
     /// The sender left the room.
     Left,

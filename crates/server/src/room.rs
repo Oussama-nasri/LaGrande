@@ -29,6 +29,12 @@ pub const TAKEOVER_AFTER_MS: u64 = 30_000;
 pub const ROOM_TTL_SECS: u64 = 24 * 60 * 60;
 /// Longest face code. A face is at most one character for each of its parts.
 const MAX_FACE: usize = 40;
+
+/// Reactions are numbered below this. The browsers hold the list (gestures
+/// and short lines), so new ones need no new server.
+pub const REACTIONS: u8 = 32;
+/// The shortest time between two reactions of one player; quicker ones are dropped.
+pub const REACT_GAP_MS: u64 = 1000;
 /// Longest player name, in characters.
 pub const MAX_NAME: usize = 14;
 
@@ -113,6 +119,9 @@ pub struct Human {
     pub standin: bool,
     /// They left for good: a bot keeps playing, and the token is gone.
     pub left: bool,
+    /// When they last reacted (ms), to keep a stream of them off the table.
+    #[serde(default)]
+    pub reacted: u64,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -325,6 +334,27 @@ impl Room {
         let mut fx = Effects::default();
         self.announce(now, &mut fx);
         fx
+    }
+
+    /// A player's gesture or line, passed to everyone else in the room.
+    pub fn react(&mut self, seat: Seat, react: u8, now: u64) -> Result<Effects, Failure> {
+        if react >= REACTIONS {
+            return fail(ErrorCode::BadRequest, "no such reaction");
+        }
+        let mut fx = Effects::default();
+        let SeatState::Human(h) = &mut self.seats[seat] else {
+            return Ok(fx);
+        };
+        if h.left || now < h.reacted + REACT_GAP_MS {
+            return Ok(fx);
+        }
+        h.reacted = now;
+        for (to, conn) in self.conns() {
+            if to != seat {
+                fx.send(&conn, ServerMsg::React { seat, react });
+            }
+        }
+        Ok(fx)
     }
 
     pub fn join(
@@ -668,6 +698,7 @@ impl Human {
             away_since: None,
             standin: false,
             left: false,
+            reacted: 0,
         }
     }
 }

@@ -167,6 +167,9 @@ code or link, up to three friends join, and bots take the empty seats.
 - **Faces:** a player's face travels as a short code next to their name. The
   server cannot read it: it only checks that it is at most 40 lowercase letters
   and digits, and the browsers turn anything they do not know into a default.
+- **Reactions:** a player's gesture or short line is a number below 32, passed
+  to the others in the room and never stored. The browsers hold the words, in
+  every language. The server keeps one per player per second.
 - **Pacing:** the server plays bots at once, and each browser animates the
   steps at its own speed. No timers run on the server.
 - **Protocol:** `protocol.rs`, mirrored in `client/src/engine/protocol.ts`.

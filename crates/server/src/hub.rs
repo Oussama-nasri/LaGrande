@@ -193,6 +193,7 @@ async fn route<S: Store, R: Rng + Send>(
                 ClientMsg::History => r.history(conn),
                 ClientMsg::Takeover { seat: target } => r.takeover(seat, *target, bots, now),
                 ClientMsg::Face { face } => Ok(r.set_face(seat, face, now)),
+                ClientMsg::React { react } => r.react(seat, *react, now),
                 ClientMsg::Leave => Ok(r.leave(seat, bots, now)),
                 _ => unreachable!("handled above"),
             })

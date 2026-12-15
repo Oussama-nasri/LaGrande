@@ -470,3 +470,51 @@ fn faces_travel_with_their_owners() {
     h.send("b", json!({ "type": "face", "face": "x".repeat(41) }));
     assert_eq!(faces(&mut h, "a")[1], None);
 }
+
+/// The reactions `conn` was told about, as (seat, reaction).
+fn reactions(h: &mut Harness, conn: &str) -> Vec<(u8, u8)> {
+    h.take(conn)
+        .into_iter()
+        .filter_map(|m| match m {
+            ServerMsg::React { seat, react } => Some((seat as u8, react)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn reactions_reach_the_others_but_not_too_often() {
+    let mut h = Harness::new();
+    let (room, _) = h.create("a", "Ana");
+    h.send("b", json!({ "type": "join", "room": room, "name": "Bo" }));
+    h.send("c", json!({ "type": "join", "room": room, "name": "Cleo" }));
+    for conn in ["a", "b", "c"] {
+        h.take(conn);
+    }
+    // Everyone else sees it; the sender already showed it.
+    assert!(h
+        .send("b", json!({ "type": "react", "react": 7 }))
+        .is_empty());
+    assert_eq!(reactions(&mut h, "a"), [(1, 7)]);
+    assert_eq!(reactions(&mut h, "c"), [(1, 7)]);
+    // A second one right after is dropped, quietly; a moment later it goes.
+    h.now += 400;
+    assert!(h
+        .send("b", json!({ "type": "react", "react": 2 }))
+        .is_empty());
+    assert!(reactions(&mut h, "a").is_empty());
+    h.now += 700;
+    h.send("b", json!({ "type": "react", "react": 2 }));
+    assert_eq!(reactions(&mut h, "a"), [(1, 2)]);
+    // Others have their own pace.
+    h.send("c", json!({ "type": "react", "react": 0 }));
+    assert_eq!(reactions(&mut h, "a"), [(2, 0)]);
+    assert_eq!(reactions(&mut h, "b"), [(2, 0)]);
+    // Numbers past the list are refused, and nobody hears of them.
+    let got = h.send("a", json!({ "type": "react", "react": 32 }));
+    assert_eq!(error_code(&got), Some(ErrorCode::BadRequest));
+    assert!(reactions(&mut h, "b").is_empty());
+    // Outside a room there is nobody to react to.
+    let got = h.send("z", json!({ "type": "react", "react": 1 }));
+    assert_eq!(error_code(&got), Some(ErrorCode::NotInRoom));
+}

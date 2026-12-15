@@ -149,6 +149,7 @@ export type ClientMsg =
   | { type: "create"; name: string; face: string }
   | { type: "join"; room: string; name: string; face: string }
   | { type: "face"; face: string }
+  | { type: "react"; react: number }
   | { type: "rejoin"; room: string; token: string }
   | { type: "start"; quick: boolean }
   | { type: "act"; action: Action }
@@ -203,6 +204,7 @@ export type ServerMsg =
   | { type: "resume"; state: EngineState }
   | { type: "hint"; action: Action }
   | { type: "history"; deals: DealSummary[] }
+  | { type: "react"; seat: Seat; react: number }
   | { type: "left" }
   | { type: "pong" }
   | { type: "error"; code: ErrorCode; message: string };

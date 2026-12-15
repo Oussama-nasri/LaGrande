@@ -201,7 +201,9 @@ Every rule, with all the edge cases: **[docs/RULES.md](docs/RULES.md)**.
 - **Your own face.** Make a pixel portrait of yourself: hair, skin, glasses,
   beard, a banana peel on your head and much more, and one of six characters that decides how you
   take a win or a bad hand. It blinks, thinks, winces and gloats on your plate,
-  and friends see it in online rooms.
+  and friends see it in online rooms. Tap it there to laugh, wince or fume at
+  them, or to send a line ("Take that!"), which each friend reads in their own
+  language.
 - **Three rivals with faces and tempers.** They blink, gloat, sulk, talk back
   and remember who won last time:
   - **Nadia, the Hunter.** Cool and precise. She goes after whoever leads.

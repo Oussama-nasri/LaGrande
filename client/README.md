@@ -212,6 +212,22 @@ that any mix of parts can still make every face:
 
 At the table the player's own plate opens the maker when tapped (not in the
 guided game); without a face it shows an empty window with a question mark.
+Online it opens the reactions instead (below), which link to the maker.
+
+## Reactions between friends
+
+In an online room the player's own plate (or the E key) opens a small picker
+over it (`ui/react.tsx`): five gestures of their own face (laugh, smirk, wince,
+fume, wonder) and eight short lines (well played, oops, hurry up, ouch, take
+that, why me, good game, thanks). A gesture makes the face move on every
+screen; a line also goes in a bubble by the plate. Without a face there are only
+the lines, and a link to make one.
+
+Only a number travels (`react` in the protocol); each browser says the line in
+its own language (`i18n/react.ts`), so friends who play in Arabic and French
+read each other. The list is in `game/reactions.ts`: numbers are kept forever,
+new ones go at the end, under the server's limit of 32. One reaction a second at
+most: the browser waits, and the server drops quicker ones.
 
 The face is saved and sent to friends as a short code, one character per part
 (`encode`/`decode`). Add new choices at the end of a list and new parts at the
@@ -254,6 +270,7 @@ client/
     │   ├── aids.ts            card help: winning card, verdict per card, line of strength
     │   ├── coach.ts           the owl: reads a deal, picks the lesson, keeps the stars
     │   ├── rivals.ts         the three rivals: what they react to, say and remember
+    │   ├── reactions.ts       what friends can send each other online: gestures and lines
     │   ├── daily.ts           tonight's hand: its deal, the streak, challenge links
     │   ├── model.ts           what the table draws, built from a PlayerView
     │   └── cards.ts           card helpers, sorting, penalty cards, short rule texts
@@ -264,7 +281,7 @@ client/
     │   └── fx.ts              nebula shader and CRT filter
     ├── audio/sound.ts         Howler.js sound effects
     ├── i18n/                  the six languages; talk.ts holds the rivals' lines, face.ts the face maker's words
-    └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
+    └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), react.tsx (reactions online), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
 ```
 
 **One protocol.** The engine speaks JSON: `{"cmd":"act","action":{…}}` in,

@@ -33,6 +33,8 @@ import { LESSONS } from "./lessons";
 import { Characters, TEMPERS, forget, loadPast, remember, rivalsAt, thinking, type Past, type Remark } from "./rivals";
 import type { Rival, Who } from "../ui/faces";
 import { decode } from "../ui/avatar";
+import { LINES, REACTIONS, REACT_GAP_MS } from "./reactions";
+import { reactWords } from "../i18n/react";
 import { StatsKeeper, type MatchReport, type Stats } from "./stats";
 
 export type Difficulty = "easy" | "medium" | "hard";
@@ -84,7 +86,7 @@ export interface DealResult {
 }
 
 /** A rival's speech bubble over the table, with the tip of its tail. */
-export interface Speech extends Remark {
+export interface Speech extends Omit<Remark, "who"> {
   id: number;
   spot: { x: number; y: number; side: "under" | "beside" | "over"; room: number };
   duration: number;
@@ -142,6 +144,10 @@ export interface Snapshot {
   viewingTrick: LastTrick | null;
   /** Counts taps on the player's own plate: each one opens the face maker. */
   faceAsked: number;
+  /** Where the reaction picker opens from the player's plate, while it is open (online rooms). */
+  reacting: Speech["spot"] | null;
+  /** Friends' lines in the bubbles by their plates, one per seat at most. */
+  reactions: Speech[];
   dealResult: DealResult | null;
   matchEnd: { totals: number[]; winners: Seat[]; word: Remark | null } | null;
   banner: Banner | null;
@@ -278,6 +284,8 @@ export class Controller {
     drawing: false,
     viewingTrick: null,
     faceAsked: 0,
+    reacting: null,
+    reactions: [],
     dealResult: null,
     matchEnd: null,
     banner: null,
@@ -331,6 +339,68 @@ export class Controller {
   private get me(): Seat {
     return this.snap.me;
   }
+
+  // ---------- reactions between friends (online rooms) ----------
+
+  private lastReact = 0;
+  private pickerClosed = 0;
+  private reactionId = 0;
+
+  /** Online, the player's plate opens the reactions; elsewhere, the face maker. */
+  private tapOwnPlate() {
+    const live = !!this.online && this.snap.screen === "game" && !!this.snap.state;
+    if (!live) return this.askFace();
+    // The tap that closed the picker (outside it, on this very plate) does not open it again.
+    if (this.snap.reacting || Date.now() - this.pickerClosed < 350) return;
+    this.set({ reacting: this.table.speechSpot(this.me) });
+  }
+
+  /** From the keyboard (E): opens or closes the reactions, online only. */
+  toggleReactions() {
+    if (this.snap.reacting) this.closeReactions();
+    else if (this.online && this.snap.screen === "game" && this.snap.state) this.set({ reacting: this.table.speechSpot(this.me) });
+  }
+
+  askFace() {
+    this.set({ reacting: null, faceAsked: this.snap.faceAsked + 1 });
+  }
+
+  closeReactions() {
+    if (!this.snap.reacting) return;
+    this.pickerClosed = Date.now();
+    this.set({ reacting: null });
+  }
+
+  /** The player reacts: on their own plate at once, on the others' a moment later. */
+  react(id: number) {
+    this.closeReactions();
+    const now = Date.now();
+    if (!this.online || now - this.lastReact < REACT_GAP_MS) return;
+    this.lastReact = now;
+    this.showReaction(this.me, id);
+    this.online.send({ type: "react", react: id });
+  }
+
+  /** A face makes the gesture; a line also goes in a bubble by the plate, in a voice of its own. */
+  private showReaction(seat: Seat, id: number) {
+    const reaction = REACTIONS[id];
+    if (!reaction || this.snap.screen !== "game") return;
+    this.table.feel(seat, reaction.mood, 2800);
+    const rate = 0.85 + seat * 0.14;
+    if (!reaction.line) {
+      play("click", { rate: rate * 1.3, volume: 0.35 });
+      return;
+    }
+    const text = reactWords().lines[LINES.indexOf(id)];
+    const key = ++this.reactionId;
+    const duration = 1600 + text.length * 50;
+    for (let i = 0; i < 2; i++) setTimeout(() => play("click", { rate: rate * (0.94 + Math.random() * 0.14), volume: 0.4 }), i * 85);
+    const bubble: Speech = { seat, text, id: key, duration, spot: this.table.speechSpot(seat) };
+    this.set({ reactions: [...this.snap.reactions.filter((r) => r.seat !== seat), bubble] });
+    setTimeout(() => {
+      if (this.snap.reactions.some((r) => r.id === key)) this.set({ reactions: this.snap.reactions.filter((r) => r.id !== key) });
+    }, duration);
+  }
   private online: OnlineClient | null = null;
   /** Steps from the server not animated yet, and the loop waiting for one. */
   private inbox: ServerMsg[] = [];
@@ -354,7 +424,7 @@ export class Controller {
       onLastTrickTap: () => this.viewLastTrick(),
       onModel: (m) => this.syncLine(m),
       canAskFace: () => (this.snap.screen === "game" || this.snap.screen === "lesson") && !this.snap.guide,
-      onOwnPlateTap: () => this.set({ faceAsked: this.snap.faceAsked + 1 }),
+      onOwnPlateTap: () => this.tapOwnPlate(),
     });
     this.tutor = new Tutor({
       table,
@@ -998,7 +1068,7 @@ export class Controller {
     this.introResolve = null;
     this.leaveTable();
     this.held = null;
-    this.set({ screen: "menu", guide: null, night: null, after: null, line: null, intro: null, suggested: null, notice: null, speech: null, state: null, dealResult: null, matchEnd: null, choosing: false, passing: null, drawing: false, viewingTrick: null, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
+    this.set({ screen: "menu", guide: null, night: null, after: null, line: null, intro: null, suggested: null, notice: null, speech: null, reacting: null, reactions: [], state: null, dealResult: null, matchEnd: null, choosing: false, passing: null, drawing: false, viewingTrick: null, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
   }
 
   /** Plays bot turns until it is the human's turn or the match ends. */
@@ -1631,6 +1701,9 @@ export class Controller {
         this.toast(text);
         return;
       }
+      case "react":
+        this.showReaction(msg.seat, msg.react);
+        return;
       case "pong":
         return;
     }

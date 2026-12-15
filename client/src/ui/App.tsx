@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { Controller } from "../game/controller";
 import { gameName, gameShort, t } from "../i18n";
 import { Rich } from "../i18n/Rich";
@@ -14,6 +14,7 @@ import { GameIntro, StrengthLine } from "./aids";
 import { Warmup } from "./warmup";
 import { NightPanel } from "./owl";
 import { SpeechBubble } from "./rivals";
+import { ReactionPicker } from "./react";
 import { FaceMaker } from "./facemaker";
 import { Face } from "./faces";
 import { play } from "../audio/sound";
@@ -31,7 +32,9 @@ export function App({ controller }: { controller: Controller }) {
     if (snap.faceAsked) setModal("face");
   }, [snap.faceAsked]);
 
-  // Keyboard: H hint, S scores, R rules, Esc closes, Enter continues.
+  const closeReactions = useCallback(() => controller.closeReactions(), [controller]);
+
+  // Keyboard: H hint, S scores, R rules, E reactions (online), Esc closes, Enter continues.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return;
@@ -49,6 +52,7 @@ export function App({ controller }: { controller: Controller }) {
       if (e.key === "h" || e.key === "H") controller.hint();
       if (e.key === "s" || e.key === "S") setModal((m) => (m === "scores" ? null : "scores"));
       if (e.key === "r" || e.key === "R") setModal((m) => (m === "rules" ? null : "rules"));
+      if (e.key === "e" || e.key === "E") controller.toggleReactions();
       // Enter on one of the owl's buttons presses that button instead.
       if (e.key === "Enter" && snap.dealResult && !document.activeElement?.closest(".owl-card")) controller.continueDeal();
       if ((e.key === "p" || e.key === "P") && snap.passing) controller.pass();
@@ -231,6 +235,10 @@ export function App({ controller }: { controller: Controller }) {
       )}
 
       {snap.speech && snap.screen === "game" && <SpeechBubble key={snap.speech.id} speech={snap.speech} />}
+      {snap.screen === "game" && snap.reactions.map((r) => <SpeechBubble key={r.id} speech={r} />)}
+      {snap.reacting && snap.screen === "game" && (
+        <ReactionPicker spot={snap.reacting} face={snap.settings.face || null} onPick={(id) => controller.react(id)} onFace={() => controller.askFace()} onClose={closeReactions} />
+      )}
 
       {snap.notice && (snap.screen === "game" || snap.screen === "lesson") && (
         <div className="notice" key={snap.notice.id} role="status" style={{ animationDuration: `${snap.notice.duration}ms` }}>

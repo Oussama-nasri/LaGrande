@@ -1546,6 +1546,7 @@ export class Table {
    * play and of notices: under the plates at the sides, beside the far one, and
    * on the tall table above them, over the face-down cards. The point is the
    * tip of its tail, by the face; `room` is the width left before the cards.
+   * The player's own (online, where friends react) is over their plate.
    */
   speechSpot(seat: Seat): { x: number; y: number; side: "under" | "beside" | "over"; room: number } {
     const rel = this.rel(seat), p = G.platePos[rel], s = this.root.scale.x;
@@ -1553,7 +1554,7 @@ export class Table {
     const half = this.plates[rel].reach, face = p.x - half + FACE_W / 2 + 6;
     const trick = G.trickPos[rel].x, free = CARD_W * TRICK_SCALE * 0.6;
     const room = (rel === RIGHT_SEAT ? face - trick - free : trick - free - face) * s;
-    if (G.portrait) return { ...at(face, p.y - 12), side: "over", room: Infinity };
+    if (G.portrait || rel === 0) return { ...at(face, p.y - 12), side: "over", room: Infinity };
     return rel === 2 ? { ...at(p.x + half, p.y + 26), side: "beside", room: Infinity } : { ...at(face, p.y + 76), side: "under", room };
   }
 
