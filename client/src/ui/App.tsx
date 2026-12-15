@@ -26,6 +26,11 @@ export function App({ controller }: { controller: Controller }) {
   /** The top bar's folded menu, on screens too narrow for every button. */
   const [more, setMore] = useState(false);
 
+  // A tap on the player's own plate opens the face maker.
+  useEffect(() => {
+    if (snap.faceAsked) setModal("face");
+  }, [snap.faceAsked]);
+
   // Keyboard: H hint, S scores, R rules, Esc closes, Enter continues.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

@@ -357,6 +357,9 @@ class Constellation extends Container {
   private tagText: Text;
   private plate = new Graphics();
   private plateKey = "";
+  /** The player's own plate without a face: an empty window that asks for one. */
+  invite = false;
+  private ask: Text;
   private active = false;
   private haloTween: gsap.core.Tween | null = null;
   private lit = 0;
@@ -403,7 +406,10 @@ class Constellation extends Container {
     this.target.visible = false;
     this.face.anchor.set(0.5, 1);
     this.face.visible = false;
-    this.addChild(this.plate, this.face, this.nameText, this.totalText, this.tagText, this.target);
+    this.ask = pixelText("?", { fontFamily: "Jersey 10", fontSize: 46, fill: P.cyan, shadow: 0 });
+    this.ask.anchor.set(0.5);
+    this.ask.visible = false;
+    this.addChild(this.plate, this.face, this.ask, this.nameText, this.totalText, this.tagText, this.target);
   }
 
   /** Seats somebody with a face behind this plate, or nobody. */
@@ -468,10 +474,11 @@ class Constellation extends Container {
     const name = this.nameText;
     const wide = name.width / name.scale.x;
     this.fit = Math.min(1, 168 / wide);
-    const face = this.who === null ? 0 : FACE_W;
+    const asking = this.who === null && this.invite;
+    const face = this.who === null && !asking ? 0 : FACE_W;
     const text = Math.round(Math.max(face ? 104 : 118, wide * this.fit + (face ? 24 : 30), total.length * 15 + 24));
     const w = text + face;
-    const key = `${w}|${face}|${this.active}`;
+    const key = `${w}|${face}|${this.active}|${asking}`;
     if (key === this.plateKey) return;
     this.plateKey = key;
     this.reach = w / 2 + 8;
@@ -484,7 +491,12 @@ class Constellation extends Container {
       p.roundRect(x, PLATE_TOP, FACE_W, PLATE_H, 8).fill(P.ink);
       p.roundRect(x, PLATE_TOP, FACE_W - 3, PLATE_H, 8).fill(faceBack(this.who));
       this.face.position.set(x + (FACE_W - 3) / 2, PLATE_TOP + PLATE_H);
+    } else if (asking) {
+      p.roundRect(x, PLATE_TOP, FACE_W, PLATE_H, 8).fill(P.ink);
+      p.roundRect(x + 5, PLATE_TOP + 5, FACE_W - 13, PLATE_H - 10, 5).stroke({ width: 2, color: "#2f9fd1" });
+      this.ask.position.set(x + (FACE_W - 3) / 2, PLATE_TOP + PLATE_H / 2 - 2);
     }
+    this.ask.visible = asking;
     name.x = this.totalText.x = face / 2;
     name.style.fill = this.active ? PLATE.litText : PLATE.name;
     this.totalText.style.fill = this.active ? PLATE.litText : PLATE.total;
@@ -585,6 +597,10 @@ export interface TableHandlers {
   onLastTrickTap(): void;
   /** The table is about to show this model (for the line of strength beside it). */
   onModel?(model: TableModel): void;
+  /** Whether the player may open the face maker from their own plate now. */
+  canAskFace?(): boolean;
+  /** The player tapped their own plate. */
+  onOwnPlateTap?(): void;
 }
 
 export class Table {
@@ -693,6 +709,7 @@ export class Table {
       const plate = new Constellation(rel, this.starTexture, halo);
       plate.position.copyFrom(G.platePos[rel]);
       plate.visible = false;
+      if (rel === 0) plate.on("pointertap", () => this.handlers.canAskFace?.() && this.handlers.onOwnPlateTap?.());
       this.plates.push(plate);
       this.plateLayer.addChild(plate);
     }
@@ -1414,6 +1431,11 @@ export class Table {
 
   private renderPlates(model: TableModel) {
     const ladder = model.contract === "jacks_ladder";
+    // The player's own plate opens the face maker, where that is allowed.
+    const own = this.plates[0], asks = !!this.handlers.canAskFace?.();
+    own.invite = asks;
+    own.eventMode = asks ? "static" : "passive";
+    own.cursor = asks ? "pointer" : "default";
     for (let seat = 0; seat < 4; seat++) {
       const plate = this.plates[this.rel(seat)];
       plate.visible = true;

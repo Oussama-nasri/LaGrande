@@ -140,6 +140,8 @@ export interface Snapshot {
   drawing: boolean;
   /** The last trick, shown enlarged after the player clicks it. */
   viewingTrick: LastTrick | null;
+  /** Counts taps on the player's own plate: each one opens the face maker. */
+  faceAsked: number;
   dealResult: DealResult | null;
   matchEnd: { totals: number[]; winners: Seat[]; word: Remark | null } | null;
   banner: Banner | null;
@@ -275,6 +277,7 @@ export class Controller {
     passing: null,
     drawing: false,
     viewingTrick: null,
+    faceAsked: 0,
     dealResult: null,
     matchEnd: null,
     banner: null,
@@ -350,6 +353,8 @@ export class Controller {
       onCardTap: (card, playable) => (this.snap.screen === "lesson" ? this.tutor.tap(card) : this.tapCard(card, playable)),
       onLastTrickTap: () => this.viewLastTrick(),
       onModel: (m) => this.syncLine(m),
+      canAskFace: () => (this.snap.screen === "game" || this.snap.screen === "lesson") && !this.snap.guide,
+      onOwnPlateTap: () => this.set({ faceAsked: this.snap.faceAsked + 1 }),
     });
     this.tutor = new Tutor({
       table,

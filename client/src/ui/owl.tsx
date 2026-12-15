@@ -128,6 +128,8 @@ export function OwlOffer({ controller, snap, stars = true }: { controller: Contr
       {lesson ? (lesson.needed ? why(lesson.id, null) : t("owl.next", lessonTitle(lesson.id))) : next ? t("owl.mission", mission(next)) : t("owl.all")}
       {stars && <Stars coach={snap.coach} done={snap.lessonsDone} />}
       {duels.played > 0 && stars && <small className="owl-tally">{t("ai.tally", duels.held, duels.played)}</small>}
+      {/* Phones show the stars as a count, on one line. */}
+      {stars && <small className="owl-count" dir="ltr" aria-hidden><Spark size={7} /> {snap.lessonsDone.length} / {LESSONS.length}</small>}
     </Says>
   );
 }

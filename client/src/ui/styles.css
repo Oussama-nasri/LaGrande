@@ -1933,3 +1933,16 @@ b { color: var(--gold); font-weight: 700; }
   .seat-bio { font-size: 0.9rem; margin-top: 0.8rem; }
   .menu:not(.fresh) { gap: 1.4rem; }
 }
+
+/* Phones: the owl's word on the menu in two short lines, the stars as a count. */
+.owl-count { display: none; }
+@media (max-width: 860px) {
+  .menu-panel .owl-card { gap: 0.6rem; padding: 0.5rem 0.65rem 0.55rem; }
+  .menu-panel .owl-card .owl { width: 42px; height: auto; }
+  .menu-panel .owl-words { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+  .menu-panel .owl-text { flex: 1 1 11rem; font-size: 1.08rem; }
+  .menu-panel .owl-text .stars15, .menu-panel .owl-tally { display: none; }
+  .menu-panel .owl-count { display: inline-flex; align-items: center; gap: 0.3rem; margin-inline-start: 0.4rem; font-family: var(--display); font-size: 1.05rem; color: var(--gold); white-space: nowrap; }
+  .menu-panel .owl-actions { flex: none; }
+  .menu-panel .btn.owl-btn { font-size: 1rem; padding: 0.3rem 0.65rem 0.4rem; white-space: nowrap; }
+}
