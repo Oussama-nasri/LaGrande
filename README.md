@@ -13,7 +13,7 @@
   <img alt="Table: PixiJS 8" src="https://img.shields.io/badge/table-PixiJS%208-e72264?style=flat-square">
   <img alt="UI: React and TypeScript" src="https://img.shields.io/badge/UI-React%20%2B%20TypeScript-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="AI: PyTorch" src="https://img.shields.io/badge/AI-PyTorch-ee4c2c?style=flat-square&logo=pytorch&logoColor=white">
-  <img alt="70 tests passing" src="https://img.shields.io/badge/tests-70%20passing-3fe3bf?style=flat-square">
+  <img alt="73 tests passing" src="https://img.shields.io/badge/tests-73%20passing-3fe3bf?style=flat-square">
   <img alt="Six languages" src="https://img.shields.io/badge/languages-6-ffc23d?style=flat-square">
 </p>
 
@@ -42,34 +42,41 @@ games**. In seven of them, every card you collect costs you points. In the
 eighth you race to get rid of your cards first. After 32 deals, the **lowest
 total wins**.
 
-This repository is the whole game, built from scratch:
+**What you get as a player**
 
-- **A rules engine in Rust** that runs everywhere the game does: in the
-  browser (through WebAssembly), in the simulator, and in AI training.
-- **A pixel-art web client.** It is a night-sky observatory: a living nebula,
-  a golden astrolabe for a table, and a deck drawn pixel by pixel in code.
-- **AI opponents at three levels**, including a neural network that learned by
-  watching a search engine play 4,000 matches against itself.
 - **No card knowledge needed.** The first two minutes are a guessing game
   (does the King beat the 10? Not here), then a real hand of Kill the King.
   After that, 15 interactive lessons cover the rest.
-- **Card help on the table:** the order of the cards stays beside your hand,
-  the winning card is framed, and arrows show which of your cards slip under
-  and which ones take the round. It steps back after a few matches.
-- **An owl that coaches from your own games:** after a deal it names the one
-  round you could have avoided, offers the 30-second lesson that fits, and once
-  a match lets you turn back time and play that round again.
-- **The AI plays your cards too:** after each deal you see what it would have
-  scored with the same hand, so luck is no excuse.
+- **Help that steps back as you learn.** Card help on the table frames the
+  winning card and shows which of your cards slip under. After a deal, an owl
+  names the one round you could have avoided and offers the lesson that fits,
+  and the AI shows what it would have scored with your hand.
+- **Three rivals with faces and tempers**, at three levels of strength, and
+  **your own pixel face** to sit at the table with them.
+- **Play with friends.** Open a room, share its code or link, and bots fill the
+  empty seats. Friends see your face, and a tap on it sends a laugh, a wince or
+  a quick line, which each friend reads in their own language.
 - **Tonight's hand:** one deal a day, the same for everyone, with a link that
-  challenges a friend to beat your score.
+  challenges a friend to beat your score. After a match, share a picture of
+  how the night went.
 - **Two match lengths:** a quick match of 4 games (about 4 minutes) and the
-  Grand Match of 32, offline or with friends.
+  Grand Match of 32.
 - **Stats and 29 achievements** to keep you coming back.
 - **Six languages:** English, Spanish, Portuguese, French, German and Arabic,
   with the whole layout mirrored right to left for Arabic.
 
-Everything runs offline in your browser, on a desktop, a tablet or a phone.
+**How it is built.** All of it from scratch, in this repository:
+
+- **A rules engine in Rust** that runs everywhere the game does: in the
+  browser (through WebAssembly), in the simulator, and in AI training.
+- **A pixel-art web client.** It is a night-sky observatory: a living nebula,
+  a golden astrolabe for a table, a deck drawn pixel by pixel in code, and
+  chiptune music played by the browser itself.
+- **AI opponents**, the strongest of them a neural network that learned by
+  watching a search engine play 10,000 matches against itself.
+
+Solo games run entirely in your browser, even offline, on a desktop, a tablet
+or a phone. Games with friends go through a small room server.
 
 ## How to play
 
@@ -230,8 +237,8 @@ Every rule, with all the edge cases: **[docs/RULES.md](docs/RULES.md)**.
   Arabic text falls back to Lalezar and Noto Kufi Arabic, which download only
   when needed.
 - **The little things:** a hint button, a score sheet, save and resume, and
-  keyboard shortcuts (`H` hint, `S` scores, `R` rules, `P` pass, `Enter`
-  continue). Sounds are synthesized by a script, so they're as original as
+  keyboard shortcuts (`H` hint, `S` scores, `R` rules, `P` pass, `E`
+  reactions with friends, `Enter` continue, `Esc` close). Sounds are synthesized by a script, so they're as original as
   the art, and the quiet chiptune music is played by the browser itself, with
   a calmer tune at the table and its own volume.
 
@@ -310,7 +317,7 @@ flowchart TB
 | [`client/src/i18n`](client/src/i18n) | The six languages: one typed catalog per language, so a missing line fails the build |
 | [`docs/`](docs) | [Rules](docs/RULES.md), [architecture](docs/ARCHITECTURE.md), [benchmarks](docs/BENCHMARKS.md), [deploying to AWS](docs/DEPLOY.md) |
 
-**About 5,500 lines of Rust and 6,600 of TypeScript, plus 2,700 lines of
+**About 9,400 lines of Rust and 12,700 of TypeScript, plus 4,000 lines of
 translations.** Cards are numbers from
 0 to 31, so a hand is a single 32-bit mask, and following suit or finding a
 trick's winner is one bit operation. That speed matters when the AI trains on
@@ -381,10 +388,10 @@ cd client; npm run media
 - [x] Training pipeline and three network generations (gen3 plays in the game)
 - [x] Web client: offline play, phones and tablets, lessons, stats and achievements
 - [x] Six languages, including right-to-left Arabic
-- [ ] **Network-guided search:** the network steers the tree search, and each
-      generation trains the next, so the AI can go beyond its teacher
 - [x] Play with friends: rooms with codes and links, reconnects, bots in empty seats (local server)
 - [x] AWS deployment as code: CloudFront, API Gateway WebSockets, Lambda, DynamoDB, deployed by GitHub Actions ([guide](docs/DEPLOY.md))
+- [ ] **Network-guided search:** the network steers the tree search, and each
+      generation trains the next, so the AI can go beyond its teacher
 - [ ] The game live on a public address
 - [ ] iOS and Android apps
 
@@ -400,8 +407,10 @@ language is one new file: copy `en.ts`, translate it, and add it to the list in
 ## Credits
 
 The game, the card art, the sound effects and the music are original to this project.
-The cards are drawn in code, and the sounds are synthesized by
-[`client/scripts/gen_sounds.py`](client/scripts/gen_sounds.py). The pixel
+The cards are drawn in code, the sounds are synthesized by
+[`client/scripts/gen_sounds.py`](client/scripts/gen_sounds.py), and the music
+is written note by note in
+[`client/src/audio/music.ts`](client/src/audio/music.ts). The pixel
 fonts are [Jersey 10](https://fonts.google.com/specimen/Jersey+10) and
 [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans), with
 [Lalezar](https://fonts.google.com/specimen/Lalezar) and
