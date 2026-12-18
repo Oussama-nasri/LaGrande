@@ -97,13 +97,19 @@ lots of "juice") but all the art and the theme are La Grande's own.
 ## First visit and match lengths
 
 - **Newcomers** (no save, no lesson, no deal played, `settings.met` unset) see
-  the title, one sentence and one Play button. It starts the **first minute**
-  (`ui/warmup.tsx`): card duels that build the order of the cards, two rounds to
-  judge, and one poisoned King to dodge. Then comes the **guided game**: one
+  the title, one sentence and one Play button. It opens **Make it yours**
+  (`ui/setup.tsx`): name, face, game speed, music, look, sound and whether the
+  rivals talk. Every choice has a default, so one tap on the gold button is
+  enough. The speed is shown, not described: a small round plays again and again
+  with the real table's pauses (`SPEED` in the controller). Next is the **first
+  minute** (`ui/warmup.tsx`): card duels that build the order of the cards, two
+  rounds to judge, and one poisoned King to dodge. Then the **guided game**: one
   real deal of Kill the King (`game/guide.ts`), from a short list of deals
   where the player holds the K♥ and always gets a chance to throw it. The tips
   are computed from the `PlayerView`, so they fit whatever the player does. It
   is not saved and does not count in the stats.
+- **"I know the game"** opens the same screen with the card help added, then goes
+  straight to the menu.
 - **Quick match** (4 deals) and **Grand Match** (32) start from the menu; in an
   online room the host picks. Quick matches keep their own record
   (`stats.quick`) and leave the totals of full matches alone.
@@ -123,7 +129,7 @@ setting `help` has three levels:
 | `off` | The plain table |
 
 Newcomers start on `full`. It steps back to `light` once, after 4 finished
-matches (`HELP_MATCHES`). "I know the game", and anybody who played before this
+matches (`HELP_MATCHES`). "I know the game" (unless they choose otherwise there), and anybody who played before this
 existed, get `off`. With help on, the hand runs from weak to strong, like the
 line. Introductions and suggestions are offline only. La Grande and Jack's
 Ladder are never suggested: `gentleGame` picks a simpler one.
@@ -298,8 +304,8 @@ client/
     │   └── fx.ts              nebula shader and CRT filter
     ├── audio/sound.ts         Howler.js sound effects
     ├── audio/music.ts         the background music, made in the browser
-    ├── i18n/                  the six languages; talk.ts holds the rivals' lines, face.ts the face maker's words
-    └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), react.tsx (reactions online), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
+    ├── i18n/                  the six languages; talk.ts holds the rivals' lines, face.ts the face maker's words, setup.ts the first screen's
+    └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), react.tsx (reactions online), setup.tsx (make it yours, on the first visit), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
 ```
 
 **One protocol.** The engine speaks JSON: `{"cmd":"act","action":{…}}` in,

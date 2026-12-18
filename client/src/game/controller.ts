@@ -130,7 +130,9 @@ export interface Banner {
 export interface Snapshot {
   ready: boolean;
   error: string | null;
-  screen: "menu" | "game" | "learn" | "lesson" | "stats" | "online" | "warmup";
+  screen: "menu" | "game" | "learn" | "lesson" | "stats" | "online" | "warmup" | "setup";
+  /** What follows the setup screen: the first cards, or the menu for those who know the game. */
+  setupFor: "cards" | "menu";
   /** The player's seat: 0 offline, wherever the room put them online. */
   me: Seat;
   /** Set while playing with friends. */
@@ -222,7 +224,8 @@ function loadSession(): OnlineSession | null {
   }
 }
 
-const SPEED = {
+/** Milliseconds of the pauses at each speed; `table` scales every animation. */
+export const SPEED = {
   slow: { table: 1.4, bot: 1100, trick: 1400, banner: 1700 },
   normal: { table: 1, bot: 650, trick: 900, banner: 1300 },
   fast: { table: 0.6, bot: 300, trick: 500, banner: 900 },
@@ -277,6 +280,7 @@ export class Controller {
     ready: false,
     error: null,
     screen: "menu",
+    setupFor: "cards",
     me: 0,
     online: null,
     contracts: [],
@@ -718,6 +722,28 @@ export class Controller {
     await this.begin(state, draw);
   }
 
+  // --- the first visit ---
+
+  /** A new player makes the game theirs before anything else (ui/setup.tsx). */
+  openSetup(setupFor: Snapshot["setupFor"]) {
+    play("click");
+    // Whoever knows the game starts without card help, and can ask for it there.
+    this.updateSettings({ help: setupFor === "menu" ? "off" : "full" });
+    this.set({ screen: "setup", setupFor });
+  }
+
+  setupBack() {
+    play("click");
+    this.set({ screen: "menu" });
+  }
+
+  setupDone() {
+    if (this.snap.setupFor === "cards") return this.startWarmup();
+    play("click");
+    this.updateSettings({ met: true });
+    this.set({ screen: "menu" });
+  }
+
   // --- the guided first game ---
 
   /** The first minute: a few card duels, before the first real hand. */
@@ -914,12 +940,6 @@ export class Controller {
     this.runToken++;
     this.leaveTable();
     void this.newMatch(true);
-  }
-
-  /** "I know how to play": the full menu, now and from now on. */
-  skipWelcome() {
-    play("click");
-    this.updateSettings({ met: true, help: "off" });
   }
 
   private patchGuide(patch: Partial<GuideView>) {

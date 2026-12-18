@@ -70,12 +70,12 @@ export function Welcome({ controller, snap }: { controller: Controller; snap: Sn
     <div className="welcome-play">
       {snap.challenge && <ChallengeCard controller={controller} snap={snap} fresh />}
       {!snap.challenge && (
-        <button className="btn primary welcome-btn" disabled={!snap.ready} onClick={() => controller.startWarmup()}>
+        <button className="btn primary welcome-btn" disabled={!snap.ready} onClick={() => controller.openSetup("cards")}>
           {snap.ready ? t("menu.play") : t("menu.loading")}
         </button>
       )}
       <p className="welcome-note"><Spark size={8} /> {t("welcome.note")} <Spark size={8} /></p>
-      <button className="link-btn" onClick={() => controller.skipWelcome()}>{t("welcome.known")}</button>
+      <button className="link-btn" onClick={() => controller.openSetup("menu")}>{t("welcome.known")}</button>
     </div>
   );
 }

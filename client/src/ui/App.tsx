@@ -11,6 +11,7 @@ import { StatsScreen, UnlockToast } from "./stats";
 import { OnlineDock, OnlineScreen } from "./online";
 import { Guide } from "./guide";
 import { GameIntro, StrengthLine } from "./aids";
+import { Setup } from "./setup";
 import { Warmup } from "./warmup";
 import { NightPanel } from "./owl";
 import { SpeechBubble } from "./rivals";
@@ -110,6 +111,8 @@ export function App({ controller }: { controller: Controller }) {
       {snap.screen === "learn" && <LearnScreen controller={controller} snap={snap} />}
 
       {snap.screen === "stats" && <StatsScreen controller={controller} snap={snap} />}
+
+      {snap.screen === "setup" && <Setup controller={controller} snap={snap} onFace={() => open("face")} />}
 
       {snap.screen === "warmup" && <Warmup controller={controller} snap={snap} />}
 

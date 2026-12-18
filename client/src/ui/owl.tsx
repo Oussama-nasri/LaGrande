@@ -171,7 +171,7 @@ export function ChallengeCard({ controller, snap, fresh }: { controller: Control
   return (
     <div className="challenge">
       <p>{t("challenge.title", c.points)}</p>
-      <button className="btn primary big" disabled={!snap.ready} onClick={() => (fresh ? controller.startWarmup() : void controller.startDaily(c))}>
+      <button className="btn primary big" disabled={!snap.ready} onClick={() => (fresh ? controller.openSetup("cards") : void controller.startDaily(c))}>
         {snap.ready ? t("challenge.play") : t("menu.loading")}
       </button>
     </div>
