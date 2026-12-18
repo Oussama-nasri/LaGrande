@@ -7,6 +7,13 @@
   Four masters, thirty-two deals, and a single question: who takes the fewest points?</b>
 </p>
 
+<h3 align="center">
+  <a href="https://d14trmss0zt5gs.cloudfront.net">▶ Play it now in your browser</a>
+</h3>
+<p align="center">
+  <sub>Free, on a computer or a phone. Nothing to install, no account.</sub>
+</p>
+
 <p align="center">
   <img alt="Engine: Rust" src="https://img.shields.io/badge/engine-Rust-b7410e?style=flat-square&logo=rust&logoColor=white">
   <img alt="Runs in the browser: WebAssembly" src="https://img.shields.io/badge/browser-WebAssembly-654ff0?style=flat-square&logo=webassembly&logoColor=white">
@@ -325,7 +332,10 @@ millions of positions.
 
 ## Play it yourself
 
-You need [Rust](https://rustup.rs) (stable) and [Node.js](https://nodejs.org) 20+.
+The quickest way is the [live game](https://d14trmss0zt5gs.cloudfront.net).
+
+To run it on your own computer, you need [Rust](https://rustup.rs) (stable) and
+[Node.js](https://nodejs.org) 20+.
 
 ```powershell
 rustup target add wasm32-unknown-unknown
@@ -388,11 +398,11 @@ cd client; npm run media
 - [x] Training pipeline and three network generations (gen3 plays in the game)
 - [x] Web client: offline play, phones and tablets, lessons, stats and achievements
 - [x] Six languages, including right-to-left Arabic
-- [x] Play with friends: rooms with codes and links, reconnects, bots in empty seats (local server)
+- [x] Play with friends: rooms with codes and links, reconnects, bots in empty seats
 - [x] AWS deployment as code: CloudFront, API Gateway WebSockets, Lambda, DynamoDB, deployed by GitHub Actions ([guide](docs/DEPLOY.md))
+- [x] The game live on a public address: [play it](https://d14trmss0zt5gs.cloudfront.net)
 - [ ] **Network-guided search:** the network steers the tree search, and each
       generation trains the next, so the AI can go beyond its teacher
-- [ ] The game live on a public address
 - [ ] iOS and Android apps
 
 ## Help translate
