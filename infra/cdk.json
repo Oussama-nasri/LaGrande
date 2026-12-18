@@ -2,6 +2,8 @@
   "app": "npx tsx bin/lagrande.ts",
   "context": {
     "githubRepo": "Oussama-nasri/LaGrande",
+    "githubOwnerId": "92154033",
+    "githubRepoId": "1481547033",
     "githubBranch": "master",
     "monthlyBudgetUsd": 10
   }

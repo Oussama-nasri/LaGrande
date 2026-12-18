@@ -10,6 +10,9 @@ import * as iam from "aws-cdk-lib/aws-iam";
 export interface AccountStackProps extends StackProps {
   /** "owner/name" on GitHub. */
   githubRepo: string;
+  /** GitHub's permanent numbers for the owner and the repository (api.github.com/repos/owner/name). */
+  githubOwnerId: string;
+  githubRepoId: string;
   /** The only branch allowed to deploy. */
   githubBranch: string;
   /** Budget emails go here. No email, no budget. */
@@ -28,14 +31,20 @@ export class AccountStack extends Stack {
     });
 
     // Only workflows of this repository, running on the deploy branch, may
-    // assume the role, and only for an hour.
+    // assume the role, and only for an hour. Repositories created since the
+    // summer of 2026 name themselves with their permanent ids, so nobody who
+    // takes over a freed name can pass for this one.
+    const [owner, repo] = props.githubRepo.split("/");
+    const subject = `repo:${owner}@${props.githubOwnerId}/${repo}@${props.githubRepoId}:ref:refs/heads/${props.githubBranch}`;
     const role = new iam.Role(this, "DeployRole", {
       roleName: "lagrande-github-deploy",
       description: "Assumed by GitHub Actions to deploy La Grande",
       maxSessionDuration: Duration.hours(1),
       assumedBy: new iam.WebIdentityPrincipal(github.attrArn, {
-        StringEquals: { "token.actions.githubusercontent.com:aud": "sts.amazonaws.com" },
-        StringLike: { "token.actions.githubusercontent.com:sub": `repo:${props.githubRepo}:ref:refs/heads/${props.githubBranch}` },
+        StringEquals: {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": subject,
+        },
       }),
     });
     // The role itself can do almost nothing: it may only assume the roles

@@ -20,6 +20,8 @@ const alertEmail: string | undefined = app.node.tryGetContext("alertEmail") || p
 new AccountStack(app, "LaGrande-account", {
   env,
   githubRepo: app.node.getContext("githubRepo"),
+  githubOwnerId: app.node.getContext("githubOwnerId"),
+  githubRepoId: app.node.getContext("githubRepoId"),
   githubBranch: app.node.getContext("githubBranch"),
   monthlyBudgetUsd: Number(app.node.getContext("monthlyBudgetUsd")),
   alertEmail,

@@ -43,42 +43,47 @@ The same setup carries thousands of players without changes; only the bill grows
 
 1. Sign up at [aws.amazon.com](https://aws.amazon.com). You need a card; nothing
    here costs much, and step 5 sets an alert.
-2. Signed in as the **root user** (the email you signed up with), open
-   **IAM → Security credentials** and turn on **MFA**. The root user can do
-   anything, including close the account: after this step, only use it for
-   billing.
-3. Open **IAM Identity Center**, enable it, and create a user for yourself.
-   Give it the **AdministratorAccess** permission set on your account, and turn
-   on MFA for it. From now on you sign in as this user, not as root.
+2. Protect the login you use with **MFA** (a code from an app on your phone).
+   Where that is depends on the kind of account:
+   - **An AWS Project** (you manage it at `settings.aws.com`, and the console's
+     top-right menu has *Projects* and *Team*): you sign in with your email, so
+     MFA belongs to that login, under **Profile**. There is no root login to
+     protect and no IAM user to create.
+   - **A classic account** (you sign in as *root user*): turn on MFA for root
+     under **Security credentials**, then create an IAM user for yourself with
+     **AdministratorAccess** and **SignInLocalDevelopmentAccess**, with MFA too.
+     From then on, use root for billing only.
 
-*Why:* production accounts never work as root. Identity Center gives you a
-login with short-lived credentials, which the CLI can use too (next step).
+*Why:* this login can do anything in the account. A password alone is not
+enough to guard it.
+
+Leave **IAM Identity Center** and **AWS Organizations** alone unless you need
+them: turning them on in a new account on the Free Plan creates an organization,
+which ends the free credits.
 
 ## 2. The command line tools
 
-Install the AWS CLI:
+Install the AWS CLI (2.32 or later), then open a new terminal:
 
 ```powershell
 winget install Amazon.AWSCLI
 ```
 
-Then connect it to your Identity Center user. It asks for the start URL
-(Identity Center shows it on its dashboard), the region, and a profile name;
-answer `lagrande`:
+Sign in. It opens the browser, where you choose your console session, and asks
+for a region:
 
 ```powershell
-aws configure sso
+aws login --profile lagrande
 ```
 
-**Region:** pick one close to your players. `eu-west-3` (Paris) suits Europe
-and North Africa. Everything in this guide goes there.
+**Region:** pick one close to your players. `us-east-2` (Ohio) suits North
+America, `eu-west-3` (Paris) suits Europe and North Africa. Everything in this
+guide goes there.
 
-Each working session starts with a sign-in (it opens the browser) and the
-profile:
+*Why this way:* the credentials last minutes and renew themselves for up to 12
+hours, so no key is stored on this PC. Run the same command again when they
+expire. In each new terminal, choose the profile:
 
-```powershell
-aws sso login --profile lagrande
-```
 ```powershell
 $env:AWS_PROFILE = "lagrande"
 ```
@@ -127,6 +132,16 @@ npx cdk deploy LaGrande-account -c alertEmail=you@example.com
   that only workflows of this repository on `master` can assume, for at most an
   hour. The role itself can only hand the work to CDK's bootstrap roles.
 
+Two things to know:
+- **Always pass the email** when you deploy this stack again. Without it, the
+  code describes no budget, and CloudFormation deletes the one you have.
+- The role trusts GitHub's **permanent numbers** for the owner and the
+  repository (`githubOwnerId` and `githubRepoId` in `infra/cdk.json`), as
+  repositories created since the summer of 2026 name themselves with them. In a
+  fork, take yours from `https://api.github.com/repos/OWNER/NAME` (`owner.id`
+  and `id`). An older repository still uses plain names: change `subject` in
+  `infra/lib/account-stack.ts` to `repo:OWNER/NAME:ref:refs/heads/master`.
+
 Keep the `DeployRoleArn` it prints; step 8 needs it.
 
 ## 6. Build
@@ -168,7 +183,14 @@ Variables**, add:
 | Variable | Value |
 |---|---|
 | `AWS_DEPLOY_ROLE_ARN` | the `DeployRoleArn` from step 5 |
-| `AWS_REGION` | your region, such as `eu-west-3` |
+| `AWS_REGION` | your region, such as `us-east-2` |
+
+For emails when prod has errors, open the **Secrets** tab of the same page and
+add `LAGRANDE_ALERT_EMAIL` with your address (a secret, so it never shows in the
+logs of a public repository). AWS sends one email to confirm it: click its link,
+or no alarm will arrive. Without the secret, prod has no alarms.
+
+The first time, start it by hand: **Actions → Test and deploy → Run workflow**.
 
 From then on, every push to `master` runs `.github/workflows/deploy.yml`:
 1. **test**: the engine, room and WASM tests, then the client build.
@@ -176,7 +198,7 @@ From then on, every push to `master` runs `.github/workflows/deploy.yml`:
 3. **deploy**: `cdk deploy LaGrande-prod`, with credentials from OIDC. The run's
    summary shows the site's address.
 
-Pull requests run the tests only. **Actions → Test and deploy → Run workflow**
+Pull requests run the tests only. **Run workflow**
 deploys by hand, to prod or dev.
 
 ## 9. Looking at it running

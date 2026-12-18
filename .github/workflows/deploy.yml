@@ -101,6 +101,10 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
       - name: cdk deploy
         working-directory: infra
+        env:
+          # Where prod's alarms are emailed. A secret, so logs never show it;
+          # without it the stage has no alarms.
+          LAGRANDE_ALERT_EMAIL: ${{ secrets.LAGRANDE_ALERT_EMAIL }}
         run: npx cdk deploy "LaGrande-${{ inputs.stage || 'prod' }}" --require-approval never --outputs-file outputs.json
       - name: Summary
         working-directory: infra
