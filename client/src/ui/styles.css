@@ -1755,7 +1755,8 @@ b { color: var(--gold); font-weight: 700; }
 }
 
 /* ---------- The player's own face ---------- */
-.no-face { display: inline-grid; place-items: center; flex: none; background: var(--ink); color: var(--cyan); outline: 2px dashed var(--cyan-deep); outline-offset: -4px; font-family: var(--display); line-height: 1; }
+/* Its size can be changed in the styles, like any other face's. */
+.no-face { width: var(--side); height: var(--side); font-size: calc(var(--side) * 0.8); display: inline-grid; place-items: center; flex: none; background: var(--ink); color: var(--cyan); outline: 2px dashed var(--cyan-deep); outline-offset: -4px; font-family: var(--display); line-height: 1; }
 .face-setting { display: flex; align-items: center; gap: 0.7rem; justify-self: start; padding: 0.25rem 0.8rem 0.25rem 0.25rem; border: none; border-radius: 8px; background: var(--panel-2); color: var(--paper); font-weight: 600; text-align: start; cursor: pointer; box-shadow: 0 0 0 2px var(--ink), 0 4px 0 2px var(--ink); }
 .face-setting:hover { background: var(--slate); }
 .face-setting .face { border-radius: 5px; flex: none; }
@@ -1919,6 +1920,7 @@ b { color: var(--gold); font-weight: 700; }
 /* Short windows: smaller faces, so the logo, the table and the menu fit. */
 @media (max-height: 800px) and (min-width: 861px) {
   .seats { --face: clamp(56px, 9vh, 72px); --rim: 2.9rem; margin-top: 0.7rem; padding-top: 4rem; }
+  .seat .face { margin-bottom: -6px; }
   .seat-name { font-size: 1.3rem; }
   .seat-title { font-size: 0.72rem; }
   .seat-speech { font-size: 1.15rem; }
@@ -1941,7 +1943,7 @@ b { color: var(--gold); font-weight: 700; }
 @media (max-width: 860px) {
   .seats { --face: clamp(52px, 15vw, 72px); --rim: 2.4rem; margin-top: 0.4rem; padding-top: 4rem; }
   .seat-row { gap: 0.35rem; padding: 0 0.3rem; }
-  .seat .face { margin-bottom: -10px; }
+  .seat .face { margin-bottom: -5px; }
   .seat-name { font-size: 1.2rem; }
   .seat-title { display: none; }
   .seat.unmade .seat-name { display: none; }
@@ -2256,3 +2258,47 @@ b { color: var(--gold); font-weight: 700; }
   .c-row li { width: 78px; gap: 0.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { .c-row .now img, .c-row .now .c-face { animation-duration: 0.01s; animation-delay: 0s; } }
+
+/* ---------- The welcome: who will wear the crown? ---------- */
+.b-scene:has(.h-body) .b-word { font-size: clamp(1.8rem, 5.5vmin, 2.7rem); }
+.b-scene:has(.h-body) .b-foot .w-note { max-width: 44ch; color: var(--paper); }
+.h-body { display: grid; justify-items: center; gap: clamp(1rem, 3.4vh, 2rem); width: min(780px, 100vw - 2rem); }
+.h-faces { display: flex; gap: clamp(0.9rem, 5vw, 2.6rem); padding-top: 26px; }
+.h-face { position: relative; display: grid; justify-items: center; gap: 0.6rem; width: 64px; }
+.h-face .face { border-radius: 6px; box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px var(--edge), 0 4px 0 5px var(--ink); transition: translate 0.2s steps(3); }
+.h-face.king .face { translate: 0 -4px; box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--gold), 0 5px 0 6px var(--ink); }
+.h-face .b-crown { top: -28px; z-index: 1; animation-duration: 0.3s; }
+.h-face .w-name { color: var(--paper); }
+.h-face .w-name.you { color: var(--cyan); }
+.h-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.h-facts li { display: grid; justify-items: center; align-content: start; gap: 0.6rem; padding: 0.8rem 0.8rem 0.9rem; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--edge), 0 5px 0 4px var(--ink); font-weight: 600; font-size: 0.95rem; line-height: 1.35; text-align: center; text-wrap: balance; }
+.h-facts svg { flex: none; }
+.h-facts b { display: block; font-family: var(--display); font-weight: 400; font-size: 1.35rem; line-height: 1.1; color: var(--cyan); }
+@media (max-width: 620px) {
+  .h-facts { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .h-facts li { grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 0.7rem; padding: 0.4rem 0.7rem 0.5rem; text-align: start; text-wrap: wrap; font-size: 0.86rem; line-height: 1.25; }
+  .h-facts b { font-size: 1.15rem; }
+}
+@media (max-height: 560px) {
+  .b-scene:has(.h-body) .b-word { font-size: 1.5rem; }
+  .h-body { gap: 0.6rem; }
+  .h-faces { padding-top: 18px; }
+  .h-face { gap: 0.3rem; }
+  .h-face .face { width: 36px; height: 36px; }
+  .h-face .b-crown { top: -18px; scale: 0.7; }
+  .h-facts li { grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 0.5rem; padding: 0.35rem 0.5rem 0.45rem; text-align: start; text-wrap: wrap; font-size: 0.78rem; line-height: 1.2; }
+  .h-facts svg { width: 32px; height: auto; }
+  .h-facts b { font-size: 1.05rem; }
+}
+@media (max-width: 520px), (max-height: 560px) { .b-seat .no-face, .h-face .no-face { font-size: 2.1rem; } }
+/* The smallest phones, upright. */
+@media (max-width: 620px) and (min-height: 561px) and (max-height: 660px) {
+  .h-body { gap: 0.7rem; }
+  .h-faces { padding-top: 22px; }
+  .h-face { gap: 0.4rem; }
+  .h-face .face { width: 44px; height: 44px; }
+  .h-facts { gap: 0.6rem; }
+  .h-facts li { grid-template-columns: 32px minmax(0, 1fr); padding-block: 0.25rem 0.35rem; }
+  .h-facts svg { width: 30px; height: auto; }
+  .b-scene:has(.h-body) .b-foot .w-note { margin-bottom: 0.6rem; font-size: 1.15rem; }
+}

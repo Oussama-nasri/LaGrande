@@ -29,7 +29,7 @@ const TAKER = 2;
 const PICKS: { seat: number; game: Contract }[] = [{ seat: 1, game: "ladies_night" }, { seat: 2, game: "diamond_rush" }, { seat: 3, game: "kill_the_king" }, { seat: 0, game: "last_call" }];
 
 /** Counts 0, 1, 2… with its own wait before each step; null stops it. */
-function useSteps(wait: (step: number) => number | null, loop = Infinity) {
+export function useSteps(wait: (step: number) => number | null, loop = Infinity) {
   const [step, setStep] = useState(0);
   const ms = wait(step);
   useEffect(() => {
@@ -40,9 +40,12 @@ function useSteps(wait: (step: number) => number | null, loop = Infinity) {
   return step;
 }
 
+/** Everybody's name by seat, before the first match too. */
+export const seatNames = (snap: Snapshot) => (snap.names.length === 4 ? snap.names : [t("you"), t("bot.0"), t("bot.1"), t("bot.2")]);
+
 /** The four seats around the table, as in the game: you below, play going round. */
 function Stage({ snap, mood, tag, onPick, className = "", children }: { snap: Snapshot; mood?: (seat: number) => Mood; tag?: (seat: number) => ReactNode; onPick?: (seat: number) => void; className?: string; children?: ReactNode }) {
-  const names = snap.names.length === 4 ? snap.names : [t("you"), t("bot.0"), t("bot.1"), t("bot.2")];
+  const names = seatNames(snap);
   return (
     <div className={`b-stage ${className}`} dir="ltr">
       <div className="b-felt" aria-hidden />

@@ -1,6 +1,6 @@
 // Where the player makes their own face: a mirror that blinks, looks at the
 // pointer and pulls faces, and every choice shown on the face made so far.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Controller, Snapshot } from "../game/controller";
 import { play } from "../audio/sound";
 import { faceWords, type FaceTab } from "../i18n/face";
@@ -238,5 +238,5 @@ export function FaceMaker({ controller, snap, onClose }: { controller: Controlle
 /** The player's face, or an empty frame that asks for one. */
 export function OwnFace({ code, mood, size }: { code: string; mood?: Mood; size: number }): ReactNode {
   if (decode(code)) return <Face who={code} mood={mood} size={size} />;
-  return <span className="face no-face" style={{ width: FACE_SIZE * size, height: FACE_SIZE * size, fontSize: FACE_SIZE * size * 0.8 }} aria-hidden>?</span>;
+  return <span className="face no-face" style={{ "--side": `${FACE_SIZE * size}px` } as CSSProperties} aria-hidden>?</span>;
 }

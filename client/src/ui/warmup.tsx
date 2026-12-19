@@ -1,5 +1,5 @@
-// The introduction, for somebody who may never have held a card. Four parts, each
-// standing on the one before: who plays and how you win, which card is stronger,
+// The introduction, for somebody who may never have held a card. A welcome
+// (ui/hello.tsx), then four parts, each standing on the one before: who plays and how you win, which card is stronger,
 // who takes the cards, and which cards cost points. Each part opens with its own
 // card (ui/chapters.tsx), tells something, then asks it back. The line of strength
 // stays on the table afterwards.
@@ -15,6 +15,7 @@ import { cardImage } from "../table/cardArt";
 import { Arrow, Ranks, Tip } from "./aids";
 import { BASICS, Basics, type BasicsScene } from "./basics";
 import { Chapter } from "./chapters";
+import { Hello } from "./hello";
 import { Spark } from "./icons";
 import { STORY_PARTS, Sort, Story, why } from "./order";
 
@@ -28,7 +29,7 @@ const ROUNDS: Card[][] = [["9C", "KC", "7C", "10C"], ["8D", "AS", "JD", "7D"]];
 /** The last scene: the poison is on the table, and one of your two cards takes it. */
 const DANGER: { trick: Card[]; hand: Card[] } = { trick: ["9H", "KH", "JH"], hand: ["8H", "10H"] };
 
-type Scene = "chapter" | BasicsScene | "story" | "sort" | "order" | "round" | "danger";
+type Scene = "hello" | "chapter" | BasicsScene | "story" | "sort" | "order" | "round" | "danger";
 const isBasics = (s: Scene): s is BasicsScene => (BASICS as readonly string[]).includes(s);
 
 /** The four parts. No scene uses an idea that comes later. */
@@ -39,10 +40,11 @@ const CHAPTERS: Scene[][] = [
   ["mini", "master", "danger"],
 ];
 
-/** Every page in order. The story and the tricks fill several pages each. */
-const PAGES: { chapter: number; scene: Scene; part: number }[] = CHAPTERS.flatMap((scenes, chapter) =>
+/** Every page in order: the welcome, which belongs to no part, then part by part.
+ * The story and the tricks fill several pages each. */
+const PAGES: { chapter: number; scene: Scene; part: number }[] = [{ chapter: -1, scene: "hello", part: 0 }, ...CHAPTERS.flatMap((scenes, chapter) =>
   (["chapter", ...scenes] as Scene[]).flatMap((scene) =>
-    Array.from({ length: scene === "story" ? STORY_PARTS : scene === "round" ? ROUNDS.length : 1 }, (_, part) => ({ chapter, scene, part }))));
+    Array.from({ length: scene === "story" ? STORY_PARTS : scene === "round" ? ROUNDS.length : 1 }, (_, part) => ({ chapter, scene, part }))))];
 const STORY = PAGES.findIndex((p) => p.scene === "story");
 const opening = (chapter: number) => PAGES.findIndex((p) => p.chapter === chapter);
 
@@ -53,7 +55,8 @@ const opening = (chapter: number) => PAGES.findIndex((p) => p.chapter === chapte
  */
 export function Warmup({ controller, snap, onClose }: { controller: Controller; snap: Snapshot; onClose?: () => void }) {
   const last = PAGES.length - 1;
-  const [at, setAt] = useState(0);
+  // Whoever comes back starts at the four parts; the welcome is one page before.
+  const [at, setAt] = useState(onClose ? opening(0) : 0);
   /** The furthest page seen: up to there, the player can move freely. */
   const [seen, setSeen] = useState(onClose ? last : 0);
   const { chapter, scene, part } = PAGES[at];
@@ -73,7 +76,7 @@ export function Warmup({ controller, snap, onClose }: { controller: Controller; 
   };
   // One part at a time; skipping the last one leads to the first hand.
   const skip = () => (chapter + 1 < CHAPTERS.length ? go(opening(chapter + 1)) : controller.afterWarmup());
-  const scenes = CHAPTERS[chapter];
+  const scenes = CHAPTERS[chapter] ?? [];
   // On a phone the header has room for the arrow only.
   const [word, arrow] = t("intro.next").split(" ");
   // Online, seat 0 may be somebody else: later visits use the usual rivals.
@@ -82,13 +85,14 @@ export function Warmup({ controller, snap, onClose }: { controller: Controller; 
     <div className={`warmup${onClose ? " again" : ""}`} role={onClose ? "dialog" : undefined} aria-label={onClose ? t("intro.title") : undefined}>
       <header className="warmup-head">
         <button className={`chip${at === 0 && onClose ? " none" : ""}`} onClick={back}>{t("intro.back")}</button>
-        <span className="warmup-part">{chapterNumber(chapter)}<span className="chip-word"> · {chapterWords()[chapter][0]}</span></span>
+        {chapter >= 0 && <span className="warmup-part">{chapterNumber(chapter)}<span className="chip-word"> · {chapterWords()[chapter][0]}</span></span>}
         <span className="warmup-dots" aria-hidden>
           {scenes.map((s, i) => <i key={s} className={i < scenes.indexOf(scene) ? "done" : s === scene ? "now" : ""} />)}
         </span>
         <button className={`chip${at < seen ? "" : " none"}`} onClick={() => { play("click"); go(at + 1); }} aria-label={t("warm.next")}><span className="chip-word">{word} </span>{arrow}</button>
         <button className="chip warmup-out" onClick={onClose ?? skip}>{onClose ? t("intro.close") : t("warm.skip")}</button>
       </header>
+      {scene === "hello" && <Hello snap={cast} onDone={next} />}
       {scene === "chapter" && <Chapter key={chapter} at={chapter} open={(i) => opening(i) <= seen} onPick={(i) => go(opening(i))} onDone={next} />}
       {isBasics(scene) && <Basics key={scene} scene={scene} snap={cast} onDone={next} />}
       {scene === "story" && <Story step={part} onDone={next} />}
