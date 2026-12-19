@@ -43,7 +43,7 @@ export function ContractPicker({ snap, onChoose, remaining }: { snap: Snapshot; 
           return (
             <button
               key={c.id}
-              className={`game-card ${available ? "" : "played"} ${ladder ? "ladder" : ""} ${!remaining && snap.suggested === c.id ? "suggested" : ""}`}
+              className={`game-card ${available ? "" : "played"} ${ladder ? "ladder" : ""} ${c.id === "la_grande" ? "grande" : ""} ${!remaining && snap.suggested === c.id ? "suggested" : ""}`}
               disabled={!available}
               onClick={() => onChoose(c.id)}
             >

@@ -2302,3 +2302,27 @@ b { color: var(--gold); font-weight: 700; }
   .h-facts svg { width: 30px; height: auto; }
   .b-scene:has(.h-body) .b-foot .w-note { margin-bottom: 0.6rem; font-size: 1.15rem; }
 }
+
+/* ---------- La Grande, the game of all games: it glows ---------- */
+/* Lavender: gold means "play this" and cyan means "chosen". The halo starts
+   outside the tile's frame, so those two frames still show. */
+.grande { position: relative; }
+.b-tiles .grande:not(.on), .game-card.grande:not(.played) { background: #3a2a86; }
+.game-card.grande:hover:not(:disabled) { background: #4a37a3; }
+.grande:not(.played)::before {
+  content: ""; position: absolute; inset: -3px; border-radius: 11px; pointer-events: none;
+  box-shadow: 0 0 0 2px #b3a6ff, 0 0 14px 5px rgba(155, 140, 255, 0.85), 0 0 30px 10px rgba(124, 92, 255, 0.5);
+  animation: grande-glow 2.4s steps(8) infinite alternate;
+}
+.b-tiles .grande.on::before, .game-card.grande.suggested::before { inset: -6px; border-radius: 13px; }
+/* A pixel star that twinkles on the corner. */
+.grande:not(.played)::after {
+  content: ""; position: absolute; top: 1px; inset-inline-end: 3px; width: 3px; height: 3px; pointer-events: none; background: #fff;
+  box-shadow: 0 -3px #d9d1ff, 0 3px #d9d1ff, 3px 0 #d9d1ff, -3px 0 #d9d1ff, 0 -6px #9b8cff, 0 6px #9b8cff, 6px 0 #9b8cff, -6px 0 #9b8cff;
+  animation: grande-star 2.4s steps(4) infinite;
+}
+/* The picker's cards have their number in that corner. */
+.game-card.grande::after { inset-inline: 4px auto; top: 4px; }
+@keyframes grande-glow { from { opacity: 0.45; } }
+@keyframes grande-star { 0%, 100% { transform: scale(0); } 45%, 60% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .grande::before, .grande::after { animation: none !important; } }

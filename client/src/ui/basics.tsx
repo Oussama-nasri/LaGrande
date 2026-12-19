@@ -176,7 +176,7 @@ function MiniScene({ snap, onDone }: SceneProps) {
       <div className="b-games">
         <div className="b-tiles">
           {snap.contracts.map((c) => (
-            <button key={c.id} type="button" className={c.id === shown ? "on" : ""} aria-pressed={c.id === shown} onClick={() => { play("click"); setChosen(c.id); }}>
+            <button key={c.id} type="button" className={`${c.id === shown ? "on" : ""}${c.id === "la_grande" ? " grande" : ""}`} aria-pressed={c.id === shown} onClick={() => { play("click"); setChosen(c.id); }}>
               <GameSigil id={c.id} size={3} />
               <span>{gameName(c.id)}</span>
             </button>
