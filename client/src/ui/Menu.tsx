@@ -8,6 +8,7 @@ import { t } from "../i18n";
 import { ChallengeCard, NightButton, OwlOffer } from "./owl";
 import { Rich } from "../i18n/Rich";
 import { Seats } from "./rivals";
+import { Release } from "./release";
 
 const DIFFICULTIES: { id: Difficulty; stars: number; tone: string }[] = [
   { id: "easy", stars: 1, tone: "cyan" },
@@ -43,6 +44,7 @@ export function Menu({ controller, snap, onRules, onIntro, onSettings, onFace }:
         <h1 className="title" dir="ltr">
           <Wobble text="LA" className="title-small" />
           <Wobble text="GRANDE" className="title-big" />
+          <Release className="stamp" />
         </h1>
         {fresh ? (
           <>

@@ -4,6 +4,10 @@ Play La Grande in the browser against three bots. The real Rust engine runs in
 the page as WebAssembly, so the browser plays by exactly the same rules as the
 simulator and the future server. It runs offline; no server is needed.
 
+**Alpha, version 0.1.0.** The game shows both on the logo and at the table
+(`ui/release.tsx`). For a new version, change `version` in `package.json` (the
+game reads it from there), in `../Cargo.toml`, and in the two READMEs.
+
 ## Run it
 
 You need Node.js 20+ and Rust with the WebAssembly target (once):

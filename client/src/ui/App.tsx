@@ -4,6 +4,7 @@ import { gameName, gameShort, t } from "../i18n";
 import { Rich } from "../i18n/Rich";
 import { Menu } from "./Menu";
 import { GameSigil, Spark } from "./icons";
+import { Release } from "./release";
 import { ContractPicker, DealResultPanel, MasterGames, MatchEndPanel } from "./panels";
 import { LastTrickModal, RulesModal, ScoreSheet, SettingsModal } from "./modals";
 import { Coach, LearnScreen, LessonBar } from "./learn";
@@ -140,6 +141,8 @@ export function App({ controller }: { controller: Controller }) {
         </>
       )}
 
+      {(snap.screen === "game" || snap.screen === "lesson") && <Release className="corner" />}
+
       {snap.screen === "game" && view && snap.guide && <Guide controller={controller} snap={snap} />}
 
       {snap.screen === "game" && view && !snap.guide && (
@@ -194,6 +197,7 @@ export function App({ controller }: { controller: Controller }) {
                   <span className="bar-label">{t("bar.settings")}</span>
                 </button>
                 <button className="chip" onClick={() => { setMore(false); controller.toMenu(); }}>{t("bar.menu")}</button>
+                <Release className="in-menu" />
               </div>
             </nav>
           </header>
