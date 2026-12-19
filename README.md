@@ -52,9 +52,10 @@ total wins**.
 **What you get as a player**
 
 - **No card knowledge needed.** Five short scenes show the table, the goal and
-  the words (a trick, a mini game, the master). Then comes a guessing game
-  (does the King beat the 10? Not here) and a real hand of Kill the King. After
-  that, 15 interactive lessons cover the rest.
+  the words (a trick, a mini game, the master). A little story teaches the order
+  of the cards (the 10 jumps over the whole royal family), and a test makes it
+  stick. Then comes a real hand of Kill the King, and 15 interactive lessons
+  cover the rest.
 - **Help that steps back as you learn.** Card help on the table frames the
   winning card and shows which of your cards slip under. After a deal, an owl
   names the one round you could have avoided and offers the lesson that fits,

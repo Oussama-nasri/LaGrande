@@ -2135,3 +2135,77 @@ b { color: var(--gold); font-weight: 700; }
   .b-tiles button { min-height: 5.4rem; font-size: 0.95rem; }
   .b-desc { margin-top: 0.8rem; min-height: 1.5em; }
 }
+
+/* ---------- The order of the cards: a story on a staircase ---------- */
+.o-stairs {
+  --cw: clamp(38px, min(10vw, 10.5vh), 76px); --gap: 5px; --rise: clamp(7px, 1.9vh, 15px);
+  display: grid; grid-template-columns: repeat(8, var(--cw)); gap: var(--gap); align-items: end; justify-content: center;
+}
+/* Head room for the 10 while it stands on the King. */
+.o-stairs.story { padding-top: calc(var(--cw) * 0.9); }
+.o-col { display: grid; gap: 4px; min-width: 0; }
+.o-col img, .o-slot { display: block; width: var(--cw); aspect-ratio: 5 / 7; border-radius: 5px; }
+.o-col img { image-rendering: pixelated; box-shadow: 0 0 0 2px var(--ink), 0 3px 0 2px var(--ink); animation: deal-in 0.35s var(--pop) backwards; }
+.o-slot { border: 2px dashed var(--edge); }
+.o-step {
+  margin-inline: calc(var(--gap) * -0.5);
+  display: block; height: calc(1.5rem + var(--k) * var(--rise)); padding-top: 0.1rem; overflow: hidden; background: var(--panel-2); color: var(--paper);
+  box-shadow: 0 0 0 2px var(--ink), inset 0 3px 0 var(--edge); font-family: var(--display); font-size: clamp(0.98rem, 2.2vmin, 1.25rem); line-height: 1.25; text-align: center; white-space: nowrap;
+}
+.o-col.family .o-step { background: var(--cyan-deep); box-shadow: 0 0 0 2px var(--ink), inset 0 3px 0 var(--cyan); }
+.o-col.top .o-step { background: var(--gold-deep); box-shadow: 0 0 0 2px var(--ink), inset 0 3px 0 var(--gold); }
+.story.s0 .r7 img, .story.s1 .rJ img { animation-delay: 0.2s; }
+.story.s0 .r8 img, .story.s1 .rQ img { animation-delay: 0.37s; }
+.story.s0 .r9 img, .story.s1 .rK img { animation-delay: 0.54s; }
+
+/* The 10 starts in front of the 9, hops on three heads and lands above them. */
+.story .r10 { z-index: 1; }
+.story .r10 img { --x: calc(var(--cw) + var(--gap)); animation: o-jump 2.4s linear both; }
+@keyframes o-jump {
+  0% { translate: calc(var(--x) * -4) calc(var(--rise) * 4); opacity: 0; scale: 0.8; }
+  8%, 28% { translate: calc(var(--x) * -4) calc(var(--rise) * 4); opacity: 1; scale: 1; animation-timing-function: ease-out; }
+  37% { translate: calc(var(--x) * -3.5) calc(var(--rise) * 3 - 130%); rotate: -8deg; animation-timing-function: ease-in; }
+  45% { translate: calc(var(--x) * -3) calc(var(--rise) * 3 - 100%); rotate: 0deg; animation-timing-function: ease-out; }
+  54% { translate: calc(var(--x) * -2.5) calc(var(--rise) * 2 - 130%); rotate: 8deg; animation-timing-function: ease-in; }
+  62.5% { translate: calc(var(--x) * -2) calc(var(--rise) * 2 - 100%); rotate: 0deg; animation-timing-function: ease-out; }
+  71% { translate: calc(var(--x) * -1.5) calc(var(--rise) - 130%); rotate: -8deg; animation-timing-function: ease-in; }
+  80% { translate: calc(var(--x) * -1) calc(var(--rise) - 100%); rotate: 0deg; animation-timing-function: ease-out; }
+  89% { translate: calc(var(--x) * -0.5) -118%; rotate: 8deg; animation-timing-function: ease-in; }
+  100% { translate: 0 0; rotate: 0deg; }
+}
+/* Each head gives a little when it is stepped on. */
+.story.s2 .family img { transform-origin: bottom; animation: o-squash 0.26s steps(4) both; }
+.story.s2 .rJ img { animation-delay: 1.06s; }
+.story.s2 .rQ img { animation-delay: 1.48s; }
+.story.s2 .rK img { animation-delay: 1.9s; }
+@keyframes o-squash { 45% { transform: scaleY(0.84); } }
+.story .rA img { animation: o-land 0.5s var(--pop) both; }
+@keyframes o-land { from { opacity: 0; translate: 0 -120%; } }
+.story.s3 .rA img { box-shadow: 0 0 0 2px var(--ink), 0 0 0 5px var(--gold), 0 5px 0 5px var(--ink); }
+
+/* The test: an empty staircase above, the mixed cards below. */
+.o-sort { display: grid; justify-items: center; gap: clamp(0.8rem, 2.6vh, 1.6rem); }
+.o-tray { display: grid; grid-template-columns: repeat(8, clamp(46px, 10.5vh, 80px)); gap: 0.75rem; }
+.o-tray .w-card.gone { visibility: hidden; }
+.o-tray .w-card.no { animation: shake-x 0.16s steps(3) 2; }
+.o-tray .w-card.no img { box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--bad), 0 7px 0 6px var(--ink); }
+.b-foot .other { font-size: 1.25rem; }
+.b-foot:has(.other) { min-height: 0; }
+.b-foot .w-note:empty:has(+ .other) { display: none; }
+
+/* The duels count what was answered right; a miss comes back later. */
+.w-pips { display: flex; justify-content: center; gap: 8px; margin: 0; }
+.w-pips i { width: 14px; height: 14px; background: var(--panel-2); box-shadow: 0 0 0 2px var(--ink); }
+.w-pips i.done { background: var(--mint); }
+
+@media (max-width: 620px) {
+  .o-stairs { --cw: clamp(34px, calc((100vw - 2rem - 28px) / 8), 60px); --gap: 4px; }
+  .o-tray { grid-template-columns: repeat(4, clamp(50px, 9.5vh, 72px)); gap: 0.8rem 1rem; }
+}
+@media (max-height: 560px) {
+  .o-stairs { --cw: 38px; --rise: 4px; }
+  .o-step { height: calc(1.15rem + var(--k) * var(--rise)); font-size: 0.95rem; line-height: 1.1; }
+  .o-sort { gap: 0.6rem; }
+  .o-tray { grid-template-columns: repeat(8, 44px); }
+}
+@media (prefers-reduced-motion: reduce) { .o-col img { animation: none !important; } }

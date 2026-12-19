@@ -1,7 +1,8 @@
 // The first minutes, for somebody who may never have held a card. The basics
-// come first (ui/basics.tsx). Then guess, and see: three tiny scenes build the
-// ideas of play: which card is stronger, who takes a trick, and that taking is bad. Nothing to memorise:
-// the line built here stays on the table afterwards.
+// come first (ui/basics.tsx), then the order of the cards as a story, and a test
+// of it (ui/order.tsx). Then guess, and see: duels until every pair is right, who
+// takes a trick, and that taking is bad. The line of strength stays on the table
+// afterwards.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Card } from "../engine/protocol";
 import type { Controller, Snapshot } from "../game/controller";
@@ -13,9 +14,10 @@ import { cardImage } from "../table/cardArt";
 import { Arrow, Ranks, Tip } from "./aids";
 import { BASICS, Basics, type BasicsScene } from "./basics";
 import { Spark } from "./icons";
+import { Sort, Story, why } from "./order";
 
-/** Who beats whom. The King meets the 10 late, once he looks unbeatable. */
-const DUELS: [string, string][] = [["9", "7"], ["9", "J"], ["J", "8"], ["K", "Q"], ["K", "10"], ["10", "A"]];
+/** Who beats whom: one pair for each piece of the story. The King and the 10 come last. */
+const DUELS: [string, string][] = [["9", "J"], ["K", "Q"], ["10", "J"], ["K", "A"], ["K", "10"]];
 const SUIT = "H";
 
 /** Two rounds: the first is won by strength, the second hides an ace of the wrong suit. */
@@ -24,8 +26,8 @@ const ROUNDS: Card[][] = [["9C", "KC", "7C", "10C"], ["8D", "AS", "JD", "7D"]];
 /** The last scene: the poison is on the table, and one of your two cards takes it. */
 const DANGER: { trick: Card[]; hand: Card[] } = { trick: ["9H", "KH", "JH"], hand: ["8H", "10H"] };
 
-type Scene = BasicsScene | "order" | "round" | "danger";
-const SCENES: Scene[] = [...BASICS, "order", "round", "danger"];
+type Scene = BasicsScene | "story" | "sort" | "order" | "round" | "danger";
+const SCENES: Scene[] = [...BASICS, "story", "sort", "order", "round", "danger"];
 const isBasics = (s: Scene): s is BasicsScene => (BASICS as readonly string[]).includes(s);
 
 export function Warmup({ controller, snap }: { controller: Controller; snap: Snapshot }) {
@@ -36,7 +38,7 @@ export function Warmup({ controller, snap }: { controller: Controller; snap: Sna
     else controller.afterWarmup();
   };
   // Skipping the basics leads to the cards; skipping the cards, to the first hand.
-  const skip = () => (isBasics(scene) ? setScene("order") : controller.afterWarmup());
+  const skip = () => (isBasics(scene) ? setScene("story") : controller.afterWarmup());
   return (
     <div className="warmup">
       <header className="warmup-head">
@@ -46,6 +48,8 @@ export function Warmup({ controller, snap }: { controller: Controller; snap: Sna
         <button className="chip" onClick={skip}>{t("warm.skip")}</button>
       </header>
       {isBasics(scene) && <Basics key={scene} scene={scene} snap={snap} onDone={next} />}
+      {scene === "story" && <Story onDone={next} />}
+      {scene === "sort" && <Sort onDone={next} onAgain={() => setScene("story")} />}
       {scene === "order" && <Order onDone={next} />}
       {scene === "round" && <Round snap={snap} onDone={next} />}
       {scene === "danger" && <Danger snap={snap} onDone={next} />}
@@ -69,43 +73,42 @@ function useLater() {
   return (fn: () => void, ms: number) => void timers.current.push(window.setTimeout(fn, ms));
 }
 
-/** Scene 1: tap the stronger of two cards; the winners build the line of strength. */
+/** Scene 1: tap the stronger of two cards. A missed pair comes back until it is right. */
 function Order({ onDone }: { onDone: () => void }) {
   const later = useLater();
-  const [i, setI] = useState(0);
+  const [left, setLeft] = useState(DUELS);
+  const [tries, setTries] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
-  const [line, setLine] = useState<string[]>([]);
-  const done = i >= DUELS.length;
-  const duel = DUELS[Math.min(i, DUELS.length - 1)];
-  const winner = strength(duel[0] + SUIT) > strength(duel[1] + SUIT) ? duel[0] : duel[1];
+  const done = left.length === 0;
+  const duel = left[0] ?? DUELS[0];
+  const [winner, loser] = strength(duel[0] + SUIT) > strength(duel[1] + SUIT) ? duel : [duel[1], duel[0]];
   const right = picked === winner;
-  const surprise = duel.includes("K") && duel.includes("10");
 
   const pick = (rank: string) => {
     if (picked) return;
+    const ok = rank === winner;
     setPicked(rank);
-    play(rank === winner ? "chime" : "penalty");
-    setLine((l) => [...new Set([...l, ...duel])]);
+    play(ok ? "chime" : "penalty");
     later(() => {
       setPicked(null);
-      setI((n) => n + 1);
-      if (i + 1 >= DUELS.length) play("win");
-    }, surprise ? 3600 : 1500);
+      setTries((n) => n + 1);
+      // Sides swapped, so it is the cards that have to be remembered.
+      setLeft(ok ? left.slice(1) : [...left.slice(1), [duel[1], duel[0]]]);
+      if (ok && left.length === 1) play("win");
+    }, ok ? 1200 : 3400);
   };
 
   const text = done
     ? t("warm.orderDone")
     : !picked
-      ? i === 0 ? t("warm.order") : t("warm.orderNext")
-      : surprise
-        ? right ? t("warm.tenRight") : t("warm.ten")
-        : t("warm.beats", cardLabel(winner + SUIT), cardLabel((winner === duel[0] ? duel[1] : duel[0]) + SUIT));
+      ? tries === 0 ? t("warm.order") : t("warm.orderNext")
+      : right ? t("warm.beats", cardLabel(winner + SUIT), cardLabel(loser + SUIT)) : why(winner, loser);
 
   return (
     <section className="w-scene">
       <h1 className={`w-say${picked ? (right ? " good" : " bad") : ""}`} key={text} aria-live="polite">{text}</h1>
       {!done ? (
-        <div className="w-duel" dir="ltr" key={i}>
+        <div className="w-duel" dir="ltr" key={tries}>
           {duel.map((r, k) => (
             <PlayCard key={r} card={r + SUIT} onClick={picked ? undefined : () => pick(r)} className={picked ? (r === winner ? "wins" : "loses") : `enter-${k}`} />
           ))}
@@ -123,14 +126,18 @@ function Order({ onDone }: { onDone: () => void }) {
           <button className="btn primary big" autoFocus onClick={() => { play("click"); onDone(); }}>{t("warm.next")}</button>
         </div>
       )}
-      {!done && <div className="w-line">
-        {line.length > 0 && (
-          <>
-            <Ranks suit={SUIT} only={line} />
-            <div className="strength-ends" dir="ltr"><span>{t("line.weak")}</span><span>{t("line.strong")}</span></div>
-          </>
-        )}
-      </div>}
+      {!done && (
+        <div className="w-line">
+          {picked && !right ? (
+            <>
+              <Ranks suit={SUIT} best={winner} table={[loser]} />
+              <div className="strength-ends" dir="ltr"><span>{t("line.weak")}</span><span>{t("line.strong")}</span></div>
+            </>
+          ) : (
+            <p className="w-pips" aria-hidden>{DUELS.map((d, k) => <i key={d.join()} className={k < DUELS.length - left.length + (right ? 1 : 0) ? "done" : ""} />)}</p>
+          )}
+        </div>
+      )}
     </section>
   );
 }

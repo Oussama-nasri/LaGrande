@@ -63,7 +63,7 @@ function Stage({ snap, mood, tag, onPick, className = "", children }: { snap: Sn
 }
 
 /** A scene's frame: the word, what it means, the picture, a small note and the way on. */
-function Frame({ word, say, tone = "", note, onNext, children }: { word: string; say: string; tone?: string; note?: string; onNext?: () => void; children: ReactNode }) {
+export function Frame({ word, say, tone = "", note, onNext, other, children }: { word: string; say: string; tone?: string; note?: string; onNext?: () => void; other?: { label: string; onClick: () => void }; children: ReactNode }) {
   return (
     <section className="w-scene b-scene">
       <div className="b-head">
@@ -74,6 +74,7 @@ function Frame({ word, say, tone = "", note, onNext, children }: { word: string;
       <div className="b-foot">
         <p className="w-note">{note}</p>
         {onNext && <button className="btn primary big" autoFocus onClick={() => { play("click"); onNext(); }}>{t("warm.next")}</button>}
+        {other && <button className="btn other" onClick={() => { play("click"); other.onClick(); }}>{other.label}</button>}
       </div>
     </section>
   );
