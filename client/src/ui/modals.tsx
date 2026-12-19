@@ -9,6 +9,7 @@ import { MARK_ART } from "../game/marks";
 import { PixelArt } from "./icons";
 import { Rich } from "../i18n/Rich";
 import { play } from "../audio/sound";
+import { basicsWords } from "../i18n/basics";
 import { faceWords } from "../i18n/face";
 import { decode } from "./avatar";
 import { OwnFace } from "./facemaker";
@@ -89,10 +90,17 @@ export function ScoreSheet({ controller, snap, onClose }: { controller: Controll
 }
 
 export function RulesModal({ snap, onClose }: { snap: Snapshot; onClose: () => void }) {
+  const words = basicsWords();
   const p = (key: Parameters<typeof t>[0]) => <p><Rich text={t(key as "rules.goal")} /></p>;
   return (
     <Modal title={t("rules.title")} onClose={onClose} wide>
       <div className="rules">
+        <section className="word-list">
+          <h3>{words.list}</h3>
+          <dl>
+            {words.words.map(([word, meaning]) => <div key={word}><dt>{word}</dt><dd>{meaning}</dd></div>)}
+          </dl>
+        </section>
         <section>
           <h3>{t("rules.goal.h")}</h3>
           {p("rules.goal")}

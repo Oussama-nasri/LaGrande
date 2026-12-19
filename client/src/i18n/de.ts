@@ -34,7 +34,7 @@ export const de: Catalog = {
   "menu.grand": "Große Partie",
   "menu.grandNote": "32 Spiele · etwa 30 Min.",
   "welcome.hook": "Eine Karte ist Gift: der *K♥*. Bleib bloß nicht darauf sitzen.",
-  "welcome.note": "Noch nie Karten gespielt? Perfekt. Zwei Minuten.",
+  "welcome.note": "Noch nie Karten gespielt? Perfekt. Wir zeigen es dir.",
   "welcome.known": "Ich kenne das Spiel",
   "bar.quick": (deal: number, total: number) => `Spiel *${deal}* / ${total}`,
   "bar.master": (master: string) => `Meister *${master}*`,
@@ -98,8 +98,8 @@ export const de: Catalog = {
   "warm.dangerHit": "Autsch! Die 10♥ schlägt den K♥, also nimmst du das Gift. Noch einmal.",
   "warm.legend": "▼ bleibt darunter · ▲ nimmt die Karten",
   "warm.real": "Eine echte Runde spielen",
-  "learn.introTitle": "Die Zwei-Minuten-Einführung",
-  "learn.introNote": "Welche Karte stärker ist, wer den Stich nimmt, und eine erste echte Runde. Fang hier an, wenn Karten neu für dich sind.",
+  "learn.introTitle": "Die Grundlagen, Schritt für Schritt",
+  "learn.introNote": "Der Tisch, die Begriffe, welche Karte stärker ist, wer den Stich nimmt, und eine erste echte Runde. Fang hier an, wenn Karten neu für dich sind.",
 
   // ---------- the owl, stars and tonight's hand ----------
   "owl.drill": "30-Sekunden-Lektion",

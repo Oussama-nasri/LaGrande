@@ -1,0 +1,212 @@
+// The basics, before a newcomer's first card: one picture of the table, and one
+// new word per scene. The table, the goal, a trick, a mini game, the master.
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import type { Contract } from "../engine/protocol";
+import type { Snapshot } from "../game/controller";
+import { MARK_ART } from "../game/marks";
+import { play } from "../audio/sound";
+import { gameDesc, gameName, t } from "../i18n";
+import { basicsWords } from "../i18n/basics";
+import { Rich } from "../i18n/Rich";
+import { backImage, cardImage } from "../table/cardArt";
+import { OwnFace } from "./facemaker";
+import { Face, type Mood, type Rival } from "./faces";
+import { GameSigil, PixelArt } from "./icons";
+
+export const BASICS = ["table", "goal", "trick", "mini", "master"] as const;
+export type BasicsScene = (typeof BASICS)[number];
+
+/** Everybody's total, by seat, after each of the last games. You win this one. */
+const TOTALS = [[10, 30, 5, 0], [10, 60, 45, 90], [40, 140, 85, 110]];
+const WINNER = 0;
+
+/** One card from each seat, in the order they are played; the King takes them. */
+const TRICK: { seat: number; card: string }[] = [{ seat: 1, card: "9C" }, { seat: 2, card: "KC" }, { seat: 3, card: "JC" }, { seat: 0, card: "7C" }];
+const TAKER = 2;
+
+/** What each master picks, one after the other. */
+const PICKS: { seat: number; game: Contract }[] = [{ seat: 1, game: "ladies_night" }, { seat: 2, game: "diamond_rush" }, { seat: 3, game: "kill_the_king" }, { seat: 0, game: "last_call" }];
+
+/** Counts 0, 1, 2… with its own wait before each step; null stops it. */
+function useSteps(wait: (step: number) => number | null, loop = Infinity) {
+  const [step, setStep] = useState(0);
+  const ms = wait(step);
+  useEffect(() => {
+    if (ms === null) return;
+    const id = window.setTimeout(() => setStep((n) => (n + 1) % loop), ms);
+    return () => window.clearTimeout(id);
+  }, [step, ms, loop]);
+  return step;
+}
+
+/** The four seats around the table, as in the game: you below, play going round. */
+function Stage({ snap, mood, tag, onPick, className = "", children }: { snap: Snapshot; mood?: (seat: number) => Mood; tag?: (seat: number) => ReactNode; onPick?: (seat: number) => void; className?: string; children?: ReactNode }) {
+  const names = snap.names.length === 4 ? snap.names : [t("you"), t("bot.0"), t("bot.1"), t("bot.2")];
+  return (
+    <div className={`b-stage ${className}`} dir="ltr">
+      <div className="b-felt" aria-hidden />
+      {names.map((name, seat) => {
+        const inside = (
+          <>
+            {seat === 0 ? <OwnFace code={snap.settings.face} mood={mood?.(0)} size={3} /> : <Face who={(seat - 1) as Rival} mood={mood?.(seat)} size={3} />}
+            <span className={`w-name${seat === 0 ? " you" : ""}`} dir="auto">{name}</span>
+            {tag?.(seat)}
+          </>
+        );
+        return onPick
+          ? <button key={seat} type="button" className={`b-seat s${seat} pick`} onClick={() => onPick(seat)}>{inside}</button>
+          : <div key={seat} className={`b-seat s${seat}`}>{inside}</div>;
+      })}
+      {children}
+    </div>
+  );
+}
+
+/** A scene's frame: the word, what it means, the picture, a small note and the way on. */
+function Frame({ word, say, tone = "", note, onNext, children }: { word: string; say: string; tone?: string; note?: string; onNext?: () => void; children: ReactNode }) {
+  return (
+    <section className="w-scene b-scene">
+      <div className="b-head">
+        <span className="b-word">{word}</span>
+        <h1 className={`w-say b-say ${tone}`} key={say} aria-live="polite"><span><Rich text={say} /></span></h1>
+      </div>
+      {children}
+      <div className="b-foot">
+        <p className="w-note">{note}</p>
+        {onNext && <button className="btn primary big" autoFocus onClick={() => { play("click"); onNext(); }}>{t("warm.next")}</button>}
+      </div>
+    </section>
+  );
+}
+
+type SceneProps = { snap: Snapshot; onDone: () => void };
+
+/** Four players, and eight cards landing in front of each. */
+function TableScene({ snap, onDone }: SceneProps) {
+  const w = basicsWords().table;
+  const dealt = useSteps((n) => (n >= 8 ? null : n ? 130 : 700));
+  useEffect(() => {
+    if (dealt) play("deal", { rate: 0.95 + dealt * 0.03 });
+  }, [dealt]);
+  return (
+    <Frame word={w.word} say={w.say} note={w.note} onNext={onDone}>
+      <Stage snap={snap} tag={(seat) => (
+        <span className="b-fan" aria-hidden>
+          {Array.from({ length: 8 }, (_, i) => <img key={i} src={backImage()} alt="" className={i < dealt ? `in from${seat}` : ""} draggable={false} />)}
+        </span>
+      )} />
+    </Frame>
+  );
+}
+
+/** The totals grow, then: who won? Most people tap the biggest number. */
+function GoalScene({ snap, onDone }: SceneProps) {
+  const w = basicsWords().goal;
+  const step = useSteps((n) => (n >= TOTALS.length ? null : n ? 750 : 600));
+  const [picked, setPicked] = useState<number | null>(null);
+  const asking = step >= TOTALS.length && picked === null;
+  const totals = step ? TOTALS[step - 1] : [0, 0, 0, 0];
+  useEffect(() => {
+    if (step) play("click", { rate: 0.8 + step * 0.15 });
+  }, [step]);
+  const pick = (seat: number) => {
+    setPicked(seat);
+    play(seat === WINNER ? "win" : "penalty");
+  };
+  return (
+    <Frame word={w.word} say={picked === null ? w.say : picked === WINNER ? w.right : w.wrong} tone={picked === null ? "" : picked === WINNER ? "good" : "bad"} note={picked === null ? "" : w.note} onNext={picked === null ? undefined : onDone}>
+      <Stage
+        snap={snap}
+        className={picked === null ? "" : "judged"}
+        onPick={asking ? pick : undefined}
+        mood={(seat) => (picked === null ? "think" : seat === WINNER ? "happy" : "hurt")}
+        tag={(seat) => (
+          <>
+            <b className={`b-total${picked !== null ? (seat === WINNER ? " best" : " over") : ""}`} key={totals[seat]}>{t("t.pts", totals[seat])}</b>
+            {picked !== null && seat === WINNER && <span className="b-crown"><PixelArt art={MARK_ART.crown} size={3} /></span>}
+          </>
+        )}
+      />
+    </Frame>
+  );
+}
+
+/** Four cards land one by one, the strongest takes them, and again. */
+function TrickScene({ snap, onDone }: SceneProps) {
+  const w = basicsWords().trick;
+  const n = TRICK.length;
+  const step = useSteps((i) => (i < n ? (i ? 620 : 800) : i === n ? 1500 : 1600), n + 2);
+  const [quiet, setQuiet] = useState(false);
+  const taken = step > n;
+  useEffect(() => {
+    // Heard once; after that the picture goes on in silence.
+    if (quiet) return;
+    if (step > 0 && step <= n) play("play", { rate: 1 + 0.07 * (step - 1) });
+    if (taken) {
+      play("collect");
+      setQuiet(true);
+    }
+  }, [step]);
+  return (
+    <Frame word={w.word} say={w.say} note={w.note} onNext={onDone}>
+      <Stage snap={snap} mood={(seat) => (taken && seat === TAKER ? "smug" : "calm")} className={taken ? "taken" : ""}>
+        {TRICK.map(({ seat, card }, i) => (
+          <span key={card} className={`b-card from${seat}${i < step ? " in" : ""}${seat === TAKER && step >= n ? " won" : ""}`} aria-hidden>
+            <img src={cardImage(card)} alt="" draggable={false} />
+          </span>
+        ))}
+      </Stage>
+    </Frame>
+  );
+}
+
+/** The eight mini games; each shows in turn what it makes expensive, until one is tapped. */
+function MiniScene({ snap, onDone }: SceneProps) {
+  const w = basicsWords().mini;
+  const [chosen, setChosen] = useState<Contract | null>(null);
+  const turn = useSteps(() => (chosen ? null : 2600), snap.contracts.length || 1);
+  const shown = chosen ?? snap.contracts[turn]?.id;
+  return (
+    <Frame word={w.word} say={w.say} note={w.note} onNext={onDone}>
+      <div className="b-games">
+        <div className="b-tiles">
+          {snap.contracts.map((c) => (
+            <button key={c.id} type="button" className={c.id === shown ? "on" : ""} aria-pressed={c.id === shown} onClick={() => { play("click"); setChosen(c.id); }}>
+              <GameSigil id={c.id} size={3} />
+              <span>{gameName(c.id)}</span>
+            </button>
+          ))}
+        </div>
+        <p className="b-desc" key={shown}>{shown && gameDesc(shown)}</p>
+      </div>
+    </Frame>
+  );
+}
+
+/** The role goes round the table; each master picks another mini game. */
+function MasterScene({ snap, onDone }: SceneProps) {
+  const w = basicsWords().master;
+  const { seat: master, game } = PICKS[useSteps(() => 2400, PICKS.length)];
+  return (
+    <Frame word={w.word} say={w.say} note={w.note} onNext={onDone}>
+      <Stage
+        snap={snap}
+        mood={(seat) => (seat === master ? "smug" : "calm")}
+        // Everybody keeps room for the title, so nobody moves when it goes round.
+        tag={(seat) => <b key={String(seat === master)} className={`b-master${seat === master ? "" : " off"}`} dir="auto" aria-hidden={seat !== master}>{t("bar.master", "×2").replace(/\*/g, "")}</b>}
+      >
+        <div className="b-pick" key={game} style={{ "--x": [0, -1, 0, 1][master], "--y": [1, 0, -1, 0][master] } as CSSProperties}>
+          <GameSigil id={game} size={4} />
+          <span dir="auto">{gameName(game)}</span>
+        </div>
+      </Stage>
+    </Frame>
+  );
+}
+
+const SCENES: Record<BasicsScene, (p: SceneProps) => ReactNode> = { table: TableScene, goal: GoalScene, trick: TrickScene, mini: MiniScene, master: MasterScene };
+
+export function Basics({ scene, ...rest }: { scene: BasicsScene } & SceneProps) {
+  const Scene = SCENES[scene];
+  return <Scene {...rest} />;
+}

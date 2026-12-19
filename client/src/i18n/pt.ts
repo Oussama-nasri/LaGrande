@@ -34,7 +34,7 @@ export const pt: Catalog = {
   "menu.grand": "Grande Partida",
   "menu.grandNote": "32 jogos · uns 30 min",
   "welcome.hook": "Uma carta é veneno: o *K♥*. Não fique com ela.",
-  "welcome.note": "Nunca jogou cartas? Perfeito. Dois minutos.",
+  "welcome.note": "Nunca jogou cartas? Perfeito. A gente mostra.",
   "welcome.known": "Já sei jogar",
   "bar.quick": (deal: number, total: number) => `Jogo *${deal}* / ${total}`,
   "bar.master": (master: string) => `Mestre *${master}*`,
@@ -88,7 +88,7 @@ export const pt: Catalog = {
   "warm.vs": "vs",
   "warm.next": "Próximo",
   "warm.round": "Quatro jogadores, uma carta cada…",
-  "warm.roundAgain": "Outra rodada. Olhe os símbolos…",
+  "warm.roundAgain": "Outra vaza. Olhe os símbolos…",
   "warm.who": "Quem leva as quatro? Toque na vencedora.",
   "warm.takes": (card: string, right: boolean) => (right ? `Isso! ${card} é a mais forte: leva as quatro.` : `${card} é a mais forte: leva as quatro.`),
   "warm.onlySuit": (suit: string, card: string) => `A primeira carta era ${suit}: só ${suit} pode ganhar. Nem ${card} adianta.`,
@@ -98,8 +98,8 @@ export const pt: Catalog = {
   "warm.dangerHit": "Ai! O 10♥ vence o K♥: você leva o veneno. Tente de novo.",
   "warm.legend": "▼ fica por baixo · ▲ leva as cartas",
   "warm.real": "Jogar uma mão de verdade",
-  "learn.introTitle": "A introdução de dois minutos",
-  "learn.introNote": "Qual carta é mais forte, quem leva a vaza e uma primeira mão de verdade. Comece aqui se cartas são novidade para você.",
+  "learn.introTitle": "O básico, passo a passo",
+  "learn.introNote": "A mesa, as palavras, qual carta é mais forte, quem leva a vaza e uma primeira mão de verdade. Comece aqui se cartas são novidade para você.",
 
   // ---------- the owl, stars and tonight's hand ----------
   "owl.drill": "Lição de 30 segundos",

@@ -35,7 +35,7 @@ export const fr: Catalog = {
   "menu.grand": "Grande Partie",
   "menu.grandNote": "32 jeux · environ 30 min",
   "welcome.hook": "Une carte est empoisonnée : le *K♥*. Ne la garde surtout pas.",
-  "welcome.note": "Jamais joué aux cartes ? Parfait. Deux minutes.",
+  "welcome.note": "Jamais joué aux cartes ? Parfait. On te montre.",
   "welcome.known": "Je connais le jeu",
   "bar.quick": (deal: number, total: number) => `Jeu *${deal}* / ${total}`,
   "bar.master": (master: string) => `Maître *${master}*`,
@@ -89,7 +89,7 @@ export const fr: Catalog = {
   "warm.vs": "vs",
   "warm.next": "Suite",
   "warm.round": "Quatre joueurs, une carte chacun…",
-  "warm.roundAgain": "Encore un tour. Regarde bien les symboles…",
+  "warm.roundAgain": "Encore un pli. Regarde bien les symboles…",
   "warm.who": "Qui ramasse les quatre ? Touche la gagnante.",
   "warm.takes": (card: string, right: boolean) => (right ? `Oui ! ${card} est la plus forte : elle ramasse les quatre.` : `${card} est la plus forte : elle ramasse les quatre.`),
   "warm.onlySuit": (suit: string, card: string) => `La première carte était ${suit} : seul ${suit} peut gagner. Même ${card} n'y peut rien.`,
@@ -99,8 +99,8 @@ export const fr: Catalog = {
   "warm.dangerHit": "Aïe ! Le 10♥ bat le K♥ : tu prends le poison. Réessaie.",
   "warm.legend": "▼ reste dessous · ▲ ramasse les cartes",
   "warm.real": "Jouer une vraie main",
-  "learn.introTitle": "L'intro en deux minutes",
-  "learn.introNote": "Quelle carte est la plus forte, qui ramasse, et une première vraie main. Commence ici si tu découvres les cartes.",
+  "learn.introTitle": "Les bases, pas à pas",
+  "learn.introNote": "La table, les mots, quelle carte est la plus forte, qui ramasse, et une première vraie main. Commence ici si tu découvres les cartes.",
 
   // ---------- the owl, stars and tonight's hand ----------
   "owl.drill": "Leçon de 30 secondes",

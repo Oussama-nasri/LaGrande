@@ -407,6 +407,16 @@ export function cardImage(card: string): string {
   return url;
 }
 
+/** The back of a card, the same way. */
+export function backImage(): string {
+  let url = images.get("back");
+  if (!url) {
+    url = back().toDataURL();
+    images.set("back", url);
+  }
+  return url;
+}
+
 /** A suit glyph as a small pixel canvas (for the ladder rows). */
 export function suitCanvas(suit: SuitLetter): HTMLCanvasElement {
   const b = SUIT_BIG[suit];

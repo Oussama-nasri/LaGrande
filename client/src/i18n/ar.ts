@@ -39,7 +39,7 @@ export const ar: Catalog = {
   "menu.grand": "المباراة الكبرى",
   "menu.grandNote": "32 لعبة · نحو 30 دقيقة",
   "welcome.hook": "ورقة واحدة مسمومة: *ملك الكوبة ♥*. لا تدعها تبقى معك.",
-  "welcome.note": "لم تلعب الورق من قبل؟ ممتاز. دقيقتان فقط.",
+  "welcome.note": "لم تلعب الورق من قبل؟ ممتاز. سنعلّمك.",
   "welcome.known": "أعرف اللعبة",
   "bar.quick": (deal: number, total: number) => `اللعبة ${ltr(`*${deal}* / ${total}`)}`,
   "bar.master": (master: string) => `السيّد *${master}*`,
@@ -93,7 +93,7 @@ export const ar: Catalog = {
   "warm.vs": "ضد",
   "warm.next": "التالي",
   "warm.round": "أربعة لاعبين، ولكل واحد ورقة…",
-  "warm.roundAgain": "جولة أخرى. انتبه إلى الرموز…",
+  "warm.roundAgain": "أكلة أخرى. انتبه إلى الرموز…",
   "warm.who": "من يأخذ الأوراق الأربع؟ المس الفائزة.",
   "warm.takes": (card: string, right: boolean) => (right ? `نعم! ${card} هي الأقوى، فتأخذ الأربع.` : `${card} هي الأقوى، فتأخذ الأربع.`),
   "warm.onlySuit": (suit: string, card: string) => `الورقة الأولى ${suit}، فلا يفوز إلا ${suit}. حتى ${card} لا تنفع.`,
@@ -103,8 +103,8 @@ export const ar: Catalog = {
   "warm.dangerHit": "آخ! العشرة تغلب الملك، فأخذت السمّ. حاول مجدداً.",
   "warm.legend": "▼ تبقى تحت · ▲ تأخذ الأوراق",
   "warm.real": "العب يداً حقيقية",
-  "learn.introTitle": "مقدمة في دقيقتين",
-  "learn.introNote": "أي ورقة أقوى، ومن يأخذ الأكلة، ثم أول يد حقيقية. ابدأ هنا إن كان الورق جديداً عليك.",
+  "learn.introTitle": "الأساسيات خطوة بخطوة",
+  "learn.introNote": "الطاولة والكلمات، وأي ورقة أقوى، ومن يأخذ الأكلة، ثم أول يد حقيقية. ابدأ هنا إن كان الورق جديداً عليك.",
 
   // ---------- the owl, stars and tonight's hand ----------
   "owl.drill": "درس في 30 ثانية",

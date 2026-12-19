@@ -1,6 +1,6 @@
-// The first minute, for somebody who may never have held a card: guess, then
-// see. Three tiny scenes build the only ideas the game needs: which card is
-// stronger, who takes a round, and that taking is bad. Nothing to memorise:
+// The first minutes, for somebody who may never have held a card. The basics
+// come first (ui/basics.tsx). Then guess, and see: three tiny scenes build the
+// ideas of play: which card is stronger, who takes a trick, and that taking is bad. Nothing to memorise:
 // the line built here stays on the table afterwards.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Card } from "../engine/protocol";
@@ -11,6 +11,7 @@ import { play } from "../audio/sound";
 import { t } from "../i18n";
 import { cardImage } from "../table/cardArt";
 import { Arrow, Ranks, Tip } from "./aids";
+import { BASICS, Basics, type BasicsScene } from "./basics";
 import { Spark } from "./icons";
 
 /** Who beats whom. The King meets the 10 late, once he looks unbeatable. */
@@ -23,24 +24,28 @@ const ROUNDS: Card[][] = [["9C", "KC", "7C", "10C"], ["8D", "AS", "JD", "7D"]];
 /** The last scene: the poison is on the table, and one of your two cards takes it. */
 const DANGER: { trick: Card[]; hand: Card[] } = { trick: ["9H", "KH", "JH"], hand: ["8H", "10H"] };
 
-type Scene = "order" | "round" | "danger";
-const SCENES: Scene[] = ["order", "round", "danger"];
+type Scene = BasicsScene | "order" | "round" | "danger";
+const SCENES: Scene[] = [...BASICS, "order", "round", "danger"];
+const isBasics = (s: Scene): s is BasicsScene => (BASICS as readonly string[]).includes(s);
 
 export function Warmup({ controller, snap }: { controller: Controller; snap: Snapshot }) {
-  const [scene, setScene] = useState<Scene>("order");
+  const [scene, setScene] = useState<Scene>(SCENES[0]);
   const next = () => {
     const i = SCENES.indexOf(scene);
     if (i + 1 < SCENES.length) setScene(SCENES[i + 1]);
     else controller.afterWarmup();
   };
+  // Skipping the basics leads to the cards; skipping the cards, to the first hand.
+  const skip = () => (isBasics(scene) ? setScene("order") : controller.afterWarmup());
   return (
     <div className="warmup">
       <header className="warmup-head">
         <span className="warmup-dots" aria-hidden>
           {SCENES.map((s, i) => <i key={s} className={i < SCENES.indexOf(scene) ? "done" : s === scene ? "now" : ""} />)}
         </span>
-        <button className="chip" onClick={() => controller.afterWarmup()}>{t("warm.skip")}</button>
+        <button className="chip" onClick={skip}>{t("warm.skip")}</button>
       </header>
+      {isBasics(scene) && <Basics key={scene} scene={scene} snap={snap} onDone={next} />}
       {scene === "order" && <Order onDone={next} />}
       {scene === "round" && <Round snap={snap} onDone={next} />}
       {scene === "danger" && <Danger snap={snap} onDone={next} />}

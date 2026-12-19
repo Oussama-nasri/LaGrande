@@ -101,9 +101,13 @@ lots of "juice") but all the art and the theme are La Grande's own.
   (`ui/setup.tsx`): name, face, game speed, music, look, sound and whether the
   rivals talk. Every choice has a default, so one tap on the gold button is
   enough. The speed is shown, not described: a small round plays again and again
-  with the real table's pauses (`SPEED` in the controller). Next is the **first
-  minute** (`ui/warmup.tsx`): card duels that build the order of the cards, two
-  rounds to judge, and one poisoned King to dodge. Then the **guided game**: one
+  with the real table's pauses (`SPEED` in the controller). Next come **the
+  basics** (`ui/basics.tsx`): five short scenes on one picture of the table, with
+  one new word each. The table, the goal (tap who won: the fewest points), a
+  trick, a mini game, the master. Their words (`i18n/basics.ts`) also open the
+  rules window as a list. Then the **first cards** (`ui/warmup.tsx`): duels that
+  build the order of the cards, two tricks to judge, and one poisoned King to
+  dodge. Then the **guided game**: one
   real deal of Kill the King (`game/guide.ts`), from a short list of deals
   where the player holds the K♥ and always gets a chance to throw it. The tips
   are computed from the `PlayerView`, so they fit whatever the player does. It
@@ -304,8 +308,8 @@ client/
     │   └── fx.ts              nebula shader and CRT filter
     ├── audio/sound.ts         Howler.js sound effects
     ├── audio/music.ts         the background music, made in the browser
-    ├── i18n/                  the six languages; talk.ts holds the rivals' lines, face.ts the face maker's words, setup.ts the first screen's
-    └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), react.tsx (reactions online), setup.tsx (make it yours, on the first visit), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
+    ├── i18n/                  the six languages; talk.ts holds the rivals' lines, face.ts the face maker's words, setup.ts the first screen's, basics.ts the basics and the word list
+    └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), react.tsx (reactions online), setup.tsx (make it yours, on the first visit), basics.tsx (the basics, then warmup.tsx), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
 ```
 
 **One protocol.** The engine speaks JSON: `{"cmd":"act","action":{…}}` in,

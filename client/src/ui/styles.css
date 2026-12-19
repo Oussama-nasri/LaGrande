@@ -2023,3 +2023,115 @@ b { color: var(--gold); font-weight: 700; }
   .setup-actions { position: sticky; bottom: -0.8rem; z-index: 2; margin: 0.9rem -1.6rem -0.9rem; padding: 0.6rem 1rem 0.8rem; background: var(--panel); border-radius: 0 0 12px 12px; box-shadow: 0 -3px 0 var(--ink); }
   .setup-actions .btn.big { font-size: 1.8rem; }
 }
+
+/* ---------- The basics: one picture of the table, one new word per scene ---------- */
+.b-scene { align-content: space-evenly; gap: 0.7rem; overflow-x: clip; }
+.b-head { display: grid; justify-items: center; gap: 0.7rem; }
+.b-word { rotate: -2deg; padding: 0.15rem 0.9rem 0.28rem; border-radius: 8px; background: var(--paper); color: var(--ink); font-family: var(--display); font-size: 1.7rem; line-height: 1; box-shadow: 0 0 0 3px var(--ink), 0 4px 0 3px var(--ink); animation: pop-in 0.35s var(--pop) both; }
+.b-say { max-width: 36ch; min-height: 2.2em; font-size: clamp(1.45rem, 2.6vmin + 0.75rem, 2.1rem); line-height: 1.08; }
+.b-say b { font-weight: 400; color: var(--cyan); }
+.b-say.good b, .b-say.bad b { color: inherit; text-decoration: underline 3px; text-underline-offset: 4px; }
+.b-foot { display: grid; justify-items: center; align-content: start; min-height: 6.2rem; }
+.b-foot .w-note { margin: 0 0 0.8rem; min-height: 1.1em; font-size: 1.25rem; text-wrap: balance; }
+
+.b-stage { --cw: 62px; position: relative; width: min(580px, 100vw - 2rem); height: clamp(268px, 47vh, 400px); }
+.b-felt { position: absolute; inset: 17% 15%; border-radius: 50%; background: var(--panel); box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px var(--gold-deep), 0 0 0 10px var(--ink), 0 8px 0 10px var(--ink), inset 0 0 0 14px var(--panel-2); }
+.b-seat { position: absolute; display: grid; justify-items: center; gap: 0.28rem; width: 112px; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+.b-seat .face { border-radius: 6px; box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px var(--edge), 0 4px 0 5px var(--ink); }
+.b-seat .w-name { margin-top: 0.3rem; text-shadow: 0 2px 0 var(--ink); color: var(--paper); }
+.b-seat .w-name.you { color: var(--cyan); }
+.b-seat.s0 { bottom: 0; left: 50%; margin-left: -56px; }
+.b-seat.s1 { left: 0; top: 50%; translate: 0 -50%; }
+.b-seat.s2 { top: 0; left: 50%; margin-left: -56px; }
+.b-seat.s3 { right: 0; top: 50%; translate: 0 -50%; }
+.b-seat.pick .face { box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--gold), 0 5px 0 6px var(--ink); animation: wobble 1.6s steps(6) infinite; }
+.b-seat.pick:hover .face { filter: brightness(1.15); }
+.b-seat.pick:focus-visible { outline: 3px solid var(--cyan); outline-offset: 4px; border-radius: 8px; }
+
+/* Scene 1: eight cards each, thrown from the middle. */
+.b-fan { display: flex; height: 34px; padding-left: 14px; }
+.b-fan img { width: 24px; height: 34px; margin-left: -14px; border-radius: 3px; image-rendering: pixelated; box-shadow: 0 0 0 1px var(--ink); opacity: 0; }
+.b-fan .in { opacity: 1; animation: b-deal 0.28s ease-out; }
+.b-fan .from0 { --dx: 0px; --dy: -90px; }
+.b-fan .from1 { --dx: 130px; --dy: 0px; }
+.b-fan .from2 { --dx: 0px; --dy: 90px; }
+.b-fan .from3 { --dx: -130px; --dy: 0px; }
+@keyframes b-deal { from { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(40deg); } }
+
+/* Scene 2: the totals, then the crown. */
+.b-total { min-width: 4.2rem; padding: 0.05rem 0.5rem 0.18rem; border-radius: 6px; background: var(--ink); color: var(--paper); font-family: var(--display); font-weight: 400; font-size: 1.45rem; line-height: 1.05; text-align: center; box-shadow: 0 0 0 2px var(--edge); animation: pop-in 0.25s var(--pop); }
+.b-total.best { color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.b-total.over { color: var(--bad); }
+.b-crown { position: absolute; top: -24px; left: 50%; translate: -50% 0; animation: pop-in 0.5s var(--pop) both; }
+.judged .s0 .face { box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--gold), 0 5px 0 6px var(--ink); }
+
+/* Scene 3: each card comes from its player and lands on their side. */
+.b-card { position: absolute; left: 50%; top: 50%; width: var(--cw); margin: calc(var(--cw) * -0.7) 0 0 calc(var(--cw) * -0.5); opacity: 0; transform: translate(calc(var(--x) * 3.4), calc(var(--y) * 3.4)); }
+.b-card img { display: block; width: 100%; border-radius: 5px; image-rendering: pixelated; box-shadow: 0 0 0 2px var(--ink), 0 4px 0 2px var(--ink); }
+.b-card.from0 { --x: 0px; --y: 30px; }
+.b-card.from1 { --x: -68px; --y: 0px; }
+.b-card.from2 { --x: 0px; --y: -30px; }
+.b-card.from3 { --x: 68px; --y: 0px; }
+.b-card.in { opacity: 1; transform: translate(var(--x), var(--y)); transition: transform 0.32s cubic-bezier(.2, .9, .3, 1.15), opacity 0.1s; }
+.b-card.won { z-index: 1; }
+.b-card.won img { box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px var(--gold), 0 6px 0 7px var(--ink); }
+.b-stage.taken .b-card.in { opacity: 0; transform: translate(0, -130px) scale(0.5); transition: transform 0.45s ease-in, opacity 0.2s ease-in 0.28s; }
+
+/* Scene 4: the eight mini games. */
+.b-games { width: min(640px, 100vw - 2rem); }
+.b-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8rem; }
+.b-tiles button { display: grid; justify-items: center; align-content: center; gap: 0.4rem; min-height: 6.4rem; padding: 0.6rem 0.3rem; border: 0; border-radius: 8px; background: var(--panel-2); color: var(--paper); font-family: var(--display); font-size: 1.25rem; line-height: 1; box-shadow: 0 0 0 3px var(--ink), 0 4px 0 3px var(--ink); transition: translate 0.15s steps(3); }
+.b-tiles button.on { background: var(--cyan-deep); translate: 0 -4px; box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--cyan), 0 8px 0 6px var(--ink); }
+.b-tiles button:focus-visible { outline: 3px solid var(--paper); outline-offset: 5px; }
+.b-tiles span { text-wrap: balance; }
+.b-desc { margin: 1.3rem auto 0; max-width: 46ch; min-height: 2.9em; font-weight: 600; line-height: 1.4; text-align: center; text-wrap: balance; animation: fade 0.25s both; }
+
+/* Scene 5: the title goes round, and the choice lands in the middle. */
+.b-master { padding: 0.1rem 0.6rem 0.22rem; border-radius: 6px; background: var(--cyan-deep); color: #fff; font-family: var(--display); font-weight: 400; font-size: 1.3rem; line-height: 1; white-space: nowrap; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--cyan); animation: pop-in 0.3s var(--pop); }
+.b-master.off { visibility: hidden; animation: none; }
+.b-pick { position: absolute; left: 50%; top: 50%; display: grid; justify-items: center; gap: 0.4rem; width: 10rem; margin-left: -5rem; translate: 0 -50%; font-family: var(--display); font-size: 1.4rem; line-height: 1; text-align: center; animation: b-pick 0.45s var(--pop) both; }
+@keyframes b-pick { from { opacity: 0; transform: translate(calc(var(--x) * 120px), calc(var(--y) * 90px)) scale(0.4); } }
+
+/* The word list at the top of the rules. */
+.word-list { grid-column: 1 / -1; }
+.word-list dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem 2rem; margin: 0.4rem 0 0.5rem; }
+.word-list dt { font-family: var(--display); font-size: 1.3rem; line-height: 1.1; }
+.word-list dd { margin: 0; opacity: 0.88; }
+@media (max-width: 720px) { .word-list dl { grid-template-columns: 1fr; } }
+
+@media (max-width: 520px) {
+  .b-stage { --cw: 52px; }
+  .b-felt { inset: 17%; }
+  .b-seat { width: 88px; }
+  .b-seat.s0, .b-seat.s2 { margin-left: -44px; }
+  .b-seat .face { width: 50px; height: 50px; }
+  .b-card.from1 { --x: -58px; }
+  .b-card.from3 { --x: 58px; }
+  .b-pick { translate: 0 -72%; }
+  .b-tiles { gap: 0.65rem; }
+  .b-tiles button { min-height: 5.6rem; font-size: 1.05rem; }
+}
+/* Short windows: the word and its meaning share a line, the picture shrinks. */
+@media (max-height: 560px) {
+  .warmup-head { padding-block: 0.45rem; }
+  .b-scene { gap: 0.35rem; padding-bottom: 0.6rem; }
+  .b-head { grid-auto-flow: column; align-items: center; gap: 1rem; }
+  .b-word { font-size: 1.3rem; white-space: nowrap; }
+  .b-say { font-size: 1.2rem; max-width: 46ch; }
+  .b-stage { --cw: 38px; height: 204px; }
+  .b-seat { gap: 0.12rem; }
+  .b-seat .face { width: 36px; height: 36px; }
+  .b-seat .w-name { margin-top: 0.15rem; font-size: 1.05rem; }
+  .b-fan { height: 22px; padding-left: 9px; }
+  .b-fan img { width: 16px; height: 22px; margin-left: -9px; }
+  .b-total, .b-master { font-size: 1.05rem; }
+  .b-card.from0 { --y: 16px; }
+  .b-card.from2 { --y: -16px; }
+  .b-foot { min-height: 0; grid-auto-flow: column; align-items: center; gap: 1.2rem; }
+  .b-foot .w-note { margin: 0; font-size: 1.05rem; }
+  .b-foot .btn.big { font-size: 1.6rem; }
+  .b-games { width: min(800px, 100vw - 2rem); }
+  .b-tiles { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.6rem; }
+  .b-tiles button { min-height: 5.4rem; font-size: 0.95rem; }
+  .b-desc { margin-top: 0.8rem; min-height: 1.5em; }
+}
