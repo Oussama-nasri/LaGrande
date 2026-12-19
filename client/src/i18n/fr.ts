@@ -104,7 +104,7 @@ export const fr: Catalog = {
   "warm.legend": "▼ reste dessous · ▲ ramasse les cartes",
   "warm.real": "Jouer une vraie main",
   "learn.introTitle": "Les bases, pas à pas",
-  "learn.introNote": "La table, les mots, quelle carte est la plus forte, qui ramasse, et une première vraie main. Commence ici si tu découvres les cartes.",
+  "learn.introNote": "Quatre courtes parties : la table, les cartes, les plis et les mini-jeux. Commence ici si tu découvres les cartes.",
 
   // ---------- the owl, stars and tonight's hand ----------
   "owl.drill": "Leçon de 30 secondes",

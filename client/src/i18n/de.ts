@@ -103,7 +103,7 @@ export const de: Catalog = {
   "warm.legend": "▼ bleibt darunter · ▲ nimmt die Karten",
   "warm.real": "Eine echte Runde spielen",
   "learn.introTitle": "Die Grundlagen, Schritt für Schritt",
-  "learn.introNote": "Der Tisch, die Begriffe, welche Karte stärker ist, wer den Stich nimmt, und eine erste echte Runde. Fang hier an, wenn Karten neu für dich sind.",
+  "learn.introNote": "Vier kurze Teile: der Tisch, die Karten, die Stiche und die Minispiele. Fang hier an, wenn Karten neu für dich sind.",
 
   // ---------- the owl, stars and tonight's hand ----------
   "owl.drill": "30-Sekunden-Lektion",

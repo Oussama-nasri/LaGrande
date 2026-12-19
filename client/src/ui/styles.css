@@ -1508,8 +1508,9 @@ b { color: var(--gold); font-weight: 700; }
 .warmup-out { margin-inline-start: auto; }
 /* Seen again later, it covers the menu or the match under it. */
 .warmup.again { z-index: 40; background: rgb(13, 11, 30); animation: fade 0.2s both; }
-.warmup-dots { flex: 0 1 212px; min-width: 0; display: flex; gap: clamp(3px, 1vw, 8px); }
-.warmup-dots i { flex: 0 1 14px; min-width: 3px; height: 14px; background: var(--panel-2); box-shadow: 0 0 0 2px var(--ink); }
+.warmup-part { font-family: var(--display); font-size: 1.35rem; line-height: 1; white-space: nowrap; color: var(--paper); }
+.warmup-dots { display: flex; gap: 8px; }
+.warmup-dots i { width: 14px; height: 14px; background: var(--panel-2); box-shadow: 0 0 0 2px var(--ink); }
 .warmup-dots i.now { background: var(--gold); }
 .warmup-dots i.done { background: var(--mint); }
 .w-scene { display: grid; align-content: center; justify-items: center; gap: clamp(0.8rem, 3.2vh, 2rem); padding: 0 1rem 1.6rem; min-height: 0; }
@@ -2226,3 +2227,32 @@ b { color: var(--gold); font-weight: 700; }
   .o-tray { grid-template-columns: repeat(8, 44px); }
 }
 @media (prefers-reduced-motion: reduce) { .o-col img { animation: none !important; } }
+
+/* ---------- The four parts of the introduction, as four cards ---------- */
+.b-scene:has(.c-row) .b-word { font-size: clamp(1.9rem, 5.5vmin, 2.7rem); }
+.c-row { display: flex; justify-content: center; align-items: flex-start; gap: clamp(0.7rem, 2.6vw, 1.6rem); margin: 0; padding: 0.9rem 0 0.4rem; list-style: none; }
+.c-row li { display: grid; justify-items: center; gap: 0.7rem; width: clamp(66px, min(19vw, 22vh), 138px); }
+.c-card { position: relative; width: 100%; aspect-ratio: 5 / 7; padding: 0; border: 0; border-radius: 7px; background: none; opacity: 1 !important; box-shadow: 0 0 0 3px var(--ink), 0 6px 0 3px var(--ink); transition: transform 0.2s var(--pop); }
+.c-card img { display: block; width: 100%; height: 100%; border-radius: 7px; image-rendering: pixelated; }
+.c-card:hover:not(:disabled) { transform: translateY(-6px); }
+.c-card:focus-visible { outline: 3px solid var(--cyan); outline-offset: 5px; }
+.c-face { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 3% 7%; border-radius: 7px; background: var(--paper); color: var(--ink); font-family: var(--display); font-size: clamp(1.15rem, 3.4vmin, 1.8rem); line-height: 1; direction: ltr; }
+.c-face b { font-weight: 400; text-align: left; color: var(--ink); }
+.c-face b:last-child { rotate: 180deg; }
+.c-face i { display: grid; place-items: center; min-height: 0; border-radius: 4px; background: var(--panel); }
+.c-face svg { width: 74%; height: auto; max-height: 88%; }
+.c-name { font-family: var(--display); font-size: clamp(1.05rem, 2.8vmin, 1.45rem); line-height: 1.05; text-align: center; text-wrap: balance; color: var(--muted); }
+.c-row .now .c-card { translate: 0 -8px; box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px var(--cyan), 0 8px 0 7px var(--ink); }
+.c-row .now .c-name { color: var(--cyan); }
+.c-row .done .c-face { background: #bdb5a6; }
+.c-row .done .c-name { color: var(--mint); }
+/* The part that starts turns its card over. */
+.c-row .now img { animation: c-shut 0.2s steps(4) 0.3s both; }
+.c-row .now .c-face { animation: c-open 0.2s steps(4) 0.5s backwards; }
+@keyframes c-shut { to { transform: scaleX(0); } }
+@keyframes c-open { from { transform: scaleX(0); } }
+@media (max-height: 560px) {
+  .b-scene:has(.c-row) .b-word { font-size: 1.6rem; }
+  .c-row li { width: 78px; gap: 0.5rem; }
+}
+@media (prefers-reduced-motion: reduce) { .c-row .now img, .c-row .now .c-face { animation-duration: 0.01s; animation-delay: 0s; } }

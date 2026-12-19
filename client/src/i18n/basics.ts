@@ -1,4 +1,4 @@
-// The words of the basics: the five scenes before a newcomer's first card, and
+// The words of the basics: five scenes of the introduction, one new word each, and
 // the word list in the rules. *Stars* mark what to show in bold.
 import { lang, type Lang } from ".";
 
@@ -23,7 +23,7 @@ interface BasicsWords {
 
 const WORDS: Record<Lang, BasicsWords> = {
   en: {
-    table: { word: "The table", say: "Four players share one table: you and three rivals.", note: "There are 32 cards, so everyone gets 8." },
+    table: { word: "The players", say: "Four players share one table: you and three rivals.", note: "There are 32 cards, so everyone gets 8." },
     goal: { word: "The goal", say: "The last game is over. Who won? Tap the winner.", right: "Yes! Points are bad here: the *fewest* points win.", wrong: "Surprise! Points are bad here: the *fewest* points win.", note: "Points add up from the first game to the last." },
     trick: { word: "A trick", say: "Everyone plays one card. The strongest takes all four: that's a *trick*.", note: "8 cards each makes 8 tricks. Some of the cards you take cost points." },
     mini: { word: "A mini game", say: "A match is a row of *mini games*. Each has its own way to cost you points.", note: "Quick match: 4 mini games. Grand Match: 32." },
@@ -39,7 +39,7 @@ const WORDS: Record<Lang, BasicsWords> = {
     ],
   },
   es: {
-    table: { word: "La mesa", say: "Cuatro jugadores en una mesa: tú y tres rivales.", note: "Hay 32 cartas, así que a cada uno le tocan 8." },
+    table: { word: "Los jugadores", say: "Cuatro jugadores en una mesa: tú y tres rivales.", note: "Hay 32 cartas, así que a cada uno le tocan 8." },
     goal: { word: "El objetivo", say: "El último juego ha terminado. ¿Quién ganó? Toca a quien ganó.", right: "¡Sí! Aquí los puntos son malos: gana quien tiene *menos*.", wrong: "¡Sorpresa! Aquí los puntos son malos: gana quien tiene *menos*.", note: "Los puntos se suman desde el primer juego hasta el último." },
     trick: { word: "Una baza", say: "Cada uno juega una carta. La más fuerte se lleva las cuatro: eso es una *baza*.", note: "Con 8 cartas cada uno hay 8 bazas. Algunas cartas que te llevas cuestan puntos." },
     mini: { word: "Un minijuego", say: "Una partida es una serie de *minijuegos*. Cada uno te cuesta puntos a su manera.", note: "Partida rápida: 4 minijuegos. Gran Partida: 32." },
@@ -55,7 +55,7 @@ const WORDS: Record<Lang, BasicsWords> = {
     ],
   },
   pt: {
-    table: { word: "A mesa", say: "Quatro jogadores na mesma mesa: você e três rivais.", note: "São 32 cartas, então cada um recebe 8." },
+    table: { word: "Os jogadores", say: "Quatro jogadores na mesma mesa: você e três rivais.", note: "São 32 cartas, então cada um recebe 8." },
     goal: { word: "O objetivo", say: "O último jogo acabou. Quem venceu? Toque em quem venceu.", right: "Isso! Aqui pontos são ruins: vence quem tem *menos*.", wrong: "Surpresa! Aqui pontos são ruins: vence quem tem *menos*.", note: "Os pontos se somam do primeiro ao último jogo." },
     trick: { word: "Uma vaza", say: "Cada um joga uma carta. A mais forte leva as quatro: isso é uma *vaza*.", note: "Com 8 cartas cada, são 8 vazas. Algumas cartas que você leva custam pontos." },
     mini: { word: "Um minijogo", say: "Uma partida é uma série de *minijogos*. Cada um custa pontos do seu jeito.", note: "Partida rápida: 4 minijogos. Grande Partida: 32." },
@@ -71,7 +71,7 @@ const WORDS: Record<Lang, BasicsWords> = {
     ],
   },
   fr: {
-    table: { word: "La table", say: "Quatre joueurs à la même table : toi et trois rivaux.", note: "Il y a 32 cartes, donc 8 pour chacun." },
+    table: { word: "Les joueurs", say: "Quatre joueurs à la même table : toi et trois rivaux.", note: "Il y a 32 cartes, donc 8 pour chacun." },
     goal: { word: "Le but", say: "Le dernier jeu est fini. Qui a gagné ? Touche le gagnant.", right: "Oui ! Ici, les points sont mauvais : le *plus petit* total gagne.", wrong: "Surprise ! Ici, les points sont mauvais : le *plus petit* total gagne.", note: "Les points s'additionnent du premier au dernier jeu." },
     trick: { word: "Un pli", say: "Chacun joue une carte. La plus forte ramasse les quatre : c'est un *pli*.", note: "8 cartes chacun, donc 8 plis. Certaines cartes ramassées coûtent des points." },
     mini: { word: "Un mini-jeu", say: "Une partie est une suite de *mini-jeux*. Chacun a sa façon de te coûter des points.", note: "Partie rapide : 4 mini-jeux. Grande Partie : 32." },
@@ -87,7 +87,7 @@ const WORDS: Record<Lang, BasicsWords> = {
     ],
   },
   de: {
-    table: { word: "Der Tisch", say: "Vier Spieler an einem Tisch: du und drei Gegner.", note: "Es gibt 32 Karten, also bekommt jeder 8." },
+    table: { word: "Die Spieler", say: "Vier Spieler an einem Tisch: du und drei Gegner.", note: "Es gibt 32 Karten, also bekommt jeder 8." },
     goal: { word: "Das Ziel", say: "Das letzte Spiel ist vorbei. Wer hat gewonnen? Tippe darauf.", right: "Genau! Punkte sind hier schlecht: Die *wenigsten* Punkte gewinnen.", wrong: "Überraschung! Punkte sind hier schlecht: Die *wenigsten* Punkte gewinnen.", note: "Die Punkte aller Spiele werden zusammengezählt." },
     trick: { word: "Ein Stich", say: "Jeder spielt eine Karte. Die stärkste nimmt alle vier: Das ist ein *Stich*.", note: "Jeder hat 8 Karten, also gibt es 8 Stiche. Manche Karten darin kosten Punkte." },
     mini: { word: "Ein Minispiel", say: "Eine Partie ist eine Reihe von *Minispielen*. Jedes kostet dich auf seine Art Punkte.", note: "Schnelle Partie: 4 Minispiele. Große Partie: 32." },
@@ -103,7 +103,7 @@ const WORDS: Record<Lang, BasicsWords> = {
     ],
   },
   ar: {
-    table: { word: "الطاولة", say: "أربعة لاعبين حول طاولة واحدة: أنت وثلاثة خصوم.", note: "في الرزمة 32 ورقة، فلكل لاعب 8." },
+    table: { word: "اللاعبون", say: "أربعة لاعبين حول طاولة واحدة: أنت وثلاثة خصوم.", note: "في الرزمة 32 ورقة، فلكل لاعب 8." },
     goal: { word: "الهدف", say: "انتهت اللعبة الأخيرة. من الفائز؟ المس الفائز.", right: "نعم! النقاط سيئة هنا: يفوز صاحب *أقلّ* النقاط.", wrong: "مفاجأة! النقاط سيئة هنا: يفوز صاحب *أقلّ* النقاط.", note: "تُجمع النقاط من أول لعبة إلى آخر لعبة." },
     trick: { word: "الأكلة", say: "يلعب كل لاعب ورقة، والأقوى تأخذ الأربع: هذه هي *الأكلة*.", note: "لكل لاعب 8 أوراق، أي 8 أكلات. بعض الأوراق التي تأخذها تكلّف نقاطاً." },
     mini: { word: "اللعبة الصغيرة", say: "المباراة سلسلة من *الألعاب الصغيرة*، ولكل منها طريقتها في تكليفك النقاط.", note: "المباراة السريعة: 4 ألعاب صغيرة. المباراة الكبرى: 32." },

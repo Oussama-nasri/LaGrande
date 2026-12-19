@@ -101,21 +101,27 @@ lots of "juice") but all the art and the theme are La Grande's own.
   (`ui/setup.tsx`): name, face, game speed, music, look, sound and whether the
   rivals talk. Every choice has a default, so one tap on the gold button is
   enough. The speed is shown, not described: a small round plays again and again
-  with the real table's pauses (`SPEED` in the controller). Next come **the
-  basics** (`ui/basics.tsx`): five short scenes on one picture of the table, with
-  one new word each. The table, the goal (tap who won: the fewest points), a
-  trick, a mini game, the master. Their words (`i18n/basics.ts`) also open the
-  rules window as a list. Then the **order of the cards** (`ui/order.tsx`), told
-  as a story on a staircase: the numbers, a family (son, mother, father), the 10
-  that jumps over them, the ace. Two tests follow: put all eight cards in order,
-  then five duels, where a missed pair comes back until it is right. A mistake is
-  answered with the piece of the story that explains it (`why`). Then
-  `ui/warmup.tsx` goes on with two tricks to judge and one poisoned King to
-  dodge. **Back** goes one page back (from the first page, to Make it yours), and
-  **Next** in the header returns through pages already seen without answering
-  again. Then the **guided game**: one
-  real deal of Kill the King (`game/guide.ts`), from a short list of deals
-  where the player holds the K♥ and always gets a chance to throw it. The tips
+  with the real table's pauses (`SPEED` in the controller). Next comes **the
+  introduction** (`ui/warmup.tsx`), in four parts. No scene uses an idea that
+  comes later:
+  1. *The table*: the four players, and the goal (tap who won: the fewest points).
+  2. *The cards* (`ui/order.tsx`): their order as a story on a staircase, with the
+     numbers, a family (son, mother, father), the 10 that jumps over them, and the
+     ace. Then two tests: sort all eight, and five duels where a missed pair comes
+     back until it is right. `why` picks the hint after a mistake.
+  3. *The tricks*: what a trick is, then two to judge.
+  4. *The mini games*: the eight of them, the master, and one poisoned King to dodge.
+
+  Each part opens with its own card and a line that leads on from the part before
+  (`ui/chapters.tsx`, `i18n/chapters.ts`); parts already reached can be tapped
+  there. **Skip** goes to the next part, **Back** one page back (from the first
+  page, to Make it yours), and **Next** in the header returns through pages
+  already seen without answering again. The words of the scenes
+  (`i18n/basics.ts`) also open the rules window as a list.
+
+  Then comes the **guided game**: one real deal of Kill the King
+  (`game/guide.ts`), from a short list of deals where the player holds the K♥
+  and always gets a chance to throw it. The tips
   are computed from the `PlayerView`, so they fit whatever the player does. It
   is not saved and does not count in the stats.
 - **The introduction can be seen again** from the menu, the Rules window (also
@@ -318,8 +324,8 @@ client/
     │   └── fx.ts              nebula shader and CRT filter
     ├── audio/sound.ts         Howler.js sound effects
     ├── audio/music.ts         the background music, made in the browser
-    ├── i18n/                  the six languages; talk.ts holds the rivals' lines, face.ts the face maker's words, setup.ts the first screen's, basics.ts the basics and the word list, order.ts the story of the card order
-    └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), react.tsx (reactions online), setup.tsx (make it yours, on the first visit), basics.tsx (the basics), order.tsx (the order of the cards), warmup.tsx (duels and first tricks), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
+    ├── i18n/                  the six languages; talk.ts holds the rivals' lines, face.ts the face maker's words, setup.ts the first screen's, basics.ts the basics and the word list, order.ts the story of the card order, chapters.ts the four parts of the introduction
+    └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), react.tsx (reactions online), setup.tsx (make it yours, on the first visit), warmup.tsx (the introduction: its order, duels and first tricks), chapters.tsx (the opening of each part), basics.tsx (the table, the goal, the words), order.tsx (the order of the cards), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
 ```
 
 **One protocol.** The engine speaks JSON: `{"cmd":"act","action":{…}}` in,

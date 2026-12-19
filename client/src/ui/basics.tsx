@@ -1,5 +1,6 @@
-// The basics, before a newcomer's first card: one picture of the table, and one
-// new word per scene. The table, the goal, a trick, a mini game, the master.
+// The basics of the introduction: one picture of the table, and one new word per
+// scene. The players, the goal, a trick, a mini game, the master. They belong to
+// different parts of it; ui/warmup.tsx has the order.
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Contract } from "../engine/protocol";
 import type { Snapshot } from "../game/controller";

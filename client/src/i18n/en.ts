@@ -102,7 +102,7 @@ export const en = {
   "warm.legend": "▼ stays under · ▲ takes the cards",
   "warm.real": "Play a real hand",
   "learn.introTitle": "The basics, step by step",
-  "learn.introNote": "The table, the words, which card is stronger, who takes a trick, and a first real hand. Start here if cards are new to you.",
+  "learn.introNote": "Four short parts: the table, the cards, the tricks and the mini games. Start here if cards are new to you.",
 
   // ---------- the owl, stars and tonight's hand ----------
   "owl.drill": "30-second lesson",
