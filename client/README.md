@@ -50,10 +50,33 @@ lots of "juice") but all the art and the theme are La Grande's own.
   sky and the astrolabe stay dark behind them. Each player has a plate with a
   big score, which turns solid gold on their turn. On yours, a light comes on
   under the hand, the cards you may play stand up, and the others sink back.
-- **Sky.** A small GLSL shader (`table/fx.ts`) paints a slow vortex of nebula
-  at 320 × 200 and is scaled up with hard pixels. Its colours follow the deal:
-  violet and teal for trick games, crimson for La Grande, sea-green for Jack's
-  Ladder. Penalties flash it red; a sweep flashes it gold.
+- **Sky.** GLSL shaders (`table/scenes.ts`) paint the sky at low resolution and
+  it is scaled up with hard pixels. A slow vortex of nebula lies behind the menu
+  and the choosing. Penalties flash it red; a sweep flashes it gold.
+- **A place for each game.** Choosing a game opens its own sky out of the
+  astrolabe, like the iris of an old cartoon, and the place changes as the
+  tricks are taken:
+
+  | Game | Place | What changes |
+  |---|---|---|
+  | Diamond Rush | a cave of amber crystals | they light up |
+  | Kill the King | a red throne hall | the torches burn higher |
+  | The Cursed Eight | a swamp under a ghostly 8 | the fog thickens |
+  | Last Call | a desert with a giant hourglass | the sand runs out, the sun sets |
+  | Ladies' Night | a ballroom by moonlight | the lights turn |
+  | Greedy Hands | a vault | gold piles up, a bolt lights for each trick |
+  | La Grande | an eclipse behind the astrolabe | it closes to totality as seven planets line up |
+  | Jack's Ladder | stairs above the clouds | they climb to the aurora |
+
+  `table/themes.ts` holds the rest of each place: the engraving on the
+  astrolabe, the colour of the dust and what drifts in the air
+  (`table/weather.ts`: petals, embers, coins…). The bar, the banner and the
+  picker take its tone from `--tone` at the end of `ui/styles.css`; that is
+  decoration only, so the colours above keep their meanings.
+- **One shader for each place.** All nine in one took five seconds to compile on
+  an Intel laptop. Now they are separate and compile one by one in the background
+  while the menu is up (`Sky.warm`). Pixi compiles them as GLSL ES 1.00, so no
+  array constructors.
 - **CRT.** A filter curves the picture slightly and fringes the colours; the
   fringing spikes on big moments. Scanlines and a vignette are a CSS veil over
   the table only: the interface sits above it, so words stay crisp.
@@ -277,14 +300,18 @@ oscillators (pulse waves, a triangle bass, a noise tick and a soft bell) through
 Howler's own audio graph, so the volume and the sound switch apply to it too.
 Settings has its own Music slider (0 turns it off; it starts at the middle).
 
-There are two tunes in A minor. On the menu and the other screens, "Night Watch"
-(88 bpm, 16 bars): a melody, then a round without it. At the table, "Low Lamp"
-(70 bpm, 8 bars), softer and sparser for thinking, with now and then a high bell
-like a star. A new screen crossfades to its tune. A hidden page fades the music
-out, and it starts again on return.
+On the menu and the other screens it is "Night Watch" (A minor, 88 bpm, 16 bars):
+a melody, then a round without it. At the table, before a game is chosen, "Low
+Lamp" (A minor, 70 bpm, 8 bars), softer and sparser for thinking, with now and
+then a high bell like a star. Then each game has its own tune: a march for Kill
+the King, a clock for Last Call, a waltz for Ladies' Night, a bass on tiptoe for
+Greedy Hands. La Grande opens with a gong and gains a drum, a choir and at last a
+melody as the eclipse closes (`p.heat`, 0 to 1). A new screen or game crossfades
+to its tune. A hidden page fades the music out, and it starts again on return.
 
 Measured at the default setting, the menu tune sits about 16 dB under the sound
-effects and the table tune about 20 dB under. The notes are written in the file
+effects and the table tune about 20 dB under; the games' tunes are set close to
+the table's, La Grande's a little above. The notes are written in the file
 (`line("E5:2 A5:2 G5 E5 D5:2")`, lengths in eighths), so a tune is changed there.
 
 ## Opponents
@@ -322,7 +349,10 @@ client/
     │   ├── Table.ts           PixiJS scene: every card is tweened (GSAP) to where the model says
     │   ├── cardArt.ts         the pixel-art deck, authored bitmap by bitmap
     │   ├── pixel.ts           palette, glyph bitmaps, pixel texture helpers
-    │   └── fx.ts              nebula shader and CRT filter
+    │   ├── fx.ts              the sky (which scene, how far it has come) and the CRT filter
+    │   ├── scenes.ts          the shaders: the nebula and a place for each game
+    │   ├── themes.ts          each place's engraving, dust and air
+    │   └── weather.ts         what drifts in the air: petals, embers, coins, fog lights
     ├── audio/sound.ts         Howler.js sound effects
     ├── audio/music.ts         the background music, made in the browser
     ├── i18n/                  the six languages; talk.ts holds the rivals' lines, face.ts the face maker's words, setup.ts the first screen's, basics.ts the basics and the word list, order.ts the story of the card order, hello.ts its welcome, chapters.ts its four parts

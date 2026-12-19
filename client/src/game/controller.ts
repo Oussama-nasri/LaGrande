@@ -22,7 +22,7 @@ import { play, setVolume } from "../audio/sound";
 import { music } from "../audio/music";
 import type { Table } from "../table/Table";
 import { MARKS_FROM_DEAL, marksOf, type Mark } from "./marks";
-import { cloneModel, modelFromView, passingFor, type LastTrick, type Passing, type TableModel } from "./model";
+import { cloneModel, modelFromView, passingFor, progressOf, type LastTrick, type Passing, type TableModel } from "./model";
 import { SUIT_SYMBOL, cardLabel, exhaustedSets, suitOf, type SuitLetter } from "./cards";
 import { botNames, browserLang, gameDesc, gameName, loadScriptFonts, playerName, setLang, t, t as tr, type Lang } from "../i18n";
 import { cardCost, gentleGame, lineOf, strongest, type Help, type LineView } from "./aids";
@@ -125,6 +125,8 @@ export interface Banner {
   id: number;
   title: string;
   sub?: string;
+  /** The game it announces: the banner wears its colours and its sign. */
+  game?: Contract;
 }
 
 export interface Snapshot {
@@ -429,7 +431,10 @@ export class Controller {
     table.setHandlers({
       onCardTap: (card, playable) => (this.snap.screen === "lesson" ? this.tutor.tap(card) : this.tapCard(card, playable)),
       onLastTrickTap: () => this.viewLastTrick(),
-      onModel: (m) => this.syncLine(m),
+      onModel: (m) => {
+        this.syncLine(m);
+        music.place(m.contract, progressOf(m));
+      },
       canAskFace: () => (this.snap.screen === "game" || this.snap.screen === "lesson") && !this.snap.guide,
       onOwnPlateTap: () => this.tapOwnPlate(),
     });
@@ -590,6 +595,7 @@ export class Controller {
   private leaveTable() {
     this.tutor.stop();
     delete document.documentElement.dataset.lesson;
+    music.place(null, 0);
     this.table.refit();
     this.table.clear();
     this.table.menu();
@@ -1069,7 +1075,7 @@ export class Controller {
       this.record?.contract(opening, master, hand);
       play("choose");
       if (!(await this.introduce(opening, master))) {
-        this.showBanner(gameName(opening), t("banner.chooses", this.who(master), master === this.me, gameDesc(opening)));
+        this.showBanner(gameName(opening), t("banner.chooses", this.who(master), master === this.me, gameDesc(opening)), opening);
         await sleep(this.speed.banner);
       }
       if (token !== this.runToken) return;
@@ -1193,7 +1199,7 @@ export class Controller {
           await this.introduce(ev.contract, ev.master);
           if (run !== this.runToken) return;
         } else {
-          this.showBanner(gameName(ev.contract), t("banner.chooses", this.who(ev.master), ev.master === this.me, gameDesc(ev.contract)));
+          this.showBanner(gameName(ev.contract), t("banner.chooses", this.who(ev.master), ev.master === this.me, gameDesc(ev.contract)), ev.contract);
           await this.table.render(m);
           await sleep(this.speed.banner);
         }
@@ -1380,9 +1386,9 @@ export class Controller {
     return seat === this.me ? t("you") : this.snap.names[seat];
   }
 
-  private showBanner(title: string, sub?: string) {
+  private showBanner(title: string, sub?: string, game?: Contract) {
     const id = ++this.bannerId;
-    this.set({ banner: { id, title, sub } });
+    this.set({ banner: { id, title, sub, game } });
     setTimeout(() => {
       if (this.snap.banner?.id === id) this.set({ banner: null });
     }, this.speed.banner + 600);

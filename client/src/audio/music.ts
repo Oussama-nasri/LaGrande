@@ -1,13 +1,15 @@
 // Quiet chiptune made in the browser: no files, only oscillators, played
 // through Howler's own audio graph so the master volume and mute apply to it.
 //
-// Two tunes in A minor. "menu" is a slow night theme with a melody every other
-// round. "table" is softer and sparser, for thinking: a low pulse, a slow
-// arpeggio and now and then a high bell, like a star. Each bar is scheduled a
-// moment before it starts, so the music keeps time even when the page is busy.
+// "menu" is a slow night theme in A minor with a melody every other round.
+// "table" is softer and sparser, for thinking: a low pulse, a slow arpeggio and
+// now and then a high bell, like a star. Each of the eight games has a tune of
+// its own, as quiet as the table's. Each bar is scheduled a moment before it
+// starts, so the music keeps time even when the page is busy.
 import { Howler } from "howler";
+import type { Contract } from "../engine/protocol";
 
-export type TuneName = "menu" | "table";
+export type TuneName = "menu" | "table" | Contract;
 
 /** A note: its MIDI number, when (in eighths from the bar's start), how long (eighths). */
 type Note = [midi: number, at: number, len: number];
@@ -15,6 +17,10 @@ type Note = [midi: number, at: number, len: number];
 interface Tune {
   bpm: number;
   bars: number;
+  /** Eighths in a bar: 8 unless it says otherwise (a waltz has 6). */
+  eighths?: number;
+  /** Played once when the tune comes in. */
+  open?(p: Player, t: number): void;
   /** How loud this tune sits next to the other one. */
   level: number;
   /** Schedules bar `bar` of the tune, starting at `t`. */
@@ -121,7 +127,182 @@ const TABLE: Tune = {
   },
 };
 
-export const TUNES: Record<TuneName, Tune> = { menu: MENU, table: TABLE };
+// ---------- the games: one tune for each place ----------
+//
+// All of them stay as quiet as "Low Lamp", for thinking. `p.heat` is how far the
+// game has come (0 to 1): some add a voice or a drum as it rises.
+
+const pick = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
+const chords = (...list: [bass: string, arp: string][]) => list.map(([bass, arp]) => ({ bass: m(bass), arp: ms(arp) }));
+
+/** Diamond Rush, "Crystal Vein": glassy arpeggios in D, and glints high above. */
+const DIAMOND: Tune = (() => {
+  const steps = chords(["D2", "D4 F#4 A4 E5"], ["E2", "E4 G#4 B4 D5"], ["B1", "D4 F#4 B4 C#5"], ["A1", "E4 A4 B4 C#5"]);
+  const glints = ms("A5 B5 D6 E6 F#6 A6");
+  return {
+    bpm: 84, bars: 8, level: 0.84,
+    bar(p, bar, t) {
+      const c = steps[bar >> 1], e = p.eighth(this);
+      p.bass(t, c.bass + 12, 3.4 * e, 0.12);
+      p.bass(t + 4 * e, c.bass + 19, 2.6 * e, 0.07);
+      [0, 2, 1, 3, 2, 3, 1, 2].forEach((k, i) => p.pulse(t + i * e, c.arp[k], 0.4 * e, i % 4 ? 0.026 : 0.036, 0.125, i % 4 === 3));
+      for (let i = 0; i < 2 + Math.round(p.heat * 2); i++) if (Math.random() < 0.6) p.bell(t + Math.floor(Math.random() * 16) * e * 0.5, pick(glints), 0.032);
+    },
+  };
+})();
+
+/** Kill the King, "Red Throne": a slow march in D minor, with a low horn. */
+const KING: Tune = (() => {
+  const steps = chords(["D2", "D3 A3 D4 F4"], ["A#1", "D3 F3 A#3 D4"], ["G1", "D3 G3 A#3 D4"], ["A1", "C#3 E3 A3 E4"]);
+  const horn = ["D4:3 E4 F4:2 A4:2", "A#4:3 A4 G4:2 F4:2", "G4:3 F4 E4:2 D4:2", "C#4:4 E4:4"].map(line);
+  return {
+    bpm: 66, bars: 8, level: 0.66,
+    bar(p, bar, t) {
+      const c = steps[bar % 4], e = p.eighth(this);
+      p.bass(t, c.bass + 12, 3.6 * e, 0.15);
+      p.bass(t + 4 * e, c.bass + 12, 3.4 * e, 0.11);
+      // A drum for marching: one… and-a three…
+      for (const [at, v] of [[0, 0.16], [3, 0.06], [3.5, 0.07], [4, 0.12]]) p.thump(t + at * e, v * (0.7 + 0.5 * p.heat));
+      if (bar % 2) for (const at of [6, 6.5, 7, 7.5]) p.tick(t + at * e, 0.012 + 0.012 * p.heat);
+      for (const k of [0, 1, 2]) p.pulse(t, c.arp[k], 3.2 * e, 0.014, 0.25);
+      if (bar >= 4) for (const [midi, at, len] of horn[bar - 4]) p.pulse(t + at * e, midi, len * e * 0.9, 0.034, 0.5, true);
+    },
+  };
+})();
+
+/** The Cursed Eight, "Bog Lights": two notes that should not meet, and things that creak. */
+const CURSED: Tune = (() => {
+  const low = ms("E2 F2 E2 A#1"), cries = ms("E5 F5 A#5 B5 E6"), hum = [ms("E3 B3 F4"), ms("F3 C4 E4"), ms("E3 A#3 F4"), ms("A#2 F3 E4")];
+  return {
+    bpm: 58, bars: 4, level: 0.62,
+    bar(p, bar, t) {
+      const e = p.eighth(this), c = hum[bar];
+      p.bass(t, low[bar] + 12, 7 * e, 0.13);
+      // Beats against the bass, a hair out of tune.
+      p.bass(t + 0.5 * e, low[bar] + 12.12, 6 * e, 0.06);
+      c.forEach((midi, i) => p.pulse(t + (i * 8 * e) / 5, midi + (i === 2 ? -0.1 : 0), 2.2 * e, 0.024, 0.125, true));
+      if (Math.random() < 0.55) {
+        const at = t + Math.floor(Math.random() * 5) * e, first = pick(cries);
+        p.bell(at, first, 0.036);
+        p.bell(at + 0.75 * e, first - 1, 0.028);
+      }
+      if (Math.random() < 0.3 + 0.4 * p.heat) for (let i = 0; i < 3; i++) p.tick(t + (5 + i * 0.22) * e, 0.016);
+      if (bar % 2 === 0 && p.heat > 0.4) p.thump(t, 0.08 * p.heat);
+    },
+  };
+})();
+
+/** Last Call, "Last Grain": a clock, and notes that run down like sand. It ticks faster at the end. */
+const DUSK: Tune = (() => {
+  const steps = chords(["C2", "C4 D#4 G4 A#4"], ["G#1", "C4 D#4 G4 G#4"], ["F1", "C4 F4 G4 G#4"], ["G1", "B3 D4 F4 G4"]);
+  return {
+    bpm: 60, bars: 8, level: 0.7,
+    bar(p, bar, t) {
+      const c = steps[bar >> 1], e = p.eighth(this);
+      p.bass(t, c.bass + 12, 6.5 * e, 0.13);
+      const rush = p.heat > 0.95 ? 1 : 2;
+      for (let i = 0; i < 8; i += rush) {
+        const tock = (i / rush) % 2;
+        p.tick(t + i * e, tock ? 0.02 : 0.034);
+        p.pulse(t + i * e, tock ? 72 : 79, 0.03, 0.012, 0.125);
+      }
+      const run = bar % 2 ? [3, 2, 1, 0] : [3, 1, 2, 0];
+      run.forEach((k, i) => p.pulse(t + i * 1.5 * e, c.arp[k] + (bar % 4 === 3 ? 0 : 12), 1.3 * e, 0.03 - i * 0.004, 0.125, true));
+      if (p.heat > 0.95) p.thump(t, 0.12);
+    },
+  };
+})();
+
+/** Ladies' Night, "Moon Waltz": three in a bar, with a melody every other time round. */
+const WALTZ: Tune = (() => {
+  const steps = chords(["F#2", "A3 C#4 F#4"], ["D2", "A3 D4 F#4"], ["B1", "B3 D4 F#4"], ["C#2", "B3 C#4 F4"], ["F#2", "A3 C#4 F#4"], ["D2", "A3 D4 F#4"], ["E2", "B3 D4 G#4"], ["A1", "A3 C#4 E4"]);
+  const song = ["C#5:4 A4:2", "F#4:4 A4:2", "B4:3 C#5 D5:2", "C#5:6", "E5:4 C#5:2", "D5:3 C#5 A4:2", "B4:4 G#4:2", "A4:6"].map(line);
+  return {
+    bpm: 92, bars: 16, eighths: 6, level: 0.86,
+    bar(p, bar, t) {
+      const c = steps[bar % 8], e = p.eighth(this);
+      p.bass(t, c.bass + 12, 1.8 * e, 0.15);
+      for (const at of [2, 4]) for (const midi of c.arp) p.pulse(t + at * e, midi, 0.9 * e, 0.014, 0.25);
+      if (bar % 2 === 0) p.tick(t + 4 * e, 0.012);
+      if (bar < 8) for (const [midi, at, len] of song[bar]) p.pulse(t + at * e, midi, len * e * 0.94, 0.036, 0.25, true);
+      else if (bar % 2) p.bell(t + 2 * e, c.arp[2] + 12, 0.04);
+    },
+  };
+})();
+
+/** Greedy Hands, "Sticky Fingers": a bass on tiptoe, plucked notes, coins. */
+const GREEDY: Tune = (() => {
+  const walk = ["G2 . A#2 . D3 . C#3 .", "G2 . F2 . D2 . F2 .", "C3 . D#3 . G3 . F#3 .", "D3 . C3 . A2 . F#2 ."].map(line);
+  const pluck = [". . G4 . . A#4 . D5", ". C#5 . D5 . A#4 . .", ". . C5 . . D#5 . G4", ". F#4 . A4 . C5 . ."].map(line);
+  const coins = ms("G5 A#5 D6 G6");
+  return {
+    bpm: 88, bars: 8, level: 0.9,
+    bar(p, bar, t) {
+      const e = p.eighth(this), at8 = (at: number) => t + (at + (at % 2 ? 0.28 : 0)) * e;
+      for (const [midi, at] of walk[bar % 4]) p.bass(at8(at), midi, 0.5 * e, 0.16);
+      for (const [midi, at] of pluck[bar % 4]) p.pulse(at8(at), midi, 0.14 * e, 0.034, 0.125, true);
+      for (const at of [1, 3, 5, 7]) p.tick(at8(at), at === 7 ? 0.022 : 0.012);
+      if (bar % 4 === 3 || Math.random() < 0.2 + 0.4 * p.heat) {
+        const i = Math.floor(Math.random() * 3), at = t + 4 * e;
+        p.bell(at, coins[i], 0.03);
+        p.bell(at + 0.12, coins[i + 1], 0.026);
+      }
+    },
+  };
+})();
+
+/**
+ * La Grande, "Totality". It begins as a drone and a bell. The drum comes in as
+ * the moon bites, then a choir of pulses, and the melody when it is dark.
+ */
+const GRANDE: Tune = (() => {
+  const steps = chords(["D2", "A3 D4 F4 A4"], ["A#1", "A#3 D4 F4 A4"], ["F2", "A3 C4 F4 A4"], ["C2", "G3 C4 E4 G4"], ["G1", "A#3 D4 G4 A4"], ["A#1", "A#3 D4 F4 G4"], ["A1", "A3 D4 E4 A4"], ["A1", "A3 C#4 E4 G4"]);
+  const song = ["A4:3 D5 F5:4", "F5:2 E5 D5 A#4:4", "C5:3 F5 A5:4", "G5:2 E5:2 C5:4", "A#4:3 D5 G5:4", "F5:2 D5:2 A#4:4", "E5:3 D5 E5:4", "C#5:4 E5:4"].map(line);
+  return {
+    bpm: 66, bars: 8, level: 0.66,
+    open: (p, t) => p.gong(t, 0.3),
+    bar(p, bar, t) {
+      const c = steps[bar], e = p.eighth(this), h = p.heat;
+      p.bass(t, c.bass + 12, 7.6 * e, 0.14);
+      p.bass(t, c.bass + 19, 7.2 * e, 0.06);
+      SLOW_ARP.forEach((k, i) => p.pulse(t + i * (8 / 6) * e, c.arp[k], 1.1 * e, 0.026, 0.125, i % 3 === 0));
+      if (bar % 2 === 0) p.bell(t + 4 * e, c.arp[3] + 12, 0.04);
+      if (h > 0.2) for (const [at, v] of [[0, 0.16], [6, 0.06], [7, 0.09]]) p.thump(t + at * e, v * (0.6 + 0.6 * h));
+      if (h > 0.5) for (const k of [0, 1, 2, 3]) p.pulse(t, c.arp[k] + 12, 6.8 * e, 0.008, 0.5);
+      if (h > 0.5) for (let i = 2; i < 8; i += 2) p.tick(t + i * e, 0.014);
+      if (h > 0.8) for (const [midi, at, len] of song[bar]) p.pulse(t + at * e, midi, len * e * 0.94, 0.034, 0.25, true);
+    },
+  };
+})();
+
+/** Jack's Ladder, "Upward": every bar climbs a little higher than the last. */
+const UPWARD: Tune = (() => {
+  const steps = chords(["D2", "D3 F#3 A3 D4"], ["C#2", "E3 A3 C#4 E4"], ["B1", "F#3 B3 D4 F#4"], ["G1", "G3 B3 D4 G4"], ["D2", "A3 D4 F#4 A4"], ["E2", "B3 E4 G4 B4"], ["G1", "D4 G4 B4 D5"], ["A1", "E4 A4 C#5 E5"]);
+  return {
+    bpm: 80, bars: 8, level: 0.72,
+    bar(p, bar, t) {
+      const c = steps[bar], e = p.eighth(this);
+      p.bass(t, c.bass + 12, 5 * e, 0.13);
+      p.bass(t + 6 * e, c.bass + 19, 1.6 * e, 0.06);
+      [0, 1, 2, 3].forEach((k, i) => p.pulse(t + i * e, c.arp[k], 0.9 * e, 0.03, 0.125));
+      [1, 2, 3].forEach((k, i) => p.pulse(t + (4 + i) * e, c.arp[k] + 12, 0.9 * e, 0.018, 0.125, i === 2));
+      if (bar % 2 || p.heat > 0.6) p.bell(t + 7 * e, c.arp[3] + 12, 0.04);
+    },
+  };
+})();
+
+export const TUNES: Record<TuneName, Tune> = {
+  menu: MENU,
+  table: TABLE,
+  diamond_rush: DIAMOND,
+  kill_the_king: KING,
+  cursed_eight: CURSED,
+  last_call: DUSK,
+  ladies_night: WALTZ,
+  greedy_hands: GREEDY,
+  la_grande: GRANDE,
+  jacks_ladder: UPWARD,
+};
 
 /** Plays notes into an audio graph: the browser's, or an offline one for measuring. */
 export class Player {
@@ -163,6 +344,9 @@ export class Player {
   eighth(tune: Tune) {
     return 30 / tune.bpm;
   }
+
+  /** How far the game has come, 0 to 1 (see the games' tunes). */
+  heat = 0;
 
   /** The bus the next notes go to: each tune gets its own, to fade it out on its own. */
   bus: AudioNode | null = null;
@@ -242,6 +426,22 @@ export class Player {
     o.stop(t + 0.4);
   }
 
+  /** A great gong: low partials that do not quite agree, dying away slowly. */
+  gong(t: number, volume: number) {
+    for (const [f, v, fall] of [[73.4, 1, 1.6], [110.6, 0.5, 1.2], [148.2, 0.4, 0.9], [233.5, 0.22, 0.6], [311.8, 0.14, 0.4], [466.1, 0.08, 0.25]]) {
+      const o = this.ctx.createOscillator();
+      o.frequency.value = f;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(volume * v, t + 0.015);
+      g.gain.setTargetAtTime(0, t + 0.015, fall);
+      g.connect(this.target());
+      o.connect(g);
+      o.start(t);
+      o.stop(t + fall * 6);
+    }
+  }
+
   /** A hi-hat: a whisper of noise. */
   tick(t: number, volume: number) {
     const s = this.ctx.createBufferSource();
@@ -268,9 +468,20 @@ class Music {
   private player: Player | null = null;
   private master: GainNode | null = null;
   private wanted: TuneName | null = null;
-  private playing: { name: TuneName; bus: GainNode; bar: number; next: number } | null = null;
+  private playing: { name: TuneName; bus: GainNode; bar: number; next: number; opened?: boolean } | null = null;
   private volume = 0.5;
   private timer = 0;
+  /** The game on the table, whose tune takes over from the table's own. */
+  private game: Contract | null = null;
+  private heat = 0;
+
+  /** Which game is being played at the table, if any, and how far it has come. */
+  place(game: Contract | null, heat: number) {
+    this.heat = heat;
+    if (game === this.game) return;
+    this.game = game;
+    this.update();
+  }
 
   /** The tune for the screen shown, or none. */
   tune(name: TuneName | null) {
@@ -304,7 +515,8 @@ class Music {
   }
 
   private update() {
-    const name = this.volume > 0 && !document.hidden ? this.wanted : null;
+    const wanted = this.wanted === "table" ? this.game ?? "table" : this.wanted;
+    const name = this.volume > 0 && !document.hidden ? wanted : null;
     if (name === (this.playing?.name ?? null)) return this.keepTime();
     const p = this.ready();
     if (!p) return;
@@ -336,13 +548,16 @@ class Music {
     const p = this.player, now = this.player?.ctx.currentTime ?? 0;
     // Before the first tap the browser keeps the sound asleep: wait for it.
     if (!p || !this.playing || p.ctx.state !== "running") return;
-    const tune = TUNES[this.playing.name], bar = 8 * p.eighth(tune);
+    const tune = TUNES[this.playing.name], bar = (tune.eighths ?? 8) * p.eighth(tune);
+    p.heat = this.heat;
     // After a long pause (a sleeping laptop) the tune starts again on its first bar;
     // after a short stall it carries on, a little late.
     if (this.playing.next < now - 1) Object.assign(this.playing, { next: now + 0.15, bar: 0 });
     else if (this.playing.next < now) this.playing.next = now + 0.02;
     while (this.playing.next < now + AHEAD) {
       p.bus = this.playing.bus;
+      if (!this.playing.opened) tune.open?.(p, this.playing.next);
+      this.playing.opened = true;
       tune.bar(p, this.playing.bar, this.playing.next);
       p.bus = null;
       this.playing.next += bar;

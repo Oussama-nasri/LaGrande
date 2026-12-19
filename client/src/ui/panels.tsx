@@ -43,7 +43,7 @@ export function ContractPicker({ snap, onChoose, remaining }: { snap: Snapshot; 
           return (
             <button
               key={c.id}
-              className={`game-card ${available ? "" : "played"} ${ladder ? "ladder" : ""} ${c.id === "la_grande" ? "grande" : ""} ${!remaining && snap.suggested === c.id ? "suggested" : ""}`}
+              className={`game-card tone-${c.id} ${available ? "" : "played"} ${ladder ? "ladder" : ""} ${c.id === "la_grande" ? "grande" : ""} ${!remaining && snap.suggested === c.id ? "suggested" : ""}`}
               disabled={!available}
               onClick={() => onChoose(c.id)}
             >
@@ -88,7 +88,7 @@ export function DealResultPanel({ controller, snap, result, onContinue }: { cont
   const goal = result.dealNumber < result.totalDeals ? RESET_TOTALS.find((r) => mine < r && r - mine <= NEAR_RESET) : undefined;
   return (
     <div className="scrim">
-      <div className="panel result" role="dialog" aria-label={t("result.aria")}>
+      <div className={`panel result tone-${result.contract}`} role="dialog" aria-label={t("result.aria")}>
         <div className="eyebrow">{t("result.eyebrow", result.dealNumber, result.totalDeals)}</div>
         <h2>{gameName(result.contract)}</h2>
         {result.sweptBy !== null && (

@@ -160,7 +160,14 @@ export class Pix {
 
 /** A texture shown at `w × h` units from a canvas of any (smaller) size, with hard pixels. */
 export function pixelTextureFrom(canvas: HTMLCanvasElement, w: number): Texture {
-  const source = new CanvasSource({ resource: canvas, resolution: canvas.width / w, scaleMode: "nearest" });
+  // Pixi divides the canvas's size by the resolution and multiplies it back. If
+  // that misses the whole number by a hair it resizes the canvas, which wipes
+  // it: so take the nearest resolution that comes back exactly.
+  let resolution = canvas.width / w;
+  for (let i = 1; i < 64 && [canvas.width, canvas.height].some((n) => (n / resolution) * resolution !== n); i++) {
+    resolution = (canvas.width / w) * (1 + (i % 2 ? i : -i) * Number.EPSILON);
+  }
+  const source = new CanvasSource({ resource: canvas, resolution, scaleMode: "nearest" });
   return new Texture({ source });
 }
 

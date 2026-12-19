@@ -1,7 +1,8 @@
-// The table: a night-arcade observatory drawn with PixiJS. A living nebula
-// swirls behind everything, a pixel astrolabe in the middle points its needle
-// at whoever is to play, and each player is a constellation whose stars light
-// up as they win tricks. The whole scene goes through a CRT pass.
+// The table: a night-arcade observatory drawn with PixiJS. Each game has its own
+// place behind it (themes.ts, scenes.ts, weather.ts), a pixel astrolabe in the
+// middle points its needle at whoever is to play, and each player is a
+// constellation whose stars light up as they win tricks. The whole scene goes
+// through a CRT pass.
 //
 // Rendering is declarative: `render(model)` works out where every card should
 // be and tweens each sprite there with GSAP, so the table can never drift from
@@ -10,7 +11,7 @@
 import { Application, Container, Graphics, Sprite, Text, Texture, type FederatedPointerEvent, type TextStyleOptions } from "pixi.js";
 import gsap from "gsap";
 import type { Card, Contract, Seat } from "../engine/protocol";
-import type { TableModel } from "../game/model";
+import { progressOf, type TableModel } from "../game/model";
 import { cardCost, strongest, verdictOf, type Verdict } from "../game/aids";
 import { MARK_ART, type Mark } from "../game/marks";
 import type { Gaze } from "../ui/avatar";
@@ -18,7 +19,9 @@ import { FACE_SIZE, faceBack, facePixels, type Mood as FaceMood, type Who } from
 import { COLORS } from "../ui/icons";
 import { LADDER_ORDER, SUITS, TRICK_ORDER, rankOf, sortHand, suitOf } from "../game/cards";
 import { CARD_H, CARD_W, cardTextures, suitCanvas, type CardTextures } from "./cardArt";
-import { CrtFilter, NebulaSky, type Mood } from "./fx";
+import { CrtFilter, Sky } from "./fx";
+import { DIAL_R, dialTextures, themeOf, type Theme } from "./themes";
+import { Weather } from "./weather";
 import { t } from "../i18n";
 import { P, Pix, hex, pixelTextureFrom, pixelate, type Bitmap } from "./pixel";
 
@@ -355,6 +358,7 @@ class Constellation extends Container {
   private nameText: Text;
   private totalText: Text;
   private tagText: Text;
+  private tagBack = new Graphics();
   private plate = new Graphics();
   private plateKey = "";
   /** The player's own plate without a face: an empty window that asks for one. */
@@ -409,7 +413,7 @@ class Constellation extends Container {
     this.ask = pixelText("?", { fontFamily: "Jersey 10", fontSize: 46, fill: P.cyan, shadow: 0 });
     this.ask.anchor.set(0.5);
     this.ask.visible = false;
-    this.addChild(this.plate, this.face, this.ask, this.nameText, this.totalText, this.tagText, this.target);
+    this.addChild(this.plate, this.face, this.ask, this.nameText, this.totalText, this.tagBack, this.tagText, this.target);
   }
 
   /** Seats somebody with a face behind this plate, or nobody. */
@@ -532,6 +536,11 @@ class Constellation extends Container {
     setText(this.tagText, calling ? call : tags.join("  ·  "));
     this.tagText.style.fill = calling ? P.gold : P.cyan;
     this.tagText.style.fontSize = calling ? 20 : 14;
+    this.tagBack.clear();
+    if (this.tagText.text) {
+      const w = this.tagText.width + 16, h = calling ? 26 : 20;
+      this.tagBack.roundRect(-w / 2, this.tagText.y - h / 2 - 1, w, h, 5).fill({ color: P.night, alpha: 0.78 });
+    }
     if (total !== this.total) {
       const up = total > this.total;
       this.total = total;
@@ -605,7 +614,11 @@ export interface TableHandlers {
 
 export class Table {
   readonly app = new Application();
-  private sky!: NebulaSky;
+  private sky!: Sky;
+  private weather = new Weather();
+  private theme: Theme = themeOf(null);
+  private game: Contract | null = null;
+  private progress = 0;
   private pixelLevel = 1;
   /** Tears down a draw in progress (leaving the table mid-draw). */
   private drawAbort: (() => void) | null = null;
@@ -613,6 +626,7 @@ export class Table {
   private root = new Container();
   private twinkleLayer = new Container();
   private astrolabe = new Container();
+  private limb!: Sprite;
   private rete!: Sprite;
   private alidade!: Sprite;
   private ladderGuide = new Container();
@@ -634,7 +648,6 @@ export class Table {
   private base = { x: 0, y: 0 };
   private shakeState = { amp: 0, t: 0 };
   private clock = 0;
-  private mood: Mood = "menu";
   /** Animation time multiplier: 1 normal, lower is faster. */
   speed = 1;
   /** Set by the controller just before rendering a ladder card. */
@@ -679,7 +692,7 @@ export class Table {
       ctx.fill();
     }, 0.05);
 
-    this.sky = new NebulaSky(this.app.renderer);
+    this.sky = new Sky(this.app.renderer);
     this.crt = new CrtFilter();
     this.app.stage.filters = [this.crt];
     this.app.stage.filterArea = this.app.screen;
@@ -699,7 +712,7 @@ export class Table {
     this.handGlow.alpha = 0;
     this.placeGlow();
     this.cardLayer.sortableChildren = true;
-    this.root.addChild(this.twinkleLayer, this.astrolabe, this.ladderGuide, this.handGlow, this.plateLayer, this.cardLayer, this.fxLayer);
+    this.root.addChild(this.twinkleLayer, this.weather.layer, this.astrolabe, this.ladderGuide, this.handGlow, this.plateLayer, this.cardLayer, this.fxLayer);
     this.app.stage.addChild(this.sky.sprite, this.root);
     this.buildTwinkles();
     this.buildAstrolabe();
@@ -714,6 +727,7 @@ export class Table {
       this.plateLayer.addChild(plate);
     }
     this.app.ticker.add((t) => this.frame(t.deltaMS));
+    void this.sky.warm();
     this.scheduleShootingStar();
     this.app.renderer.on("resize", () => this.layout());
     this.layout();
@@ -722,7 +736,13 @@ export class Table {
   private frame(deltaMS: number) {
     this.clock += deltaMS / 1000;
     this.sky.update(deltaMS);
-    this.rete.rotation += 0.00012 * deltaMS;
+    this.weather.tick(deltaMS / 1000, this.clock);
+    const spin = this.theme.dial.spin;
+    // A clock's hand jumps once a second, and shivers as it lands.
+    if (spin === "ticks") {
+      const beat = this.clock % 1;
+      this.rete.rotation = (Math.floor(this.clock) * Math.PI) / 30 + 0.02 * Math.sin(beat * 50) * Math.exp(-beat * 9);
+    } else this.rete.rotation += (spin * deltaMS) / 1000;
     for (const s of this.sprites.values()) s.tick(this.clock);
     // Screen shake: a decaying sine, which feels physical, not jittery.
     const sh = this.shakeState;
@@ -750,7 +770,7 @@ export class Table {
     this.pixelLevel = Math.max(0, Math.min(4, Math.round(level)));
     if (!this.crt) return;
     const l = PIXEL_LEVELS[this.pixelLevel];
-    this.sky.setResolution(l.sky[0], l.sky[1]);
+    this.sky.setResolution(l.sky);
     // Screen blocks follow the size of one card-art pixel on screen, so the
     // whole scene snaps to the same grid as the cards.
     const artPixel = 2 * this.root.scale.x;
@@ -780,7 +800,8 @@ export class Table {
     this.root.scale.set(s);
     this.base = { x: (width - G.w * s) / 2, y: top + (height - top - G.h * s) / 2 };
     this.root.position.copyFrom(this.base);
-    this.sky.cover(width, height);
+    this.sky.cover(width, height, { x: this.base.x + G.center.x * s, y: this.base.y + G.center.y * s, r: DIAL_R * s });
+    this.weather.setAir({ left: -this.base.x / s, top: -this.base.y / s, right: (width - this.base.x) / s, bottom: (height - this.base.y) / s, ...G.center });
     this.setPixelLevel(this.pixelLevel);
     // Where the top of the human's hand is on screen, so HTML panels (the game
     // picker) can stop above it and never hide the cards.
@@ -913,77 +934,12 @@ export class Table {
   }
 
   private buildAstrolabe() {
-    const R = 182;
-    const limb = new Sprite(
-      pixelate(R * 2 + 20, R * 2 + 20, 3, (ctx) => {
-        const c = R + 10;
-        ctx.translate(c, c);
-        ctx.fillStyle = "rgba(9,6,30,0.82)";
-        ctx.beginPath();
-        ctx.arc(0, 0, R, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = "#8a6531";
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(0, 0, R - 2, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, R - 24, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.strokeStyle = "#6a4c28";
-        for (let i = 0; i < 360; i += 6) {
-          const a = (i * Math.PI) / 180;
-          const len = i % 30 === 0 ? 14 : 7;
-          ctx.lineWidth = i % 30 === 0 ? 3 : 2;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(a) * (R - 24), Math.sin(a) * (R - 24));
-          ctx.lineTo(Math.cos(a) * (R - 24 + len), Math.sin(a) * (R - 24 + len));
-          ctx.stroke();
-        }
-        ctx.strokeStyle = "rgba(143,136,201,0.3)";
-        ctx.lineWidth = 3;
-        for (let k = 1; k <= 5; k++) {
-          ctx.beginPath();
-          ctx.arc(0, 18 + k * 6, 28 * k, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-        ctx.beginPath();
-        ctx.moveTo(-(R - 24), 0);
-        ctx.lineTo(R - 24, 0);
-        ctx.moveTo(0, -(R - 24));
-        ctx.lineTo(0, R - 24);
-        ctx.stroke();
-      }, 0.3),
-    );
-    limb.anchor.set(0.5);
-    this.rete = new Sprite(
-      pixelate(R * 2, R * 2, 3, (ctx) => {
-        ctx.translate(R, R);
-        ctx.strokeStyle = P.cyan;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, -34, 110, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.strokeStyle = "rgba(79,224,255,0.6)";
-        ctx.beginPath();
-        ctx.arc(0, 0, 60, 0, Math.PI * 2);
-        ctx.stroke();
-        const pointers: [number, number][] = [[0.3, 128], [1.4, 150], [2.2, 118], [3.3, 146], [4.1, 132], [5.2, 152], [5.8, 104]];
-        ctx.strokeStyle = P.cyan;
-        for (const [a, r] of pointers) {
-          const x = Math.cos(a) * r, y = Math.sin(a) * r;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(a) * 62, Math.sin(a) * 62);
-          ctx.quadraticCurveTo(Math.cos(a + 0.2) * r * 0.8, Math.sin(a + 0.2) * r * 0.8, x, y);
-          ctx.stroke();
-          ctx.fillStyle = P.white;
-          ctx.fillRect(x - 4, y - 4, 8, 8);
-        }
-      }),
-    );
+    const { base, turning } = dialTextures(this.theme.dial);
+    this.limb = new Sprite(base);
+    this.limb.anchor.set(0.5);
+    this.rete = new Sprite(turning);
     this.rete.anchor.set(0.5);
-    this.rete.alpha = 0.3;
+    this.rete.alpha = this.theme.dial.alpha;
     this.alidade = new Sprite(
       pixelate(360, 33, 3, (ctx) => {
         ctx.translate(180, 16);
@@ -1011,7 +967,7 @@ export class Table {
     );
     this.alidade.anchor.set(0.5);
     this.alidade.rotation = this.alidadeAngle;
-    this.astrolabe.addChild(limb, this.rete, this.alidade);
+    this.astrolabe.addChild(this.limb, this.rete, this.alidade);
     this.astrolabe.position.copyFrom(G.center);
     // Hidden behind the menu; it fades in with the first deal.
     this.astrolabe.alpha = 0;
@@ -1306,7 +1262,7 @@ export class Table {
         gather.to(s.scale, { x: 0.05, y: 0.05, duration: 0.4 * sp, ease: "back.in(1.6)" }, d);
       }
       await finished(gather);
-      for (const s of this.sprites.values()) s.destroy({ children: true });
+      for (const s of this.sprites.values()) discard(s);
       this.sprites.clear();
     }
     const tl = gsap.timeline();
@@ -1342,9 +1298,9 @@ export class Table {
         tl.to(s.scale, { x: 0.02, y: 0.02, duration: 0.4 * sp, ease: "back.in(2)" }, 0);
         const p = { x: s.x, y: s.y };
         tl.call(() => this.dust(p, 6), [], 0.35 * sp);
-        tl.call(() => s.destroy({ children: true }), [], 0.4 * sp);
+        tl.call(() => discard(s), [], 0.4 * sp);
       } else {
-        s.destroy({ children: true });
+        discard(s);
       }
     }
 
@@ -1402,9 +1358,10 @@ export class Table {
       sprite.face.cursor = t.playable ? "pointer" : "default";
     }
 
+    this.sky.setMood("calm");
     this.renderPlates(model);
     this.pointAt(model.toPlay);
-    this.setMood(model.contract);
+    this.setGame(model.contract, progressOf(model));
     const ladder = model.contract === "jacks_ladder";
     gsap.to(this.ladderGuide, { alpha: ladder ? 1 : 0, duration: 0.4 });
     gsap.to(this.astrolabe, { alpha: ladder ? 0.2 : 1, duration: 0.5, overwrite: true });
@@ -1412,12 +1369,62 @@ export class Table {
     await finished(tl);
   }
 
-  private setMood(contract: Contract | null) {
-    document.documentElement.dataset.game = contract ?? "";
-    const mood: Mood = contract === "la_grande" ? "grande" : contract === "jacks_ladder" ? "ladder" : "calm";
-    if (mood === this.mood) return;
-    this.mood = mood;
-    this.sky.setMood(mood);
+  /**
+   * The place this game is played in. A new one opens out of the astrolabe;
+   * after that the place only grows older with the tricks.
+   */
+  private setGame(game: Contract | null, progress = 0) {
+    document.documentElement.dataset.game = game ?? "";
+    if (game === this.game) {
+      if (game && progress !== this.progress) this.sky.advance((this.progress = progress));
+      return;
+    }
+    this.game = game;
+    this.progress = progress;
+    this.theme = themeOf(game);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.sky.show(game, this.theme.edge, progress, still);
+    this.weather.set(this.theme.air);
+    gsap.to(this.twinkleLayer, { alpha: this.theme.open ? 1 : 0, duration: 0.8 });
+    this.turnDial(still);
+    if (game && !still) this.crt.spike(2);
+    if (game === "la_grande" && !still) this.darken();
+  }
+
+  /** The astrolabe turns over like a coin and shows the new game's engraving. */
+  private turnDial(still: boolean) {
+    const show = () => {
+      const { base, turning } = dialTextures(this.theme.dial);
+      this.limb.texture = base;
+      this.rete.texture = turning;
+      this.rete.alpha = this.theme.dial.alpha;
+      this.rete.rotation = 0;
+    };
+    gsap.killTweensOf(this.astrolabe.scale);
+    if (still) {
+      this.astrolabe.scale.set(1);
+      return show();
+    }
+    gsap
+      .timeline()
+      .to(this.astrolabe.scale, { x: 0.02, duration: 0.22, ease: "power2.in" })
+      .call(show)
+      .to(this.astrolabe.scale, { x: 1, duration: 0.6, ease: "back.out(1.8)" });
+  }
+
+  /** La Grande arrives: the light goes, the ground shakes, and the stars fall inward. */
+  private darken() {
+    this.sky.flash("#030108", 0.92);
+    this.shake(9);
+    this.crt.spike(7);
+    const { x, y } = G.center;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2, far = 620 + Math.random() * 160;
+      setTimeout(() => {
+        if (this.game !== "la_grande") return;
+        this.shootingStar({ x: x + Math.cos(a) * far, y: y + Math.sin(a) * far }, { x: x + Math.cos(a) * 200, y: y + Math.sin(a) * 200 }, true);
+      }, 250 + i * 55);
+    }
   }
 
   /** Light under the hand while the player is to act. */
@@ -1465,7 +1472,7 @@ export class Table {
 
   private dust(p: Point, n = 7) {
     for (let i = 0; i < n; i++) {
-      const s = new Graphics().rect(-3, -3, 6, 6).fill(Math.random() < 0.5 ? hex(P.goldPale) : hex(P.cyan));
+      const s = new Graphics().rect(-3, -3, 6, 6).fill(hex(this.theme.dust[Math.random() < 0.5 ? 0 : 1]));
       s.position.set(p.x, p.y);
       this.fxLayer.addChild(s);
       const a = Math.random() * Math.PI * 2, d = 24 + Math.random() * 40;
@@ -1489,6 +1496,7 @@ export class Table {
 
   /** Feedback when a trick lands with points in it (bigger for K♥ / 8♣). */
   impact(points: number) {
+    if (points > 0) this.weather.burst(G.center.x, G.center.y, points >= 60 ? 1.5 : points >= 20 ? 1 : 0.5);
     if (points >= 60) {
       this.shake(14);
       this.crt.spike(5);
@@ -1774,18 +1782,14 @@ export class Table {
 
   /** The menu has its own sky colours. */
   menu() {
-    this.mood = "menu";
+    this.setGame(null);
     this.sky.setMood("menu");
   }
 
   clear() {
     this.drawAbort?.();
     this.drawAbort = null;
-    for (const s of this.sprites.values()) {
-      // Stop any tween still moving it, or GSAP would touch a destroyed sprite.
-      gsap.killTweensOf([s, s.body, s.scale]);
-      s.destroy({ children: true });
-    }
+    for (const s of this.sprites.values()) discard(s);
     this.sprites.clear();
     this.plates.forEach((p) => (p.visible = false));
     this.glow(false);
@@ -1793,6 +1797,17 @@ export class Table {
     gsap.to(this.astrolabe, { alpha: 0, duration: 0.4 });
     this.model = null;
   }
+}
+
+/**
+ * Removes a card for good. Any tween still moving it stops first, or GSAP would
+ * touch a destroyed sprite. One target at a time: given a list, GSAP lets a
+ * tween of only one of them start before it stops it.
+ */
+function discard(s: CardSprite) {
+  if (s.destroyed) return;
+  for (const part of [s, s.body, s.scale]) gsap.killTweensOf(part);
+  s.destroy({ children: true });
 }
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));

@@ -2326,3 +2326,55 @@ b { color: var(--gold); font-weight: 700; }
 @keyframes grande-glow { from { opacity: 0.45; } }
 @keyframes grande-star { 0%, 100% { transform: scale(0); } 45%, 60% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .grande::before, .grande::after { animation: none !important; } }
+
+/* ---------- A tone for each game ----------
+   The place a game is played in (table/themes.ts) colours the edges of the
+   interface: the bar, the banner that opens it, its card in the picker. It is
+   only decoration, so gold, red, green and cyan keep their meanings.
+     --tone       a light line or a sign
+     --tone-mid   a solid panel under white words
+     --tone-deep  the bar, nearly as dark as the night */
+.tone-diamond_rush, [data-game="diamond_rush"] { --tone: #ffab4a; --tone-mid: #8a4413; --tone-deep: #2b130f; }
+.tone-kill_the_king, [data-game="kill_the_king"] { --tone: #ff7a6b; --tone-mid: #86182c; --tone-deep: #2c0816; }
+.tone-cursed_eight, [data-game="cursed_eight"] { --tone: #a5f066; --tone-mid: #245c2a; --tone-deep: #0a2216; }
+.tone-last_call, [data-game="last_call"] { --tone: #ffb07a; --tone-mid: #7a3350; --tone-deep: #2a1230; }
+.tone-ladies_night, [data-game="ladies_night"] { --tone: #ff9fd6; --tone-mid: #8c2268; --tone-deep: #2d0b38; }
+.tone-greedy_hands, [data-game="greedy_hands"] { --tone: #9cc8ee; --tone-mid: #29526f; --tone-deep: #0d1e30; }
+.tone-la_grande, [data-game="la_grande"] { --tone: #ffd9a0; --tone-mid: #7d1f1c; --tone-deep: #1c0613; }
+.tone-jacks_ladder, [data-game="jacks_ladder"] { --tone: #7ff0e0; --tone-mid: #17626c; --tone-deep: #08213a; }
+
+.topbar { transition: background 1.2s, border-color 1.2s; }
+[data-game]:not([data-game=""]) .topbar { background: var(--tone-deep); border-bottom-color: var(--tone); }
+.contract-name { display: inline-flex; align-items: center; gap: 0.55rem; }
+.bar-sigil { flex: none; filter: drop-shadow(0 2px 0 var(--ink)); }
+
+/* Each card in the picker is cut from its own place. */
+.game-card[class*="tone-"]:not(.grande, .played) { background: linear-gradient(100deg, var(--tone-mid) -35%, var(--panel-2) 62%); }
+.game-card[class*="tone-"]:not(.grande, .played):hover { background: linear-gradient(100deg, var(--tone-mid) 0%, var(--slate) 100%); }
+.game-intro, .result[class*="tone-"] { border-top: 5px solid var(--tone); }
+
+.banner.themed { padding-top: 2.6rem; background: var(--tone-mid); box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--tone), 0 0 0 9px var(--ink), 0 10px 0 9px var(--ink); }
+.banner-sign { position: absolute; left: 50%; top: 0; display: grid; place-items: center; width: 92px; height: 92px; translate: -50% -58%; border-radius: 14px; background: var(--tone-deep); box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--tone), 0 0 0 9px var(--ink); animation: sign-drop 0.6s var(--pop) 0.12s both; }
+.banner-sign .sigil { width: 60px; }
+@keyframes sign-drop { from { transform: translateY(-60px) rotate(-25deg) scale(0.3); opacity: 0; } }
+
+/* La Grande's is the sun itself: rays turn behind it and the name burns. */
+.banner.tone-la_grande { overflow: visible; background: #14040f; }
+.banner.tone-la_grande::before, .banner.tone-la_grande::after { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; translate: -50% -50%; border-radius: 50%; pointer-events: none; }
+.banner.tone-la_grande::before {
+  width: 940px; height: 940px; opacity: 0.5;
+  background: repeating-conic-gradient(#ffb23d 0 7deg, transparent 7deg 22.5deg);
+  -webkit-mask: radial-gradient(closest-side, #000 30%, transparent 88%); mask: radial-gradient(closest-side, #000 30%, transparent 88%);
+  animation: sun-turn 9s steps(120) infinite;
+}
+.banner.tone-la_grande::after { width: 720px; height: 420px; background: radial-gradient(closest-side, rgba(255, 138, 58, 0.75), rgba(194, 64, 31, 0.35) 55%, transparent); }
+.banner.tone-la_grande .banner-title { font-size: 5.6rem; color: #ffd873; text-shadow: 0 3px 0 #c2401f, 0 6px 0 #6b1220, 0 9px 0 var(--ink); animation: grande-name 0.9s var(--pop) 0.1s both; }
+@keyframes sun-turn { to { rotate: 360deg; } }
+@keyframes grande-name { from { transform: scale(2.6); opacity: 0; letter-spacing: 0.3em; } 60% { opacity: 1; } }
+@media (max-width: 620px) {
+  .banner.tone-la_grande .banner-title { font-size: 4rem; }
+  .banner.tone-la_grande::before { width: 620px; height: 620px; }
+  .banner.tone-la_grande::after { width: 460px; height: 340px; }
+  .bar-sigil { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .banner-sign, .banner.tone-la_grande::before, .banner.tone-la_grande .banner-title { animation: none; } }

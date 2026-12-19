@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import type { Controller } from "../game/controller";
+import type { Banner, Controller } from "../game/controller";
 import { gameName, gameShort, t } from "../i18n";
 import { Rich } from "../i18n/Rich";
 import { Menu } from "./Menu";
-import { Spark } from "./icons";
+import { GameSigil, Spark } from "./icons";
 import { ContractPicker, DealResultPanel, MasterGames, MatchEndPanel } from "./panels";
 import { LastTrickModal, RulesModal, ScoreSheet, SettingsModal } from "./modals";
 import { Coach, LearnScreen, LessonBar } from "./learn";
@@ -135,10 +135,7 @@ export function App({ controller }: { controller: Controller }) {
             </div>
           )}
           {snap.banner && (
-            <div className="banner" key={snap.banner.id}>
-              <div className="banner-title">{snap.banner.title}</div>
-              {snap.banner.sub && <div className="banner-sub">{snap.banner.sub}</div>}
-            </div>
+            <BannerCard key={snap.banner.id} banner={snap.banner} />
           )}
         </>
       )}
@@ -171,7 +168,7 @@ export function App({ controller }: { controller: Controller }) {
                 <span className="contract-rule">{t("bar.draw")}</span>
               ) : contract && view.phase === "playing" ? (
                 <>
-                  <span className="contract-name">{gameName(contract.id)}</span>
+                  <span className="contract-name"><GameSigil id={contract.id} size={2} className="bar-sigil" /> {gameName(contract.id)}</span>
                   <span className={`contract-rule${contract.id === "jacks_ladder" ? "" : " cost"}`}>{gameShort(contract.id)}</span>
                 </>
               ) : view.phase === "choosing_contract" ? (
@@ -221,10 +218,7 @@ export function App({ controller }: { controller: Controller }) {
           )}
 
           {snap.banner && (
-            <div className="banner" key={snap.banner.id}>
-              <div className="banner-title">{snap.banner.title}</div>
-              {snap.banner.sub && <div className="banner-sub">{snap.banner.sub}</div>}
-            </div>
+            <BannerCard key={snap.banner.id} banner={snap.banner} />
           )}
 
           {snap.night?.result && <NightPanel controller={controller} snap={snap} night={snap.night} />}
@@ -271,6 +265,17 @@ export function App({ controller }: { controller: Controller }) {
       {modal === "settings" && <SettingsModal controller={controller} snap={snap} onClose={() => setModal(null)} onFace={() => open("face")} />}
       {modal === "face" && <FaceMaker controller={controller} snap={snap} onClose={() => setModal(null)} />}
     </>
+  );
+}
+
+/** What has just happened, big, over the table. A new game arrives in its own colours. */
+function BannerCard({ banner: { title, sub, game } }: { banner: Banner }) {
+  return (
+    <div className={`banner${game ? ` themed tone-${game}` : ""}`}>
+      {game && <span className="banner-sign"><GameSigil id={game} size={5} /></span>}
+      <div className="banner-title">{title}</div>
+      {sub && <div className="banner-sub">{sub}</div>}
+    </div>
   );
 }
 

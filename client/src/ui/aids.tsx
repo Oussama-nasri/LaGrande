@@ -87,7 +87,7 @@ export function GameIntro({ controller, snap }: { controller: Controller; snap: 
   const mine = master === snap.me;
   return (
     <div className="scrim intro-scrim">
-      <div className="panel game-intro" role="dialog" aria-label={gameName(contract)}>
+      <div className={`panel game-intro tone-${contract}`} role="dialog" aria-label={gameName(contract)}>
         <div className="intro-head">
           <GameSigil id={contract} size={4} />
           <h2>{gameName(contract)}</h2>

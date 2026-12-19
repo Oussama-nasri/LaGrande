@@ -1,10 +1,12 @@
-// Screen effects: the living nebula behind the table (a small shader rendered
-// at low resolution and scaled up with hard pixels) and a CRT pass over the
-// whole scene (curved glass, colour fringes that flare on big moments).
-import { Filter, Geometry, GlProgram, Mesh, RenderTexture, Shader, Sprite, type Renderer } from "pixi.js";
+// Screen effects: the sky behind the table (a shader rendered at low resolution
+// and scaled up with hard pixels; its scenes are in scenes.ts) and a CRT pass
+// over everything (curved glass, colour fringes that flare on big moments).
+import { Filter, Geometry, GlProgram, Mesh, RenderTexture, Shader, Sprite, UniformGroup, type Renderer, type WebGLRenderer } from "pixi.js";
 import gsap from "gsap";
+import type { Contract } from "../engine/protocol";
+import { SCENE, SKY_FRAGMENTS } from "./scenes";
 
-const NEBULA_VERTEX = /* glsl */ `
+const SKY_VERTEX = /* glsl */ `
 in vec2 aPosition;
 in vec2 aUV;
 out vec2 vUV;
@@ -15,59 +17,6 @@ void main() {
   mat3 mvp = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
   gl_Position = vec4((mvp * vec3(aPosition, 1.0)).xy, 0.0, 1.0);
   vUV = aUV;
-}`;
-
-// A slow vortex of paint: polar twist toward the centre, two layers of domain
-// warping, then the result is cut into a few flat bands with a dither between
-// them, so it reads as pixel art rather than a smooth gradient.
-const NEBULA_FRAGMENT = /* glsl */ `
-precision highp float;
-in vec2 vUV;
-out vec4 finalColor;
-uniform float uTime;
-uniform vec2 uRes;
-uniform vec3 uDeep;
-uniform vec3 uMid;
-uniform vec3 uGlow;
-uniform vec3 uFlashColor;
-uniform float uFlash;
-uniform float uTwist;
-
-float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.743); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-float fbm(vec2 p) {
-  float v = 0.0, a = 0.5;
-  for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.07 + vec2(3.1, 7.7); a *= 0.5; }
-  return v;
-}
-float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
-float bayer(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
-void main() {
-  vec2 pix = floor(vUV * uRes);
-  vec2 uv = (pix - 0.5 * uRes) / uRes.y;
-  float r = length(uv * vec2(0.85, 1.0));
-  float a = atan(uv.y, uv.x) + uTwist / (r + 0.42) + uTime * 0.035;
-  vec2 p = vec2(cos(a), sin(a)) * r;
-  vec2 q = vec2(fbm(p * 2.3 + uTime * 0.02), fbm(p * 2.3 + vec2(4.7, 1.9) - uTime * 0.017));
-  vec2 w = vec2(fbm(p * 1.7 + 2.2 * q + vec2(1.3, 8.2)), fbm(p * 1.7 + 2.2 * q + uTime * 0.01));
-  float n = fbm(p * 1.5 + 2.6 * w);
-  float arms = 0.5 + 0.5 * sin(a * 2.0 - r * 7.0 + n * 5.0);
-  float t = clamp(n * 1.05 + arms * 0.28 - r * 0.42, 0.0, 1.0);
-  // Flat bands, dithered at their edges.
-  float bands = 5.0;
-  t = floor(t * bands + bayer(pix) * 0.55 + 0.2) / bands;
-  vec3 col = mix(uDeep, uMid, smoothstep(0.1, 0.55, t));
-  col = mix(col, uGlow, smoothstep(0.6, 1.0, t) * 0.85);
-  // Sparse twinkling star pixels.
-  float h = hash(pix);
-  if (h > 0.9965) col += vec3(1.0, 0.92, 0.75) * (0.55 + 0.45 * sin(uTime * 2.4 + h * 91.0));
-  col *= 1.0 - 0.5 * smoothstep(0.5, 1.1, length(uv));
-  col = mix(col, uFlashColor, uFlash);
-  finalColor = vec4(col, 1.0);
 }`;
 
 const CRT_FRAGMENT = /* glsl */ `
@@ -103,55 +52,65 @@ const rgb = (hex: string): RGB => {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
 
-/**
- * Colour moods of the sky: the background tells you what kind of deal it is.
- * They stay dark during play, so the cards are always the brightest thing.
- */
-export const MOODS = {
+/** The nebula's colours behind the menu, and at the table before a game is chosen. */
+const MOODS = {
   calm: { deep: "#080618", mid: "#1e1648", glow: "#174a66" },
-  grande: { deep: "#100416", mid: "#420d33", glow: "#8f2543" },
-  ladder: { deep: "#031114", mid: "#0b3837", glow: "#237a63" },
   menu: { deep: "#0a0620", mid: "#32175f", glow: "#93471c" },
 } as const;
-export type Mood = keyof typeof MOODS;
+type Mood = keyof typeof MOODS;
 
-export class NebulaSky {
+export class Sky {
   readonly sprite: Sprite;
-  private mesh: Mesh<Geometry, Shader>;
+  private geometry = new Geometry({
+    attributes: { aPosition: [0, 0, 1, 0, 1, 1, 0, 1], aUV: [0, 0, 1, 0, 1, 1, 0, 1] },
+    indexBuffer: [0, 1, 2, 0, 2, 3],
+  });
+  /** One mesh for each scene, made when its shader is first needed. */
+  private meshes: Mesh<Geometry, Shader>[] = [];
+  /** The scenes compiled or compiling. The nebula is there from the first frame. */
+  private ready: (Promise<void> | undefined)[] = [Promise.resolve()];
+  private group: UniformGroup;
   private target: RenderTexture;
   private u: Record<string, unknown>;
   private colors = { deep: rgb(MOODS.menu.deep), mid: rgb(MOODS.menu.mid), glow: rgb(MOODS.menu.glow) };
+  private mood: Mood = "menu";
   private flashState = { v: 0, color: rgb("#ffffff") };
   private time = Math.random() * 100;
-  /** Extra twist, raised briefly on big moments. */
-  twist = { v: 0.9 };
+  /** Extra twist of the nebula, raised briefly on big moments. */
+  private twist = { v: 0.9 };
+  /** The scene on show, the one before it, and how far the new one has opened. */
+  private scene = 0;
+  private prev = 0;
+  /** The scene asked for: it opens as soon as its shader is compiled. */
+  private wanted = 0;
+  private wipe = { v: 1 };
+  private progress = { v: 0 };
+  /** The progress last told, for a sky that is still compiling. */
+  private hour: number | null = null;
+  private table: [number, number, number] = [0, 0, 0.21];
 
+  private w = 1;
+  private h = 1;
   private screen = { w: 1, h: 1 };
+  private level: readonly [number, number] = [320, 200];
 
-  constructor(private renderer: Renderer, private w = 320, private h = 200) {
-    const geometry = new Geometry({
-      attributes: { aPosition: [0, 0, 1, 0, 1, 1, 0, 1], aUV: [0, 0, 1, 0, 1, 1, 0, 1] },
-      indexBuffer: [0, 1, 2, 0, 2, 3],
+  constructor(private renderer: Renderer) {
+    this.group = new UniformGroup({
+      uTime: { value: 0, type: "f32" },
+      uRes: { value: new Float32Array([1, 1]), type: "vec2<f32>" },
+      uDeep: { value: new Float32Array(this.colors.deep), type: "vec3<f32>" },
+      uMid: { value: new Float32Array(this.colors.mid), type: "vec3<f32>" },
+      uGlow: { value: new Float32Array(this.colors.glow), type: "vec3<f32>" },
+      uFlashColor: { value: new Float32Array([1, 1, 1]), type: "vec3<f32>" },
+      uFlash: { value: 0, type: "f32" },
+      uTwist: { value: 0.9, type: "f32" },
+      uWipe: { value: 1, type: "f32" },
+      uEdge: { value: new Float32Array([1, 1, 1]), type: "vec3<f32>" },
+      uTable: { value: new Float32Array(this.table), type: "vec3<f32>" },
+      uProgress: { value: 0, type: "f32" },
     });
-    const shader = Shader.from({
-      gl: { vertex: NEBULA_VERTEX, fragment: NEBULA_FRAGMENT },
-      resources: {
-        nebula: {
-          uTime: { value: 0, type: "f32" },
-          uRes: { value: new Float32Array([w, h]), type: "vec2<f32>" },
-          uDeep: { value: new Float32Array(this.colors.deep), type: "vec3<f32>" },
-          uMid: { value: new Float32Array(this.colors.mid), type: "vec3<f32>" },
-          uGlow: { value: new Float32Array(this.colors.glow), type: "vec3<f32>" },
-          uFlashColor: { value: new Float32Array([1, 1, 1]), type: "vec3<f32>" },
-          uFlash: { value: 0, type: "f32" },
-          uTwist: { value: 0.9, type: "f32" },
-        },
-      },
-    });
-    this.mesh = new Mesh({ geometry, shader });
-    this.mesh.scale.set(w, h);
-    this.u = (shader.resources.nebula as { uniforms: Record<string, unknown> }).uniforms;
-    this.target = RenderTexture.create({ width: w, height: h, scaleMode: "nearest" });
+    this.u = this.group.uniforms as unknown as Record<string, unknown>;
+    this.target = RenderTexture.create({ width: 1, height: 1, scaleMode: "nearest" });
     this.sprite = new Sprite(this.target);
   }
 
@@ -163,16 +122,117 @@ export class NebulaSky {
     (u.uMid as Float32Array).set(this.colors.mid);
     (u.uGlow as Float32Array).set(this.colors.glow);
     (u.uFlashColor as Float32Array).set(this.flashState.color);
+    (u.uTable as Float32Array).set(this.table);
     u.uFlash = this.flashState.v;
     u.uTwist = this.twist.v;
-    this.renderer.render({ container: this.mesh, target: this.target, clear: true });
+    u.uProgress = this.progress.v;
+    const opening = this.wipe.v < 1;
+    if (opening) {
+      u.uWipe = 1;
+      this.draw(this.prev, true);
+    }
+    u.uWipe = this.wipe.v;
+    this.draw(this.scene, !opening);
   }
 
-  /** Fades the sky to another mood. */
+  private draw(scene: number, clear: boolean) {
+    this.renderer.render({ container: this.mesh(scene), target: this.target, clear });
+  }
+
+  private mesh(scene: number) {
+    let mesh = this.meshes[scene];
+    if (!mesh) {
+      const shader = Shader.from({ gl: { vertex: SKY_VERTEX, fragment: SKY_FRAGMENTS[scene] }, resources: { sky: this.group } });
+      mesh = this.meshes[scene] = new Mesh({ geometry: this.geometry, shader });
+      mesh.scale.set(this.w, this.h);
+    }
+    return mesh;
+  }
+
+  /** Compiles the skies of the games one after the other, while the menu is up. */
+  async warm() {
+    for (let scene = 1; scene < SKY_FRAGMENTS.length; scene++) await this.prepare(scene);
+  }
+
+  /**
+   * Compiles one scene without stopping the page. A driver can take half a second
+   * over a shader, and Pixi waits for it; so a twin of the program is compiled on
+   * the side first, and Pixi's own then comes out of the browser's cache.
+   */
+  private prepare(scene: number) {
+    return (this.ready[scene] ??= this.compile(scene));
+  }
+
+  private async compile(scene: number) {
+    const gl = (this.renderer as WebGLRenderer).gl, aside = gl?.getExtension("KHR_parallel_shader_compile");
+    const mesh = this.mesh(scene), source = mesh.shader!.glProgram;
+    if (aside) {
+      const twin = gl.createProgram()!;
+      for (const [type, code] of [[gl.VERTEX_SHADER, source.vertex!], [gl.FRAGMENT_SHADER, source.fragment!]] as const) {
+        const part = gl.createShader(type)!;
+        gl.shaderSource(part, code);
+        gl.compileShader(part);
+        gl.attachShader(twin, part);
+        gl.deleteShader(part);
+      }
+      const done = async () => {
+        gl.linkProgram(twin);
+        while (!gl.isContextLost() && !gl.getProgramParameter(twin, aside.COMPLETION_STATUS_KHR)) await new Promise((r) => setTimeout(r, 30));
+      };
+      await done();
+      // Pixi links a second time, with the attributes in alphabetical order.
+      gl.bindAttribLocation(twin, 0, "aPosition");
+      gl.bindAttribLocation(twin, 1, "aUV");
+      await done();
+      gl.deleteProgram(twin);
+    }
+    // Drawn once, out of sight, so that the first real frame has nothing left to do.
+    const spot = RenderTexture.create({ width: 1, height: 1 });
+    this.renderer.render({ container: mesh, target: spot });
+    spot.destroy(true);
+  }
+
+  /**
+   * Opens the sky of a game out of the middle of the table, or the nebula again
+   * between games. `progress` is how far the game has already come.
+   */
+  show(game: Contract | null, edge: string, progress = 0, quick = false) {
+    const scene = game ? SCENE[game] : 0;
+    if (scene === this.wanted) return;
+    this.wanted = scene;
+    void this.prepare(scene).then(() => {
+      // Something else may have been asked for while it compiled.
+      if (this.wanted === scene && this.scene !== scene) this.openSky(scene, edge, game ? this.hour ?? progress : null, quick);
+    });
+    this.hour = null;
+  }
+
+  private openSky(scene: number, edge: string, progress: number | null, quick: boolean) {
+    this.prev = this.scene;
+    this.scene = scene;
+    (this.u.uEdge as Float32Array).set(rgb(edge));
+    // The old sky keeps the hour it had while the nebula closes over it.
+    if (progress !== null) {
+      gsap.killTweensOf(this.progress);
+      this.progress.v = progress;
+    }
+    gsap.fromTo(this.wipe, { v: 0 }, { v: 1, duration: quick ? 0.01 : 1.5, ease: "power2.inOut" });
+  }
+
+  /** How far the game has come, 0 to 1: the sun sets, the gold piles up. */
+  advance(progress: number) {
+    this.hour = progress;
+    // A sky still compiling opens at the right hour by itself.
+    if (this.wanted !== this.scene) return;
+    gsap.to(this.progress, { v: progress, duration: 1.8, ease: "sine.inOut", overwrite: true });
+  }
+
+  /** The nebula's colours: the menu's, or the calmer ones of the table. */
   setMood(mood: Mood) {
-    const m = MOODS[mood];
+    if (mood === this.mood) return;
+    this.mood = mood;
     for (const key of ["deep", "mid", "glow"] as const) {
-      const to = rgb(m[key]);
+      const to = rgb(MOODS[mood][key]);
       gsap.to(this.colors[key], { 0: to[0], 1: to[1], 2: to[2], duration: 1.6, ease: "sine.inOut" });
     }
   }
@@ -184,26 +244,36 @@ export class NebulaSky {
     gsap.fromTo(this.twist, { v: 0.9 + strength * 1.5 }, { v: 0.9, duration: 2.2, ease: "power2.out" });
   }
 
-  /** Renders the sky at a new size (fewer pixels look chunkier). */
-  setResolution(w: number, h: number) {
-    if (w === this.w && h === this.h) return;
-    this.w = w;
-    this.h = h;
-    this.mesh.scale.set(w, h);
-    (this.u.uRes as Float32Array).set([w, h]);
-    const old = this.target;
-    this.target = RenderTexture.create({ width: w, height: h, scaleMode: "nearest" });
-    this.sprite.texture = this.target;
-    old.destroy(true);
-    this.cover(this.screen.w, this.screen.h);
+  /** How coarse the sky is: the pixels of a landscape screen (fewer look chunkier). */
+  setResolution(level: readonly [number, number]) {
+    this.level = level;
+    this.fit();
   }
 
-  /** Covers a screen of the given size, cropping like CSS `cover`. */
-  cover(width: number, height: number) {
+  /** Fills a screen of the given size. `table` is the astrolabe on it: middle and radius. */
+  cover(width: number, height: number, table: { x: number; y: number; r: number }) {
     this.screen = { w: width, h: height };
-    const s = Math.max(width / this.w, height / this.h);
-    this.sprite.scale.set(s);
-    this.sprite.position.set((width - this.w * s) / 2, (height - this.h * s) / 2);
+    this.table = [(table.x - width / 2) / height, (height / 2 - table.y) / height, table.r / height];
+    this.fit();
+  }
+
+  /** One sky pixel is a whole square on screen, whatever the window's shape. */
+  private fit() {
+    const { w: width, h: height } = this.screen, [a, b] = this.level;
+    const size = width >= height ? Math.max(width / a, height / b) : Math.max(width / b, height / a);
+    const w = Math.max(1, Math.ceil(width / size)), h = Math.max(1, Math.ceil(height / size));
+    if (w !== this.w || h !== this.h) {
+      this.w = w;
+      this.h = h;
+      for (const mesh of this.meshes) mesh?.scale.set(w, h);
+      (this.u.uRes as Float32Array).set([w, h]);
+      const old = this.target;
+      this.target = RenderTexture.create({ width: w, height: h, scaleMode: "nearest" });
+      this.sprite.texture = this.target;
+      old.destroy(true);
+    }
+    this.sprite.scale.set(size);
+    this.sprite.position.set((width - w * size) / 2, (height - h * size) / 2);
   }
 }
 

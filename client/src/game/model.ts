@@ -79,6 +79,15 @@ export function modelFromView(view: PlayerView, names: string[], faces: (Who | n
   };
 }
 
+/**
+ * How far the game on the table has come, 0 to 1. The last trick is played at 1:
+ * by then Last Call's sun has set, and La Grande's eclipse is total.
+ */
+export function progressOf(m: TableModel): number {
+  if (m.contract === "jacks_ladder") return m.ladder.length / 32;
+  return Math.min(1, m.tricksWon.reduce((a, b) => a + b, 0) / 7);
+}
+
 export function cloneModel(m: TableModel): TableModel {
   return {
     ...m,
