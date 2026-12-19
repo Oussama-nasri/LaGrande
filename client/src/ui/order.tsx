@@ -11,6 +11,7 @@ const SUIT = "H";
 const FAMILY = ["J", "Q", "K"];
 /** How many stairs are filled after each step of the story. */
 const SHOWN = [3, 6, 7, 8];
+export const STORY_PARTS = SHOWN.length;
 /** When the 10 lands on each head and on its own stair, in ms; see `o-jump` in the styles. */
 const LANDINGS = [1080, 1500, 1920, 2400];
 /** The cards to sort, well mixed: no two neighbours are already in order. */
@@ -45,9 +46,8 @@ function Stairs({ count, className = "", children }: { count: number; className?
   );
 }
 
-/** The story, four taps long. */
-export function Story({ onDone }: { onDone: () => void }) {
-  const [step, setStep] = useState(0);
+/** The story, four taps long; the stairs stay while the steps change. */
+export function Story({ step, onDone }: { step: number; onDone: () => void }) {
   const [word, say, note] = orderWords().steps[step];
   useEffect(() => {
     const at = (ms: number, fn: () => void) => window.setTimeout(fn, ms);
@@ -59,7 +59,7 @@ export function Story({ onDone }: { onDone: () => void }) {
     return () => timers.forEach(clearTimeout);
   }, [step]);
   return (
-    <Frame word={word} say={say} note={note} onNext={() => (step < 3 ? setStep(step + 1) : onDone())}>
+    <Frame word={word} say={say} note={note} onNext={onDone}>
       <Stairs count={SHOWN[step]} className={`story s${step}`} />
     </Frame>
   );

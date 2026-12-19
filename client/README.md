@@ -111,11 +111,17 @@ lots of "juice") but all the art and the theme are La Grande's own.
   then five duels, where a missed pair comes back until it is right. A mistake is
   answered with the piece of the story that explains it (`why`). Then
   `ui/warmup.tsx` goes on with two tricks to judge and one poisoned King to
-  dodge. Then the **guided game**: one
+  dodge. **Back** goes one page back (from the first page, to Make it yours), and
+  **Next** in the header returns through pages already seen without answering
+  again. Then the **guided game**: one
   real deal of Kill the King (`game/guide.ts`), from a short list of deals
   where the player holds the K♥ and always gets a chance to throw it. The tips
   are computed from the `PlayerView`, so they fit whatever the player does. It
   is not saved and does not count in the stats.
+- **The introduction can be seen again** from the menu, the Rules window (also
+  during a match) and Learn to play. It is then a window over the current screen
+  (`Warmup` with `onClose`): every page is open, and closing it changes neither
+  the settings nor the match.
 - **"I know the game"** opens the same screen with the card help added, then goes
   straight to the menu.
 - **Quick match** (4 deals) and **Grand Match** (32) start from the menu; in an

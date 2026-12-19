@@ -21,7 +21,7 @@ import { Face } from "./faces";
 import { play } from "../audio/sound";
 import { music } from "../audio/music";
 
-type Modal = "scores" | "rules" | "settings" | "face" | null;
+type Modal = "scores" | "rules" | "settings" | "face" | "intro" | null;
 
 export function App({ controller }: { controller: Controller }) {
   const snap = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
@@ -49,6 +49,8 @@ export function App({ controller }: { controller: Controller }) {
         setModal(null);
         controller.closeTrick();
       }
+      // Over a match, the introduction keeps the keys to itself.
+      if (modal === "intro") return;
       if (snap.screen === "lesson") {
         if (e.key === "h" || e.key === "H") controller.lessonHint();
         if (e.key === "Enter" && snap.lesson?.status === "success") void (snap.lesson.complete && snap.after ? controller.backToPlay() : controller.lessonNext());
@@ -66,7 +68,7 @@ export function App({ controller }: { controller: Controller }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [controller, snap.screen, snap.dealResult, snap.passing, snap.lesson?.status, snap.guide]);
+  }, [controller, snap.screen, snap.dealResult, snap.passing, snap.lesson?.status, snap.guide, modal]);
 
   // A tap anywhere outside the folded menu closes it.
   useEffect(() => {
@@ -106,9 +108,9 @@ export function App({ controller }: { controller: Controller }) {
 
   return (
     <>
-      {snap.screen === "menu" && <Menu controller={controller} snap={snap} onRules={() => open("rules")} onSettings={() => open("settings")} onFace={() => open("face")} />}
+      {snap.screen === "menu" && <Menu controller={controller} snap={snap} onRules={() => open("rules")} onIntro={() => open("intro")} onSettings={() => open("settings")} onFace={() => open("face")} />}
 
-      {snap.screen === "learn" && <LearnScreen controller={controller} snap={snap} />}
+      {snap.screen === "learn" && <LearnScreen controller={controller} snap={snap} onIntro={() => open("intro")} />}
 
       {snap.screen === "stats" && <StatsScreen controller={controller} snap={snap} />}
 
@@ -264,7 +266,8 @@ export function App({ controller }: { controller: Controller }) {
       )}
 
       {modal === "scores" && <ScoreSheet controller={controller} snap={snap} onClose={() => setModal(null)} />}
-      {modal === "rules" && <RulesModal snap={snap} onClose={() => setModal(null)} />}
+      {modal === "rules" && <RulesModal snap={snap} onClose={() => setModal(null)} onIntro={() => open("intro")} />}
+      {modal === "intro" && <Warmup controller={controller} snap={snap} onClose={() => setModal(null)} />}
       {modal === "settings" && <SettingsModal controller={controller} snap={snap} onClose={() => setModal(null)} onFace={() => open("face")} />}
       {modal === "face" && <FaceMaker controller={controller} snap={snap} onClose={() => setModal(null)} />}
     </>

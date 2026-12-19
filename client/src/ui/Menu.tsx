@@ -28,7 +28,7 @@ function Wobble({ text, className }: { text: string; className?: string }) {
   );
 }
 
-export function Menu({ controller, snap, onRules, onSettings, onFace }: { controller: Controller; snap: Snapshot; onRules: () => void; onSettings: () => void; onFace: () => void }) {
+export function Menu({ controller, snap, onRules, onIntro, onSettings, onFace }: { controller: Controller; snap: Snapshot; onRules: () => void; onIntro: () => void; onSettings: () => void; onFace: () => void }) {
   const s = snap.settings;
   const fresh = controller.newcomer;
   const unlocked = Object.keys(snap.stats.unlocked).length;
@@ -118,6 +118,7 @@ export function Menu({ controller, snap, onRules, onSettings, onFace }: { contro
           </div>
 
           <div className="menu-links">
+            <button className="btn" onClick={onIntro}>{t("intro.title")}</button>
             <button className="btn" onClick={() => { play("click"); controller.openLearn(); }}>{t("menu.learn")}</button>
             <button className="btn" onClick={onRules}>{t("menu.rules")}</button>
             <button className="btn" onClick={() => controller.openStats()}>

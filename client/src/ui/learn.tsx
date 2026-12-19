@@ -17,7 +17,7 @@ function LessonIcon({ lesson }: { lesson: Lesson }) {
   return "card" in lesson.icon ? <MiniCard card={lesson.icon.card} /> : <GameSigil id={lesson.icon.sigil} size={3} className="tile-sigil" />;
 }
 
-export function LearnScreen({ controller, snap }: { controller: Controller; snap: Snapshot }) {
+export function LearnScreen({ controller, snap, onIntro }: { controller: Controller; snap: Snapshot; onIntro: () => void }) {
   const done = new Set(snap.lessonsDone);
   const next = controller.nextLessonIndex();
   const all = LESSONS.every((l) => done.has(l.id));
@@ -36,7 +36,7 @@ export function LearnScreen({ controller, snap }: { controller: Controller; snap
         <Stars coach={snap.coach} done={snap.lessonsDone} />
         <small>{t("sky.note")}</small>
       </p>
-      <button className="learn-intro" onClick={() => controller.startWarmup()}>
+      <button className="learn-intro" onClick={onIntro}>
         <span className="learn-intro-cards" aria-hidden><MiniCard card="KH" /><MiniCard card="10H" mark /></span>
         <span><b>{t("learn.introTitle")}</b><small>{t("learn.introNote")}</small></span>
       </button>

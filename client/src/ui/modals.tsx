@@ -89,13 +89,14 @@ export function ScoreSheet({ controller, snap, onClose }: { controller: Controll
   );
 }
 
-export function RulesModal({ snap, onClose }: { snap: Snapshot; onClose: () => void }) {
+export function RulesModal({ snap, onClose, onIntro }: { snap: Snapshot; onClose: () => void; onIntro: () => void }) {
   const words = basicsWords();
   const p = (key: Parameters<typeof t>[0]) => <p><Rich text={t(key as "rules.goal")} /></p>;
   return (
     <Modal title={t("rules.title")} onClose={onClose} wide>
       <div className="rules">
         <section className="word-list">
+          <button className="btn blue see-intro" onClick={onIntro}>{t("intro.again")}</button>
           <h3>{words.list}</h3>
           <dl>
             {words.words.map(([word, meaning]) => <div key={word}><dt>{word}</dt><dd>{meaning}</dd></div>)}
