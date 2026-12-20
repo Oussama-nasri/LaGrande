@@ -428,3 +428,50 @@ export const trialWords = () => TRIAL[lang()];
 /** Fills {name} places in a line. */
 export const fill = (line: string, values: Record<string, string | number>) =>
   line.replace(/\{(\w+)\}/g, (all, key: string) => (key in values ? String(values[key]) : all));
+
+/**
+ * The poison cards of the games that punish cards, said beside the cards
+ * themselves. ^Hats^ mark what is safe; "poison" and the points are coloured.
+ */
+type Poisoned = "diamond_rush" | "ladies_night" | "kill_the_king" | "cursed_eight";
+
+const POISON: Record<Lang, Record<Poisoned, string>> = {
+  en: {
+    diamond_rush: "Every ♦ is poison: +5 for each one you take.",
+    ladies_night: "Every queen is poison: +20 for each one you take.",
+    kill_the_king: "Only the K♥ is poison: +60 for whoever takes it. The other kings are ^safe^.",
+    cursed_eight: "Only the 8♣ is poison: +60 for whoever takes it. The other eights are ^safe^.",
+  },
+  es: {
+    diamond_rush: "Cada ♦ es veneno: +5 por cada uno que te lleves.",
+    ladies_night: "Cada dama es veneno: +20 por cada una que te lleves.",
+    kill_the_king: "Solo el K♥ es veneno: +60 para quien se lo lleve. Los otros reyes son ^seguros^.",
+    cursed_eight: "Solo el 8♣ es veneno: +60 para quien se lo lleve. Los otros ochos son ^seguros^.",
+  },
+  pt: {
+    diamond_rush: "Cada ♦ é veneno: +5 por cada um que você levar.",
+    ladies_night: "Cada dama é veneno: +20 por cada uma que você levar.",
+    kill_the_king: "Só o K♥ é veneno: +60 para quem o levar. Os outros reis são ^seguros^.",
+    cursed_eight: "Só o 8♣ é veneno: +60 para quem o levar. Os outros oitos são ^seguros^.",
+  },
+  fr: {
+    diamond_rush: "Chaque ♦ est du poison : +5 pour chacun que tu ramasses.",
+    ladies_night: "Chaque dame est du poison : +20 pour chacune que tu ramasses.",
+    kill_the_king: "Seul le K♥ est du poison : +60 pour qui le ramasse. Les autres rois sont ^sans danger^.",
+    cursed_eight: "Seul le 8♣ est du poison : +60 pour qui le ramasse. Les autres huit sont ^sans danger^.",
+  },
+  de: {
+    diamond_rush: "Jedes ♦ ist Gift: +5 für jedes, das du nimmst.",
+    ladies_night: "Jede Dame ist Gift: +20 für jede, die du nimmst.",
+    kill_the_king: "Nur der K♥ ist Gift: Wer ihn nimmt, bekommt +60. Die anderen Könige sind ^harmlos^.",
+    cursed_eight: "Nur die 8♣ ist Gift: Wer sie nimmt, bekommt +60. Die anderen Achten sind ^harmlos^.",
+  },
+  ar: {
+    diamond_rush: "كل ورقة ♦ سمّ: +5 عن كل واحدة تأخذها.",
+    ladies_night: "كل بنت سمّ: +20 عن كل واحدة تأخذها.",
+    kill_the_king: "K♥ وحده سمّ: +60 لمن يأخذه. وبقية الملوك ^آمنة^.",
+    cursed_eight: "8♣ وحدها سمّ: +60 لمن يأخذها. وبقية الثمانيات ^آمنة^.",
+  },
+};
+
+export const poisonWords = (): Partial<Record<Contract, string>> => POISON[lang()];

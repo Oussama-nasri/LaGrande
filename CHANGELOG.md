@@ -8,6 +8,12 @@ up for fixes, the middle one when something is added or changed, and the first
 one when something players had stops working. While the game is in alpha (0.x),
 the middle number covers that too.
 
+## 0.13.0 (2026-12-20)
+
+### Added
+
+- The introduction now shows each game's poison cards: every diamond, every queen, and only the K♥ and the 8♣, next to the kings and eights that are safe.
+
 ## 0.12.1 (2026-12-20)
 
 ### Fixed

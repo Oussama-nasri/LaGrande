@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.13.0",
+    "date": "2026-12-20",
+    "notes": [
+      {
+        "kind": "new",
+        "text": {
+          "en": "The introduction now shows each game's poison cards: every diamond, every queen, and only the K♥ and the 8♣, next to the kings and eights that are safe.",
+          "es": "La introducción muestra ahora las cartas veneno de cada juego: cada diamante, cada dama, y solo el K♥ y el 8♣, junto a los reyes y ochos que son seguros.",
+          "pt": "A introdução agora mostra as cartas veneno de cada jogo: cada carta de ouros, cada dama, e só o K♥ e o 8♣, ao lado dos reis e oitos que são seguros.",
+          "fr": "L'introduction montre maintenant les cartes poison de chaque jeu : chaque carreau, chaque dame, et seulement le K♥ et le 8♣, à côté des rois et des huit sans danger.",
+          "de": "Die Einführung zeigt jetzt die Giftkarten jedes Spiels: jedes Karo, jede Dame, und nur den K♥ und die 8♣, neben den harmlosen Königen und Achten.",
+          "ar": "تعرض المقدمة الآن الأوراق المسمومة في كل لعبة: كل ورقة ديناري، وكل بنت، وK♥ و8♣ وحدهما، بجانب الملوك والثمانيات الآمنة."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.12.1",
     "date": "2026-12-20",
     "notes": [

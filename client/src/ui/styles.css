@@ -2348,6 +2348,33 @@ body:has(> .rival-word) .scrim { padding-bottom: 92px; }
 .j-price .bad b { color: var(--bad); }
 .j-price .good b { color: var(--mint); }
 .j-price b { font-weight: 400; font-size: 1.55rem; }
+/* The poison cards, ringed in red; their safe look-alikes, dimmed beside them. */
+.j-poison { display: flex; flex-wrap: wrap; justify-content: center; max-width: min(720px, 100%); padding: 0.45rem 0.9rem 0.5rem 0.55rem; column-gap: 0.8rem; row-gap: 0.4rem; }
+.j-cards { display: flex; align-items: center; gap: 0.9rem; }
+.j-cards img { display: block; width: 34px; border-radius: 3px; image-rendering: pixelated; }
+.j-bad { display: flex; gap: 6px; }
+.j-bad img { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--bad), 0 0 10px 4px rgba(255, 92, 112, 0.35); animation: poison 1.8s steps(4) infinite alternate; }
+.j-bad.many { gap: 0; padding-left: 14px; }
+.j-bad.many img { margin-left: -14px; }
+.j-safe { display: flex; gap: 0; padding-left: 12px; }
+.j-safe img { margin-left: -12px; filter: saturate(0.35) brightness(0.7); box-shadow: 0 0 0 2px var(--ink); }
+.j-poison-say { flex: 1 1 16rem; max-width: 30ch; text-align: start; font-family: var(--display); font-size: 1.2rem; line-height: 1.15; }
+.j-poison-say b { font-size: inherit; }
+@keyframes poison { from { translate: 0 0; } to { translate: 0 -3px; } }
+@media (prefers-reduced-motion: reduce) { .j-bad img { animation: none; } }
+/* On a phone the row stays short: smaller cards, the sign beside them, the words below. */
+@media (max-width: 520px) {
+  .j-poison { padding: 0.35rem 0.6rem 0.4rem; column-gap: 0.6rem; row-gap: 0.3rem; }
+  .j-poison .sigil { width: 26px; }
+  .j-cards { gap: 0.7rem; }
+  .j-cards img { width: 24px; }
+  .j-bad { gap: 5px; }
+  .j-bad.many { padding-left: 11px; }
+  .j-bad.many img { margin-left: -11px; }
+  .j-safe { padding-left: 9px; }
+  .j-safe img { margin-left: -9px; }
+  .j-poison-say { flex-basis: 100%; max-width: none; text-align: center; font-size: 1.02rem; }
+}
 .j-round .w-seat { width: clamp(58px, 15vmin, 104px); }
 .j-scene .w-hand { min-height: clamp(118px, 24vmin, 170px); padding-top: 16px; }
 .j-scene .w-hand .w-card { width: clamp(74px, 16vmin, 112px); }

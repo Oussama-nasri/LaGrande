@@ -11,7 +11,8 @@ import { LADDER_ORDER, cardLabel, rankOf, suitOf } from "../game/cards";
 import { play } from "../audio/sound";
 import { gameName, t } from "../i18n";
 import { basicsWords } from "../i18n/basics";
-import { journeyWords, trialWords } from "../i18n/journey";
+import { journeyWords, poisonWords, trialWords } from "../i18n/journey";
+import { Rich } from "../i18n/Rich";
 import { cardImage } from "../table/cardArt";
 import { Arrow, Tip } from "./aids";
 import { Frame, PUNISH, REWARD, seatNames, signed, useSteps } from "./basics";
@@ -41,6 +42,15 @@ export const GAMES: Page[] = [
 
 /** What La Grande adds up: each punishment, times how many of it a deal holds. */
 const GRANDE: [Contract, number][] = [["diamond_rush", 8], ["kill_the_king", 1], ["cursed_eight", 1], ["last_call", 1], ["ladies_night", 4], ["greedy_hands", 8]];
+
+/** The poison cards of the games that punish cards, and, where only one card of
+ * its kind is poison, the ones that look like it but are safe. */
+const POISON: Partial<Record<Contract, { bad: Card[]; safe: Card[] }>> = {
+  diamond_rush: { bad: ["7D", "8D", "9D", "JD", "QD", "KD", "10D", "AD"], safe: [] },
+  ladies_night: { bad: ["QS", "QH", "QD", "QC"], safe: [] },
+  kill_the_king: { bad: ["KH"], safe: ["KS", "KD", "KC"] },
+  cursed_eight: { bad: ["8C"], safe: ["8S", "8H", "8D"] },
+};
 
 /** Waits, unless the page is left first. */
 function useLater() {
@@ -73,17 +83,38 @@ function GameFrame({ page, say, tone, solved, onDone, end, children }: { page: P
   const play = solved && end.onPlay;
   return (
     <Frame word={gameName(page.game)} say={say} tone={tone} note={solved ? w.note : ""} onNext={!solved ? undefined : play ? end.onPlay : onDone} nextLabel={play ? trial.play : skip} other={play ? { label: skip, onClick: onDone } : undefined} className="j-scene">
-      <Price game={page.game} />
+      <Price game={page.game} cards />
       {children}
     </Frame>
   );
 }
 
-/** What the game punishes, or what it pays, beside its sign. */
-export function Price({ game }: { game: Contract }) {
+/** What the game punishes, or what it pays, beside its sign. With `cards`, the
+ * games that punish cards show them: the poison, and the look-alikes that are safe. */
+export function Price({ game, cards }: { game: Contract; cards?: boolean }) {
   const { punish, pays } = basicsWords().stakes;
   const add = PUNISH[game];
   const off = REWARD[game];
+  const poison = cards ? POISON[game] : undefined;
+  if (poison) {
+    const many = poison.bad.length > 4;
+    return (
+      <div className="j-price j-poison">
+        <GameSigil id={game} size={2} />
+        <span className="j-cards" dir="ltr">
+          <span className={`j-bad${many ? " many" : ""}`}>
+            {poison.bad.map((c) => <img key={c} src={cardImage(c)} alt={cardLabel(c)} draggable={false} />)}
+          </span>
+          {poison.safe.length > 0 && (
+            <span className="j-safe">
+              {poison.safe.map((c) => <img key={c} src={cardImage(c)} alt={cardLabel(c)} draggable={false} />)}
+            </span>
+          )}
+        </span>
+        <span className="j-poison-say"><Rich text={poisonWords()[game]!} terms /></span>
+      </div>
+    );
+  }
   return (
     <p className="j-price">
       <GameSigil id={game} size={2} />
