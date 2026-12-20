@@ -322,10 +322,9 @@ export const fr: Catalog = {
   "coach.nextLesson": "Leçon suivante",
   "coach.next": "Suivant",
   "chapter.0": "Les plis",
-  "chapter.1": "Les points, c'est mal",
-  "chapter.2": "Les huit jeux",
-  "chapter.3": "L'Échelle des Valets",
-  "chapter.4": "La partie",
+  "chapter.1": "Les huit jeux",
+  "chapter.2": "L'Échelle des Valets",
+  "chapter.3": "La partie",
   "lesson.notQuite": "Pas tout à fait. Réessaie.",
   "lesson.ready": "Tu es prêt à jouer !",
   "lesson.complete": "Leçon terminée",
@@ -478,7 +477,7 @@ const first = (l: StepLog) => l.mine[0] ?? "";
 export const frContent: Content = {
   achievements: {
     first_light: ["Première Lueur", "Termine ta première partie."],
-    graduate: ["Diplômé", "Termine les 15 leçons."],
+    graduate: ["Diplômé", "Termine les 14 leçons."],
     first_win: ["Première Victoire", "Gagne une partie."],
     royal_escape: ["Évasion Royale", "Tuer le Roi : garde le K♥ en main et ne le prends jamais."],
     curse_breaker: ["Briseur de Sort", "Le Huit Maudit : garde le 8♣ en main et ne le prends jamais."],
@@ -557,17 +556,11 @@ export const frContent: Content = {
       ],
     },
     points: {
-      title: "Les points, c'est mal",
+      title: "Ruée des Carreaux",
       steps: [
         { coach: "Les points sont mauvais. À la Ruée des Carreaux, chaque ♦ pris coûte 5.", success: "Sofia a pris quatre carreaux : +20 pour elle. Le plus petit total gagne la partie." },
         { coach: "Ne prends pas les carreaux.", goal: "Reste sous le 10♦", success: "Le 10 de Karim les prend, pas toi. Propre !", fail: "+20 pour toi. Joue sous le 10 pour rester propre." },
         { coach: "Pas de pique ? Débarrasse-toi d'un carreau sur le pli d'un autre.", goal: "Défausse ton ♦", success: "Karim prend ton carreau. Se défausser des mauvaises cartes, c'est la moitié du jeu.", fail: "Tu as gardé ton J♦. Quand tu ne peux pas fournir, jette le danger." },
-      ],
-    },
-    piles: {
-      title: "Plis cachés",
-      steps: [
-        { coach: "Les cartes prises restent face cachée. Seul le dernier pli est visible.", goal: "Touche le dernier pli", success: "Les points restent cachés jusqu'à la fin de la donne : retiens ce qui passe." },
       ],
     },
     king: {

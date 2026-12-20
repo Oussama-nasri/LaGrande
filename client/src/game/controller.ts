@@ -211,7 +211,8 @@ const LESSONS_KEY = "lagrande.lessons.v1";
 function loadLessonsDone(): string[] {
   try {
     const ids = JSON.parse(localStorage.getItem(LESSONS_KEY) ?? "[]");
-    return Array.isArray(ids) ? ids.filter((x) => typeof x === "string") : [];
+    // Only lessons that still exist count.
+    return Array.isArray(ids) ? LESSONS.map((l) => l.id).filter((id) => ids.includes(id)) : [];
   } catch {
     return [];
   }
@@ -1446,8 +1447,6 @@ export class Controller {
   }
 
   viewLastTrick() {
-    if (this.snap.screen === "lesson") this.tutor.tapLastTrick();
-    else if (this.record && this.model?.lastTrick) this.owl.prove(["piles"]);
     const t = this.snap.screen === "lesson" ? this.tutor.shownTrick : this.model?.lastTrick;
     if (!t) return;
     play("click");

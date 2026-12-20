@@ -1,5 +1,33 @@
 [
   {
+    "version": "0.10.0",
+    "date": "2026-12-20",
+    "notes": [
+      {
+        "kind": "removed",
+        "text": {
+          "en": "The “Hidden piles” lesson is gone, so there are 14 lessons now. During a match you can still tap the last trick to see it again.",
+          "es": "La lección «Bazas ocultas» desaparece: ahora hay 14 lecciones. Durante la partida aún puedes tocar la última baza para volver a verla.",
+          "pt": "A lição “Vazas escondidas” saiu: agora são 14 lições. Durante a partida, você ainda pode tocar na última vaza para vê-la de novo.",
+          "fr": "La leçon « Plis cachés » disparaît : il y a maintenant 14 leçons. Pendant une partie, tu peux toujours toucher le dernier pli pour le revoir.",
+          "de": "Die Lektion „Verdeckte Stiche“ ist weg: Jetzt sind es 14 Lektionen. In einer Partie kannst du den letzten Stich weiterhin antippen, um ihn noch einmal zu sehen.",
+          "ar": "حُذف درس «أكوام مخفية»، فأصبح عدد الدروس 14. ما زال بإمكانك أثناء المباراة النقر على الأكلة الأخيرة لرؤيتها من جديد."
+        }
+      },
+      {
+        "kind": "changed",
+        "text": {
+          "en": "The lesson about avoiding diamonds is now called Diamond Rush and sits with the other mini games.",
+          "es": "La lección sobre evitar los diamantes ahora se llama Fiebre de Diamantes y está junto a los demás minijuegos.",
+          "pt": "A lição sobre evitar os ouros agora se chama Corrida de Ouros e fica junto dos outros minijogos.",
+          "fr": "La leçon sur les carreaux à éviter s'appelle maintenant Ruée des Carreaux et rejoint les autres mini-jeux.",
+          "de": "Die Lektion über das Vermeiden von Karo heißt jetzt Karo-Rausch und steht bei den anderen Minispielen.",
+          "ar": "درس تجنّب الديناري صار اسمه «سباق الديناري»، ومكانه الآن مع بقية الألعاب الصغيرة."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.9.0",
     "date": "2026-12-20",
     "notes": [

@@ -14,7 +14,6 @@ export interface StepLog {
   /** The player's moves (cards and passes). */
   moves: number;
   passed: boolean;
-  tappedLast: boolean;
   chose: Contract | null;
 }
 
@@ -39,8 +38,8 @@ export interface Step {
   script?: Partial<Record<Seat, (Card | "pass")[]>>;
   /** A demonstration: everyone plays from the script, the player's card too. */
   watch?: boolean;
-  /** Something other than playing a card: tap the last trick, pick a game, or pass. */
-  task?: "last" | "choose";
+  /** Something other than playing a card: pick a game. */
+  task?: "choose";
   /** Jack's Ladder: how many moves the player makes in this step. */
   humanMoves?: number;
   /** The games on offer when the task is to choose one. */
@@ -68,7 +67,7 @@ export interface Lesson {
   steps: Step[];
 }
 
-export const CHAPTERS = ["Tricks", "Points are bad", "The eight games", "Jack's Ladder", "The match"];
+export const CHAPTERS = ["Tricks", "The eight games", "Jack's Ladder", "The match"];
 
 const label = (c: Card) => `${rankOf(c)}${SUIT_SYMBOL[suitOf(c)]}`;
 const won = (log: StepLog, i = 0) => log.tricks[i]?.winner === 0;
@@ -187,11 +186,11 @@ export const LESSONS: Lesson[] = [
       },
     ],
   },
-  // ---------------- Points are bad ----------------
+  // ---------------- The eight games ----------------
   {
     id: "points",
     chapter: 1,
-    title: "Points are bad",
+    title: "Diamond Rush",
     icon: { sigil: "diamond_rush" },
     steps: [
       {
@@ -230,27 +229,8 @@ export const LESSONS: Lesson[] = [
     ],
   },
   {
-    id: "piles",
-    chapter: 1,
-    title: "Hidden piles",
-    icon: { card: "QS" },
-    steps: [
-      {
-        task: "last",
-        lastTrick: { leader: 2, winner: 2, cards: ["QS", "KS", "9S", "7S"] },
-        tricksWon: [1, 2, 1, 0],
-        hands: [["AH", "8D", "9C"], ["7H", "JD", "10C"], ["9H", "QD", "KC"], ["10H", "8C", "7D"]],
-        coach: "Taken cards stay face down. Only the last trick can be seen.",
-        goal: "Tap the last trick",
-        check: (l) => l.tappedLast,
-        success: "Points stay hidden until the deal ends: remember what goes by.",
-      },
-    ],
-  },
-  // ---------------- The eight games ----------------
-  {
     id: "king",
-    chapter: 2,
+    chapter: 1,
     title: "Kill the King",
     icon: { sigil: "kill_the_king" },
     steps: [
@@ -270,7 +250,7 @@ export const LESSONS: Lesson[] = [
   },
   {
     id: "eight",
-    chapter: 2,
+    chapter: 1,
     title: "The Cursed Eight",
     icon: { sigil: "cursed_eight" },
     steps: [
@@ -290,7 +270,7 @@ export const LESSONS: Lesson[] = [
   },
   {
     id: "queens",
-    chapter: 2,
+    chapter: 1,
     title: "Ladies' Night",
     icon: { sigil: "ladies_night" },
     steps: [
@@ -310,7 +290,7 @@ export const LESSONS: Lesson[] = [
   },
   {
     id: "last",
-    chapter: 2,
+    chapter: 1,
     title: "Last Call",
     icon: { sigil: "last_call" },
     steps: [
@@ -332,7 +312,7 @@ export const LESSONS: Lesson[] = [
   },
   {
     id: "greedy",
-    chapter: 2,
+    chapter: 1,
     title: "Greedy Hands",
     icon: { sigil: "greedy_hands" },
     steps: [
@@ -351,7 +331,7 @@ export const LESSONS: Lesson[] = [
   },
   {
     id: "grande",
-    chapter: 2,
+    chapter: 1,
     title: "La Grande",
     icon: { sigil: "la_grande" },
     steps: [
@@ -385,7 +365,7 @@ export const LESSONS: Lesson[] = [
   // ---------------- Jack's Ladder ----------------
   {
     id: "jacks",
-    chapter: 3,
+    chapter: 2,
     title: "Rows of Jacks",
     icon: { sigil: "jacks_ladder" },
     steps: [
@@ -416,7 +396,7 @@ export const LESSONS: Lesson[] = [
   },
   {
     id: "aces",
-    chapter: 3,
+    chapter: 2,
     title: "Pass and aces",
     icon: { card: "AH" },
     steps: [
@@ -448,7 +428,7 @@ export const LESSONS: Lesson[] = [
   // ---------------- The match ----------------
   {
     id: "master",
-    chapter: 4,
+    chapter: 3,
     title: "Masters",
     icon: { card: "KS" },
     steps: [

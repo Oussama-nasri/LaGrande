@@ -320,10 +320,9 @@ export const es: Catalog = {
   "coach.nextLesson": "Siguiente lección",
   "coach.next": "Siguiente",
   "chapter.0": "Las bazas",
-  "chapter.1": "Los puntos son malos",
-  "chapter.2": "Los ocho juegos",
-  "chapter.3": "La Escalera de Jotas",
-  "chapter.4": "La partida",
+  "chapter.1": "Los ocho juegos",
+  "chapter.2": "La Escalera de Jotas",
+  "chapter.3": "La partida",
   "lesson.notQuite": "Casi. Inténtalo otra vez.",
   "lesson.ready": "¡Ya puedes jugar!",
   "lesson.complete": "Lección completada",
@@ -476,7 +475,7 @@ const first = (l: StepLog) => l.mine[0] ?? "";
 export const esContent: Content = {
   achievements: {
     first_light: ["Primera Luz", "Termina tu primera partida."],
-    graduate: ["Graduado", "Termina las 15 lecciones."],
+    graduate: ["Graduado", "Termina las 14 lecciones."],
     first_win: ["Primera Victoria", "Gana una partida."],
     royal_escape: ["Huida Real", "Matar al Rey: ten el K♥ y no te lo lleves nunca."],
     curse_breaker: ["Rompemaldiciones", "El Ocho Maldito: ten el 8♣ y no te lo lleves nunca."],
@@ -543,17 +542,11 @@ export const esContent: Content = {
       ],
     },
     points: {
-      title: "Los puntos son malos",
+      title: "Fiebre de Diamantes",
       steps: [
         { coach: "Los puntos son malos. En Fiebre de Diamantes, cada ♦ que te llevas cuesta 5.", success: "Sofía se llevó cuatro diamantes: +20 para ella. El total más bajo gana la partida." },
         { coach: "No te lleves los diamantes.", goal: "Quédate bajo el 10♦", success: "El 10 de Karim se los lleva, no tú. ¡Limpio!", fail: "+20 para ti. Juega por debajo del 10 para quedar limpio." },
         { coach: "¿No tienes picas? Descártate de un diamante en la baza de otro.", goal: "Descarta tu ♦", success: "Karim se lleva tu diamante. Soltar las cartas malas es medio juego.", fail: "Te quedaste tu J♦. Si no puedes seguir el palo, suelta el peligro." },
-      ],
-    },
-    piles: {
-      title: "Bazas ocultas",
-      steps: [
-        { coach: "Las cartas ganadas quedan boca abajo. Solo se ve la última baza.", goal: "Toca la última baza", success: "Los puntos siguen ocultos hasta el final del reparto: recuerda lo que pasa." },
       ],
     },
     king: {

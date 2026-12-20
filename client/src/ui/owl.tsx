@@ -95,7 +95,7 @@ export function DealAdvice({ controller, advice, contract }: { controller: Contr
   );
 }
 
-/** Fifteen stars, one lit by each finished lesson. */
+/** A star for each lesson, lit once it is finished. */
 export function Stars({ done }: { done: string[] }) {
   return (
     <span className="stars15" aria-hidden>

@@ -321,10 +321,9 @@ export const pt: Catalog = {
   "coach.nextLesson": "Próxima lição",
   "coach.next": "Próximo",
   "chapter.0": "As vazas",
-  "chapter.1": "Pontos são ruins",
-  "chapter.2": "Os oito jogos",
-  "chapter.3": "A Escada dos Valetes",
-  "chapter.4": "A partida",
+  "chapter.1": "Os oito jogos",
+  "chapter.2": "A Escada dos Valetes",
+  "chapter.3": "A partida",
   "lesson.notQuite": "Quase. Tente de novo.",
   "lesson.ready": "Você está pronto para jogar!",
   "lesson.complete": "Lição concluída",
@@ -477,7 +476,7 @@ const first = (l: StepLog) => l.mine[0] ?? "";
 export const ptContent: Content = {
   achievements: {
     first_light: ["Primeira Luz", "Termine sua primeira partida."],
-    graduate: ["Formado", "Termine as 15 lições."],
+    graduate: ["Formado", "Termine as 14 lições."],
     first_win: ["Primeira Vitória", "Vença uma partida."],
     royal_escape: ["Fuga Real", "Mate o Rei: tenha o K♥ na mão e nunca o pegue."],
     curse_breaker: ["Quebra-Maldição", "O Oito Maldito: tenha o 8♣ na mão e nunca o pegue."],
@@ -544,17 +543,11 @@ export const ptContent: Content = {
       ],
     },
     points: {
-      title: "Pontos são ruins",
+      title: "Corrida de Ouros",
       steps: [
         { coach: "Pontos são ruins. Na Corrida de Ouros, cada ♦ que você pega custa 5.", success: "A Sofia pegou quatro ouros: +20 para ela. O menor total vence a partida." },
         { coach: "Não pegue os ouros.", goal: "Fique abaixo do 10♦", success: "O 10 do Karim leva, não você. Limpo!", fail: "+20 para você. Jogue abaixo do 10 para ficar limpo." },
         { coach: "Sem espadas? Livre-se de um ouro na vaza de outro.", goal: "Descarte seu ♦", success: "O Karim leva seu ouro. Descartar as cartas ruins é metade do jogo.", fail: "Você guardou seu J♦. Quando não puder seguir o naipe, jogue fora o perigo." },
-      ],
-    },
-    piles: {
-      title: "Vazas escondidas",
-      steps: [
-        { coach: "As cartas pegas ficam viradas. Só a última vaza pode ser vista.", goal: "Toque na última vaza", success: "Os pontos ficam escondidos até o fim da rodada: lembre o que já passou." },
       ],
     },
     king: {

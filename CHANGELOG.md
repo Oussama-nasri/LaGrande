@@ -8,6 +8,16 @@ up for fixes, the middle one when something is added or changed, and the first
 one when something players had stops working. While the game is in alpha (0.x),
 the middle number covers that too.
 
+## 0.10.0 (2026-12-20)
+
+### Changed
+
+- The lesson about avoiding diamonds is now called Diamond Rush and sits with the other mini games.
+
+### Removed
+
+- The “Hidden piles” lesson is gone, so there are 14 lessons now. During a match you can still tap the last trick to see it again.
+
 ## 0.9.0 (2026-12-20)
 
 ### Removed

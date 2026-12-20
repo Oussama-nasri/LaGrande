@@ -99,7 +99,7 @@ export const GROUPS = ["First steps", "In one deal", "As the master", "Over a ma
 
 export const ACHIEVEMENTS: Achievement[] = [
   { id: "first_light", group: "First steps", tier: 1, icon: { badge: "sun" }, name: "First Light", desc: "Finish your first match.", goal: 1, progress: (s) => s.matches },
-  { id: "graduate", group: "First steps", tier: 1, icon: { badge: "book" }, name: "Graduate", desc: "Finish all 15 lessons.", goal: 15, progress: (s) => s.lessons },
+  { id: "graduate", group: "First steps", tier: 1, icon: { badge: "book" }, name: "Graduate", desc: "Finish all 14 lessons.", goal: 14, progress: (s) => s.lessons },
   { id: "first_win", group: "First steps", tier: 1, icon: { badge: "trophy" }, name: "First Victory", desc: "Win a match.", goal: 1, progress: (s) => s.wins },
 
   { id: "royal_escape", group: "In one deal", tier: 1, icon: { card: "KH" }, name: "Royal Escape", desc: "Kill the King: hold the K♥ and never take it." },

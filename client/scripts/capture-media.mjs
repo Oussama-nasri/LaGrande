@@ -162,7 +162,7 @@ if (want("game")) {
 if (want("learn")) {
   console.log("lessons");
   await b.viewport(1280, 800, 1.5);
-  const done = ["trick", "order", "follow", "lead", "points", "piles"];
+  const done = ["trick", "order", "follow", "lead", "points"];
   await open(`localStorage.setItem("lagrande.lessons.v1", ${JSON.stringify(JSON.stringify(done))})`);
   await b.eval("window.lagrande.openLearn()");
   await shot("learn.jpg", 1200);

@@ -147,13 +147,6 @@ export class Tutor {
     void this.humanPasses();
   }
 
-  tapLastTrick() {
-    if (this.view?.status !== "playing" || this.step().task !== "last") return;
-    this.log.tappedLast = true;
-    this.armIdle(false);
-    this.finish(this.token);
-  }
-
   choose(contract: Contract) {
     if (this.view?.status !== "playing" || this.step().task !== "choose") return;
     this.log.chose = contract;
@@ -211,7 +204,7 @@ export class Tutor {
     this.scripts = [0, 1, 2, 3].map((s) => [...(step.script?.[s] ?? [])]);
     this.log = emptyLog();
     const after = this.trick.length ? (this.trick[this.trick.length - 1].seat + 1) % 4 : null;
-    this.toPlay = step.task === "last" || step.task === "choose" ? null : (after ?? step.leader ?? HUMAN);
+    this.toPlay = step.task === "choose" ? null : (after ?? step.leader ?? HUMAN);
     this.view = {
       id: lesson.id,
       index: this.lessonIndex,
@@ -236,7 +229,7 @@ export class Tutor {
     await this.host.table.render(this.model(false), { deal: true });
     if (token !== this.token) return;
     this.update({ status: step.watch ? "watching" : "playing", choosing: step.task === "choose" ? (step.remaining ?? []) : null });
-    if (step.task === "last" || step.task === "choose") {
+    if (step.task === "choose") {
       this.armIdle(true);
       return;
     }
@@ -461,7 +454,7 @@ export class Tutor {
 }
 
 function emptyLog(): StepLog {
-  return { plays: [], mine: [], tricks: [], moves: 0, passed: false, tappedLast: false, chose: null };
+  return { plays: [], mine: [], tricks: [], moves: 0, passed: false, chose: null };
 }
 
 function resolve(text: Step["success"], log: StepLog, names: string[]): string {

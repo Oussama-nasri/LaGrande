@@ -14,12 +14,12 @@
   <sub>Free, on a computer or a phone. Nothing to install, no account.</sub>
 </p>
 <p align="center">
-  <sub><b>Alpha · version 0.9.0.</b> The game is complete and playable, but still changing: expect rough edges. <a href="CHANGELOG.md">What changed in each version</a></sub>
+  <sub><b>Alpha · version 0.10.0.</b> The game is complete and playable, but still changing: expect rough edges. <a href="CHANGELOG.md">What changed in each version</a></sub>
 </p>
 
 <p align="center">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-45d6ff?style=flat-square">
-  <img alt="Version 0.9.0" src="https://img.shields.io/badge/version-0.9.0-7a5cff?style=flat-square">
+  <img alt="Version 0.10.0" src="https://img.shields.io/badge/version-0.10.0-7a5cff?style=flat-square">
   <img alt="Engine: Rust" src="https://img.shields.io/badge/engine-Rust-b7410e?style=flat-square&logo=rust&logoColor=white">
   <img alt="Runs in the browser: WebAssembly" src="https://img.shields.io/badge/browser-WebAssembly-654ff0?style=flat-square&logo=webassembly&logoColor=white">
   <img alt="Table: PixiJS 8" src="https://img.shields.io/badge/table-PixiJS%208-e72264?style=flat-square">
@@ -60,7 +60,7 @@ total wins**.
   idea at a time: the table, the cards, the tricks, the mini games. A little
   story makes the order of the cards stick (the 10 jumps over the whole royal
   family), and small tests check it. Then comes a real hand of Kill the King,
-  and 15 interactive lessons cover the rest.
+  and 14 interactive lessons cover the rest.
 - **Help that steps back as you learn.** Card help on the table frames the
   winning card and shows which of your cards slip under. After a deal, an owl
   names the one round you could have avoided and offers the lesson that fits.
@@ -184,11 +184,11 @@ Every rule, with all the edge cases: **[docs/RULES.md](docs/RULES.md)**.
   </tr>
   <tr>
     <td><img src="docs/media/lesson.jpg" alt="A lesson: a one-line coach above the real table, showing the trick order"></td>
-    <td><img src="docs/media/learn.jpg" alt="The lessons map: five chapters from your first trick to the master's choice"></td>
+    <td><img src="docs/media/learn.jpg" alt="The lessons map: chapters from your first trick to the master's choice"></td>
   </tr>
   <tr>
-    <td><b>Learn by playing.</b> Fifteen short lessons on the real table. A coach gives one line at a time, and you try it right away. Mistakes cost nothing.</td>
-    <td><b>From the first trick to the master's choice.</b> Five chapters, each building on the one before.</td>
+    <td><b>Learn by playing.</b> Fourteen short lessons on the real table. A coach gives one line at a time, and you try it right away. Mistakes cost nothing.</td>
+    <td><b>From the first trick to the master's choice.</b> Four chapters, each building on the one before.</td>
   </tr>
   <tr>
     <td><img src="docs/media/stats.jpg" alt="The stats screen: record, next goals, a bar for each of the eight games, and results against each kind of opponent"></td>

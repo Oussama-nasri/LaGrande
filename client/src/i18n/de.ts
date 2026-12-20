@@ -321,10 +321,9 @@ export const de: Catalog = {
   "coach.nextLesson": "Nächste Lektion",
   "coach.next": "Weiter",
   "chapter.0": "Stiche",
-  "chapter.1": "Punkte sind schlecht",
-  "chapter.2": "Die acht Spiele",
-  "chapter.3": "Die Bubenleiter",
-  "chapter.4": "Die Partie",
+  "chapter.1": "Die acht Spiele",
+  "chapter.2": "Die Bubenleiter",
+  "chapter.3": "Die Partie",
   "lesson.notQuite": "Nicht ganz. Versuch es nochmal.",
   "lesson.ready": "Du bist bereit!",
   "lesson.complete": "Lektion geschafft",
@@ -477,7 +476,7 @@ const first = (l: StepLog) => l.mine[0] ?? "";
 export const deContent: Content = {
   achievements: {
     first_light: ["Erstes Licht", "Beende deine erste Partie."],
-    graduate: ["Absolvent", "Schließe alle 15 Lektionen ab."],
+    graduate: ["Absolvent", "Schließe alle 14 Lektionen ab."],
     first_win: ["Erster Sieg", "Gewinne eine Partie."],
     royal_escape: ["Königliche Flucht", "Königsmord: halte den K♥ und mach ihn nie."],
     curse_breaker: ["Fluchbrecher", "Die Verfluchte Acht: halte die 8♣ und mach sie nie."],
@@ -544,17 +543,11 @@ export const deContent: Content = {
       ],
     },
     points: {
-      title: "Punkte sind schlecht",
+      title: "Karo-Rausch",
       steps: [
         { coach: "Punkte sind schlecht. Im Karo-Rausch kostet jede ♦ 5.", success: "Sofia hat vier Karos gemacht: +20 für sie. Die niedrigste Summe gewinnt die Partie." },
         { coach: "Mach die Karos nicht.", goal: "Bleib unter der 10♦", success: "Karims 10 sticht, nicht du. Sauber!", fail: "+20 für dich. Spiel unter die 10, um sauber zu bleiben." },
         { coach: "Kein Pik? Wirf ein Karo in den Stich eines anderen ab.", goal: "Wirf dein ♦ ab", success: "Karim bekommt dein Karo. Schlechte Karten loswerden ist das halbe Spiel.", fail: "Du hast deinen J♦ behalten. Wenn du nicht bedienen kannst, wirf Gefahr ab." },
-      ],
-    },
-    piles: {
-      title: "Verdeckte Stiche",
-      steps: [
-        { coach: "Gemachte Karten bleiben verdeckt. Nur der letzte Stich ist zu sehen.", goal: "Tippe auf den letzten Stich", success: "Die Punkte bleiben bis zum Rundenende verborgen: Merk dir, was fällt." },
       ],
     },
     king: {

@@ -41,7 +41,7 @@ export function LearnScreen({ controller, snap, onIntro }: { controller: Control
         <span><b>{t("learn.introTitle")}</b><small>{t("learn.introNote")}</small></span>
       </button>
       <div className="learn-chapters">
-        {[0, 1, 2, 3, 4].map((ch) => t(`chapter.${ch}` as "chapter.0")).map((name, ch) => (
+        {[0, 1, 2, 3].map((ch) => t(`chapter.${ch}` as "chapter.0")).map((name, ch) => (
           <section className="chapter" key={name}>
             <h2 className="chapter-name">
               <span className="chapter-no">{ch + 1}</span> {name}
