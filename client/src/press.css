@@ -21,7 +21,7 @@
 .press-tagline b { color: var(--gold); font-weight: 700; }
 .press-sigils { display: flex; gap: 10px; margin-top: 0.5rem; }
 .press-sigil {
-  display: grid; place-items: center; width: 54px; height: 50px; border-radius: 8px;
+  display: grid; place-items: center; width: 62px; height: 62px; border-radius: 8px;
   background: rgba(21, 16, 46, 0.88);
   box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--edge), 0 5px 0 4px var(--ink);
 }

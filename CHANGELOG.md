@@ -8,6 +8,12 @@ up for fixes, the middle one when something is added or changed, and the first
 one when something players had stops working. While the game is in alpha (0.x),
 the middle number covers that too.
 
+## 0.8.0 (2026-12-20)
+
+### Changed
+
+- New logos for all eight mini games. Kill the King now shows a big K on a crowned heart, and The Cursed Eight shows the 8 of Clubs itself, with horns.
+
 ## 0.7.0 (2026-12-20)
 
 ### Changed

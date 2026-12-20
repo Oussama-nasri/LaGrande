@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.8.0",
+    "date": "2026-12-20",
+    "notes": [
+      {
+        "kind": "changed",
+        "text": {
+          "en": "New logos for all eight mini games. Kill the King now shows a big K on a crowned heart, and The Cursed Eight shows the 8 of Clubs itself, with horns.",
+          "es": "Logos nuevos para los ocho minijuegos. El del Rey de corazones muestra una gran K sobre un corazón con corona, y el del 8 de tréboles muestra la propia carta, con cuernos.",
+          "pt": "Logos novos para os oito minijogos. O do Rei de copas mostra um grande K em um coração com coroa, e o do 8 de paus mostra a própria carta, com chifres.",
+          "fr": "De nouveaux logos pour les huit mini-jeux. Celui du Roi de cœur montre un grand K sur un cœur couronné, et celui du 8 de trèfle montre la carte elle-même, avec des cornes.",
+          "de": "Neue Logos für alle acht Minispiele. Beim Herz-König steht ein großes K auf einem gekrönten Herzen, und bei der Kreuz-Acht siehst du die Karte selbst, mit Hörnern.",
+          "ar": "شعارات جديدة للألعاب الصغيرة الثماني. شعار ملك الكوبة حرف K كبير على قلب متوَّج، وشعار ثمانية السباتي هو الورقة نفسها بقرنين."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.7.0",
     "date": "2026-12-20",
     "notes": [
