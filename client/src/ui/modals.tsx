@@ -11,6 +11,8 @@ import { Rich } from "../i18n/Rich";
 import { play } from "../audio/sound";
 import { basicsWords } from "../i18n/basics";
 import { faceWords } from "../i18n/face";
+import { newsWords } from "../i18n/news";
+import { VERSION } from "../game/releases";
 import { decode } from "./avatar";
 import { OwnFace } from "./facemaker";
 import { Face } from "./faces";
@@ -191,7 +193,7 @@ export function LastTrickModal({ snap, trick, onClose }: { snap: Snapshot; trick
   );
 }
 
-export function SettingsModal({ controller, snap, onClose, onFace }: { controller: Controller; snap: Snapshot; onClose: () => void; onFace: () => void }) {
+export function SettingsModal({ controller, snap, onClose, onFace, onNews }: { controller: Controller; snap: Snapshot; onClose: () => void; onFace: () => void; onNews: () => void }) {
   const s = snap.settings;
   const words = faceWords();
   return (
@@ -254,6 +256,7 @@ export function SettingsModal({ controller, snap, onClose, onFace }: { controlle
         </label>
         <LanguagePicker controller={controller} value={s.lang} />
         <p className="muted small">{t("settings.note")}</p>
+        <p className="settings-version">{newsWords().version(VERSION)} <button type="button" className="link-btn" onClick={onNews}>{newsWords().title}</button></p>
       </div>
     </Modal>
   );

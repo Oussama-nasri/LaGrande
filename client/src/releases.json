@@ -1,0 +1,125 @@
+[
+  {
+    "version": "0.3.0",
+    "date": "2026-12-20",
+    "notes": [
+      {
+        "kind": "new",
+        "text": {
+          "en": "Patch notes. After an update, the menu tells you so. To read them again, tap the version on the logo or open the settings.",
+          "es": "Notas de la versión. Tras una actualización, el menú te avisa. Para volver a leerlas, toca la versión en el logo o abre los ajustes.",
+          "pt": "Notas da versão. Depois de uma atualização, o menu avisa você. Para ler de novo, toque na versão no logo ou abra os ajustes.",
+          "fr": "Les notes de version. Après une mise à jour, le menu te prévient. Pour les relire, touche la version sur le logo ou ouvre les réglages.",
+          "de": "Versionshinweise. Nach einem Update sagt dir das Menü Bescheid. Zum Nachlesen tippst du auf die Version am Logo oder öffnest die Einstellungen.",
+          "ar": "ملاحظات الإصدار. بعد كل تحديث تخبرك القائمة بذلك. لقراءتها من جديد، اضغط على رقم الإصدار فوق الشعار أو افتح الإعدادات."
+        }
+      },
+      {
+        "kind": "fixed",
+        "text": {
+          "en": "In short windows, the Alpha label covered part of the logo. Now it keeps its distance.",
+          "es": "En ventanas bajas, la etiqueta Alpha tapaba parte del logo. Ahora guarda las distancias.",
+          "pt": "Em janelas baixas, a etiqueta Alpha cobria parte do logo. Agora ela mantém distância.",
+          "fr": "Dans une fenêtre peu haute, l'étiquette Alpha cachait une partie du logo. Elle garde maintenant ses distances.",
+          "de": "In niedrigen Fenstern verdeckte das Alpha-Etikett einen Teil des Logos. Jetzt hält es Abstand.",
+          "ar": "في النوافذ القصيرة كانت علامة Alpha تغطي جزءاً من الشعار. الآن تبقى على مسافة منه."
+        }
+      }
+    ]
+  },
+  {
+    "version": "0.2.1",
+    "date": "2026-12-20",
+    "notes": [
+      {
+        "kind": "fixed",
+        "text": {
+          "en": "In short windows, the Next deal button dropped off the bottom of the results. Now it always stays in sight.",
+          "es": "En ventanas bajas, el botón «Siguiente reparto» se salía por debajo de los resultados. Ahora siempre está a la vista.",
+          "pt": "Em janelas baixas, o botão “Próxima rodada” sumia abaixo dos resultados. Agora ele está sempre à vista.",
+          "fr": "Dans une fenêtre peu haute, le bouton « Donne suivante » disparaissait sous les résultats. Il reste maintenant toujours visible.",
+          "de": "In niedrigen Fenstern rutschte der Knopf „Nächste Runde“ unten aus den Ergebnissen. Jetzt bleibt er immer sichtbar.",
+          "ar": "في النوافذ القصيرة كان زر «التوزيعة التالية» يختفي أسفل النتائج. الآن يبقى ظاهراً دائماً."
+        }
+      },
+      {
+        "kind": "fixed",
+        "text": {
+          "en": "On a phone held sideways, the results of Tonight's hand and of the guided first game were cut off. Now they scroll.",
+          "es": "Con el móvil en horizontal, los resultados de «La mano de hoy» y de la primera partida guiada salían cortados. Ahora se pueden desplazar.",
+          "pt": "Com o celular na horizontal, os resultados de “A mão de hoje” e da primeira partida guiada apareciam cortados. Agora dá para rolar.",
+          "fr": "Sur un téléphone à l'horizontale, les résultats de « La main du soir » et de la première partie guidée étaient coupés. On peut maintenant les faire défiler.",
+          "de": "Auf einem quer gehaltenen Handy waren die Ergebnisse vom „Blatt des Abends“ und vom geführten ersten Spiel abgeschnitten. Jetzt kann man sie scrollen.",
+          "ar": "عند حمل الهاتف أفقياً كانت نتائج «يد الليلة» واللعبة الأولى الموجّهة تظهر مقطوعة. الآن يمكن تمريرها."
+        }
+      }
+    ]
+  },
+  {
+    "version": "0.2.0",
+    "date": "2026-12-19",
+    "notes": [
+      {
+        "kind": "new",
+        "text": {
+          "en": "Table chat. Write to your friends in the waiting room, during the match and after it: press T or tap the speech bubble.",
+          "es": "Chat de la mesa. Escribe a tus amigos en la sala de espera, durante la partida y al terminar: pulsa T o toca el bocadillo.",
+          "pt": "Chat da mesa. Escreva para os amigos na sala de espera, durante a partida e depois dela: aperte T ou toque no balão.",
+          "fr": "La discussion. Écris à tes amis dans la salle d'attente, pendant la partie et après : appuie sur T ou touche la bulle.",
+          "de": "Tisch-Chat. Schreib deinen Freunden im Warteraum, während der Partie und danach: Drück T oder tipp auf die Sprechblase.",
+          "ar": "دردشة الطاولة. اكتب لأصدقائك في غرفة الانتظار وأثناء المباراة وبعدها: اضغط T أو المس فقاعة الكلام."
+        }
+      },
+      {
+        "kind": "fixed",
+        "text": {
+          "en": "The rows of players in the waiting room were squashed. They have their height back.",
+          "es": "Las filas de jugadores de la sala de espera salían aplastadas. Ya han recuperado su altura.",
+          "pt": "As linhas dos jogadores na sala de espera apareciam achatadas. Elas recuperaram a altura.",
+          "fr": "Dans la salle d'attente, les lignes des joueurs étaient écrasées. Elles ont retrouvé leur hauteur.",
+          "de": "Im Warteraum waren die Zeilen der Spieler gestaucht. Jetzt haben sie wieder ihre volle Höhe.",
+          "ar": "كانت صفوف اللاعبين في غرفة الانتظار تظهر مضغوطة. وقد استعادت ارتفاعها."
+        }
+      }
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-18",
+    "notes": [
+      {
+        "kind": "new",
+        "text": {
+          "en": "The first numbered alpha: eight games, quick and grand matches, three rivals with tempers, and rooms to play with friends.",
+          "es": "La primera alfa con número: ocho juegos, partidas rápidas y grandes, tres rivales con carácter y salas para jugar con amigos.",
+          "pt": "A primeira versão alfa com número: oito jogos, partidas rápidas e grandes, três rivais de personalidade e salas para jogar com amigos.",
+          "fr": "La première alpha numérotée : huit jeux, des parties rapides et de grandes parties, trois rivaux au caractère bien trempé et des salons pour jouer entre amis.",
+          "de": "Die erste Alpha mit Nummer: acht Spiele, schnelle und große Partien, drei Rivalen mit Charakter und Räume zum Spielen mit Freunden.",
+          "ar": "أول نسخة ألفا مرقّمة: ثماني ألعاب، ومباريات سريعة وكبرى، وثلاثة خصوم لكل منهم طبعه، وغرف للعب مع الأصدقاء."
+        }
+      },
+      {
+        "kind": "new",
+        "text": {
+          "en": "Each of the eight games has its own place under the night sky, with its own weather and music.",
+          "es": "Cada uno de los ocho juegos tiene su propio lugar bajo el cielo nocturno, con su clima y su música.",
+          "pt": "Cada um dos oito jogos tem seu próprio lugar sob o céu noturno, com seu clima e sua música.",
+          "fr": "Chacun des huit jeux a son propre lieu sous le ciel nocturne, avec sa météo et sa musique.",
+          "de": "Jedes der acht Spiele hat seinen eigenen Ort unter dem Nachthimmel, mit eigenem Wetter und eigener Musik.",
+          "ar": "لكل لعبة من الألعاب الثماني مكانها الخاص تحت سماء الليل، بطقسها وموسيقاها."
+        }
+      },
+      {
+        "kind": "new",
+        "text": {
+          "en": "An introduction for newcomers: the table, the order of the cards and the first tricks, one step at a time.",
+          "es": "Una introducción para quien empieza: la mesa, el orden de las cartas y las primeras bazas, paso a paso.",
+          "pt": "Uma introdução para quem está começando: a mesa, a ordem das cartas e as primeiras vazas, um passo de cada vez.",
+          "fr": "Une introduction pour débuter : la table, l'ordre des cartes et les premiers plis, une étape à la fois.",
+          "de": "Eine Einführung für Neulinge: der Tisch, die Reihenfolge der Karten und die ersten Stiche, Schritt für Schritt.",
+          "ar": "مقدمة للمبتدئين: الطاولة وترتيب الأوراق والأكلات الأولى، خطوة بخطوة."
+        }
+      }
+    ]
+  }
+]

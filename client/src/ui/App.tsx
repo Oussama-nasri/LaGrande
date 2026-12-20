@@ -4,7 +4,7 @@ import { gameName, gameShort, t } from "../i18n";
 import { Rich } from "../i18n/Rich";
 import { Menu } from "./Menu";
 import { GameSigil, Spark } from "./icons";
-import { Release } from "./release";
+import { NewsModal, Release } from "./release";
 import { ContractPicker, DealResultPanel, MasterGames, MatchEndPanel } from "./panels";
 import { LastTrickModal, RulesModal, ScoreSheet, SettingsModal } from "./modals";
 import { Coach, LearnScreen, LessonBar } from "./learn";
@@ -23,7 +23,7 @@ import { Face } from "./faces";
 import { play } from "../audio/sound";
 import { music } from "../audio/music";
 
-type Modal = "scores" | "rules" | "settings" | "face" | "intro" | null;
+type Modal = "scores" | "rules" | "settings" | "face" | "intro" | "news" | null;
 
 export function App({ controller }: { controller: Controller }) {
   const snap = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
@@ -115,7 +115,7 @@ export function App({ controller }: { controller: Controller }) {
 
   return (
     <>
-      {snap.screen === "menu" && <Menu controller={controller} snap={snap} onRules={() => open("rules")} onIntro={() => open("intro")} onSettings={() => open("settings")} onFace={() => open("face")} />}
+      {snap.screen === "menu" && <Menu controller={controller} snap={snap} onRules={() => open("rules")} onIntro={() => open("intro")} onSettings={() => open("settings")} onFace={() => open("face")} onNews={() => open("news")} />}
 
       {snap.screen === "learn" && <LearnScreen controller={controller} snap={snap} onIntro={() => open("intro")} />}
 
@@ -274,7 +274,8 @@ export function App({ controller }: { controller: Controller }) {
       {modal === "scores" && <ScoreSheet controller={controller} snap={snap} onClose={() => setModal(null)} />}
       {modal === "rules" && <RulesModal snap={snap} onClose={() => setModal(null)} onIntro={() => open("intro")} />}
       {modal === "intro" && <Warmup controller={controller} snap={snap} onClose={() => setModal(null)} />}
-      {modal === "settings" && <SettingsModal controller={controller} snap={snap} onClose={() => setModal(null)} onFace={() => open("face")} />}
+      {modal === "settings" && <SettingsModal controller={controller} snap={snap} onClose={() => setModal(null)} onFace={() => open("face")} onNews={() => open("news")} />}
+      {modal === "news" && <NewsModal onClose={() => setModal(null)} />}
       {modal === "face" && <FaceMaker controller={controller} snap={snap} onClose={() => setModal(null)} />}
     </>
   );

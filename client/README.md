@@ -4,9 +4,8 @@ Play La Grande in the browser against three bots. The real Rust engine runs in
 the page as WebAssembly, so the browser plays by exactly the same rules as the
 simulator and the future server. It runs offline; no server is needed.
 
-**Alpha, version 0.1.0.** The game shows both on the logo and at the table
-(`ui/release.tsx`). For a new version, change `version` in `package.json` (the
-game reads it from there), in `../Cargo.toml`, and in the two READMEs.
+**Alpha, version 0.3.0.** The game shows both on the logo and at the table
+(`ui/release.tsx`). See [Versions and patch notes](#versions-and-patch-notes).
 
 ## Run it
 
@@ -268,6 +267,32 @@ At the table the player's own plate opens the maker when tapped (not in the
 guided game); without a face it shows an empty window with a question mark.
 Online it opens the reactions instead (below), which link to the maker.
 
+## Versions and patch notes
+
+`src/releases.json` is the only place to edit. Each change players can notice
+gets a note there, in the six languages, under a new version at the top:
+
+```json
+{ "version": "0.3.1", "date": "2026-12-31", "notes": [{ "kind": "fixed", "text": { "en": "…", "es": "…", "pt": "…", "fr": "…", "de": "…", "ar": "…" } }] }
+```
+
+| What changed | `kind` | Next version |
+| --- | --- | --- |
+| Only fixes | `fixed` | last number: 0.3.0 → 0.3.1 |
+| Something added or changed | `new`, `changed` | middle number: 0.3.1 → 0.4.0 |
+| Something players had stops working (a saved match, a rule, old links) | any, with `"breaking": true` on the release | first number: 1.4.2 → 2.0.0; during the alpha, the middle one |
+| The game leaves the alpha | any | 1.0.0 |
+
+`npm run release` refuses a number that does not follow from the notes, or a
+note that misses a language. Then it copies the version to `package.json`,
+`package-lock.json` and the two READMEs, and writes `../CHANGELOG.md`.
+`npm run dev` and `npm run build` run it first, so a wrong number never gets
+deployed. The Rust crates are internal and keep their own version.
+
+In the game (`ui/release.tsx`), a returning player sees a line above the logo
+until they open the notes of the new version. The version on the logo and the
+settings open them again. Newcomers are only told about the next version.
+
 ## Reactions between friends
 
 In an online room the player's own plate (or the E key) opens a small picker
@@ -344,6 +369,7 @@ the table's, La Grande's a little above. The notes are written in the file
 
 ```
 client/
+├── scripts/release.mjs        checks the version against the patch notes, then writes it and the changelog
 ├── scripts/build-engine.mjs   builds crates/wasm and copies the .wasm + model into public/
 ├── scripts/gen_sounds.py      synthesizes the sound effects (stdlib Python, deterministic)
 ├── public/sounds/*.wav        the generated sounds

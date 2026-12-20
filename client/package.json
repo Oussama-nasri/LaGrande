@@ -1,13 +1,14 @@
 {
   "name": "lagrande-client",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
+    "release": "node scripts/release.mjs",
     "engine": "node scripts/build-engine.mjs",
     "sounds": "python scripts/gen_sounds.py",
-    "dev": "node scripts/build-engine.mjs && vite",
-    "build": "node scripts/build-engine.mjs && tsc --noEmit && vite build",
+    "dev": "node scripts/release.mjs && node scripts/build-engine.mjs && vite",
+    "build": "node scripts/release.mjs && node scripts/build-engine.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "media": "node scripts/capture-media.mjs",

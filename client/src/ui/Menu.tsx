@@ -8,6 +8,9 @@ import { t } from "../i18n";
 import { ChallengeCard, NightButton, OwlOffer } from "./owl";
 import { Rich } from "../i18n/Rich";
 import { Seats } from "./rivals";
+import { useEffect } from "react";
+import { VERSION, readNews, unreadNews } from "../game/releases";
+import { newsWords } from "../i18n/news";
 import { Release } from "./release";
 
 const DIFFICULTIES: { id: Difficulty; stars: number; tone: string }[] = [
@@ -29,22 +32,32 @@ function Wobble({ text, className }: { text: string; className?: string }) {
   );
 }
 
-export function Menu({ controller, snap, onRules, onIntro, onSettings, onFace }: { controller: Controller; snap: Snapshot; onRules: () => void; onIntro: () => void; onSettings: () => void; onFace: () => void }) {
+export function Menu({ controller, snap, onRules, onIntro, onSettings, onFace, onNews }: { controller: Controller; snap: Snapshot; onRules: () => void; onIntro: () => void; onSettings: () => void; onFace: () => void; onNews: () => void }) {
   const s = snap.settings;
   const fresh = controller.newcomer;
+  // To somebody new, everything is new: they hear about the next version.
+  useEffect(() => {
+    if (fresh) readNews();
+  }, [fresh]);
   const unlocked = Object.keys(snap.stats.unlocked).length;
   const note = s.difficulty === "medium" && !snap.modelLoaded ? t("diff.medium.fallback") : t(`diff.${s.difficulty}.note` as "diff.easy.note");
   return (
     <div className={`menu${fresh ? " fresh" : ""}`}>
       <section className="menu-hero">
-        <div className="hero-kicker">
-          <Spark size={10} /> {t("menu.kicker")} <Spark size={10} />
-        </div>
+        {!fresh && unreadNews() ? (
+          <button type="button" className="hero-kicker news-flash" onClick={onNews}>
+            <Spark size={10} /> <span>{newsWords().updated(VERSION)}</span> <Spark size={10} />
+          </button>
+        ) : (
+          <div className="hero-kicker">
+            <Spark size={10} /> {t("menu.kicker")} <Spark size={10} />
+          </div>
+        )}
         {/* The name is a Latin wordmark in every language. */}
         <h1 className="title" dir="ltr">
           <Wobble text="LA" className="title-small" />
           <Wobble text="GRANDE" className="title-big" />
-          <Release className="stamp" />
+          <Release className="stamp" onOpen={fresh ? undefined : onNews} />
         </h1>
         {fresh ? (
           <>

@@ -1,0 +1,44 @@
+# Changelog
+
+<!-- Written by client/scripts/release.mjs from client/src/releases.json. Edit that file, not this one. -->
+
+What changed in each version of La Grande, as players read it in the game.
+Versions follow [semantic versioning](https://semver.org): the last number goes
+up for fixes, the middle one when something is added or changed, and the first
+one when something players had stops working. While the game is in alpha (0.x),
+the middle number covers that too.
+
+## 0.3.0 (2026-12-20)
+
+### Added
+
+- Patch notes. After an update, the menu tells you so. To read them again, tap the version on the logo or open the settings.
+
+### Fixed
+
+- In short windows, the Alpha label covered part of the logo. Now it keeps its distance.
+
+## 0.2.1 (2026-12-20)
+
+### Fixed
+
+- In short windows, the Next deal button dropped off the bottom of the results. Now it always stays in sight.
+- On a phone held sideways, the results of Tonight's hand and of the guided first game were cut off. Now they scroll.
+
+## 0.2.0 (2026-12-19)
+
+### Added
+
+- Table chat. Write to your friends in the waiting room, during the match and after it: press T or tap the speech bubble.
+
+### Fixed
+
+- The rows of players in the waiting room were squashed. They have their height back.
+
+## 0.1.0 (2026-12-18)
+
+### Added
+
+- The first numbered alpha: eight games, quick and grand matches, three rivals with tempers, and rooms to play with friends.
+- Each of the eight games has its own place under the night sky, with its own weather and music.
+- An introduction for newcomers: the table, the order of the cards and the first tricks, one step at a time.
