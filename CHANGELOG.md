@@ -14,6 +14,10 @@ the middle number covers that too.
 
 - Easier to follow at the table: the astrolabe shines a beam on whoever plays next, the card that takes the trick lights up in gold, and the winner's name flashes as the cards fly to them.
 
+### Changed
+
+- After a game, a rival's remark now pops up in the bottom corner instead of inside the score sheet, so the scores take less room.
+
 ## 0.10.0 (2026-12-20)
 
 ### Changed

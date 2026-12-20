@@ -13,6 +13,17 @@
           "de": "Am Tisch leichter zu verfolgen: Das Astrolabium richtet einen Lichtstrahl auf den, der dran ist, die Karte, die den Stich holt, leuchtet golden auf, und der Name des Gewinners blitzt auf, wenn die Karten zu ihm fliegen.",
           "ar": "صار تتبّع اللعب أسهل: الأسطرلاب يسلّط شعاعاً على من عليه الدور، والورقة التي تربح الأكلة تضيء بالذهبي، واسم الفائز يومض حين تطير الأوراق إليه."
         }
+      },
+      {
+        "kind": "changed",
+        "text": {
+          "en": "After a game, a rival's remark now pops up in the bottom corner instead of inside the score sheet, so the scores take less room.",
+          "es": "Después de un juego, el comentario de un rival aparece ahora en la esquina inferior en lugar de dentro de la hoja de puntos, que ocupa menos espacio.",
+          "pt": "Depois de um jogo, o comentário de um rival agora aparece no canto inferior em vez de dentro da folha de pontos, que ocupa menos espaço.",
+          "fr": "Après une partie, la remarque d'un rival s'affiche maintenant dans le coin du bas au lieu de la feuille des scores, qui prend moins de place.",
+          "de": "Nach einem Spiel erscheint der Spruch eines Gegners jetzt unten in der Ecke statt im Punktezettel, der dadurch weniger Platz braucht.",
+          "ar": "بعد كل لعبة، يظهر تعليق المنافس الآن في الزاوية السفلية بدل ورقة النقاط، فتأخذ النقاط مساحة أقل."
+        }
       }
     ]
   },

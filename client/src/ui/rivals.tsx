@@ -1,6 +1,7 @@
 // The rivals outside the canvas: their speech bubbles over the table, their
 // word on a result, and everybody at the table under the menu's logo.
 import { useEffect, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import type { Difficulty, Snapshot, Speech } from "../game/controller";
 import type { Remark } from "../game/rivals";
 import { play } from "../audio/sound";
@@ -36,16 +37,20 @@ export function SpeechBubble({ speech }: { speech: Speech }) {
   );
 }
 
-/** A rival's word on a finished game or match. */
+/**
+ * A rival's word on a finished game or match. It pops up in the bottom
+ * corner of the screen, out of the way of the scores.
+ */
 export function Word({ word, mood }: { word: Remark; mood: Mood }) {
-  return (
-    <p className="rival-word">
+  return createPortal(
+    <p className="rival-word" role="status">
       <Face who={word.who} mood={mood} size={2} />
       <span className="rival-quote">
         <b>{botNames()[word.who]}</b>
-        <q>{word.text}</q>
+        <q dir="auto">{word.text}</q>
       </span>
-    </p>
+    </p>,
+    document.body,
   );
 }
 
