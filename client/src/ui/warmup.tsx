@@ -63,7 +63,8 @@ export function Warmup({ controller, snap, onClose }: { controller: Controller; 
   /** The furthest page seen: up to there, the player can move freely. */
   const [seen, setSeen] = useState(onClose ? last : Math.max(from, 0));
   const { chapter, scene, part } = PAGES[at];
-  const go = (to: number) => {
+  const go = (page: number) => {
+    const to = Math.min(Math.max(page, 0), last);
     setAt(to);
     setSeen((n) => Math.max(n, to));
   };

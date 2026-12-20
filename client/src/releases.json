@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.12.1",
+    "date": "2026-12-20",
+    "notes": [
+      {
+        "kind": "fixed",
+        "text": {
+          "en": "On the little table of the introduction, the cards no longer cover the players' faces: names and tags now sit beside the faces above and below the cards.",
+          "es": "En la mesita de la introducción, las cartas ya no tapan las caras de los jugadores: los nombres y etiquetas van ahora junto a las caras de arriba y de abajo.",
+          "pt": "Na mesinha da introdução, as cartas não cobrem mais os rostos dos jogadores: nomes e etiquetas agora ficam ao lado dos rostos de cima e de baixo.",
+          "fr": "Sur la petite table de l'introduction, les cartes ne cachent plus les visages des joueurs : noms et étiquettes sont maintenant à côté des visages du haut et du bas.",
+          "de": "Am kleinen Tisch der Einführung verdecken die Karten keine Gesichter mehr: Namen und Schilder stehen jetzt neben den Gesichtern oben und unten.",
+          "ar": "على الطاولة الصغيرة في المقدمة، لم تعد الأوراق تغطي وجوه اللاعبين: صارت الأسماء والشارات بجانب الوجوه في الأعلى والأسفل."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.12.0",
     "date": "2026-12-20",
     "notes": [

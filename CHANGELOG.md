@@ -8,6 +8,12 @@ up for fixes, the middle one when something is added or changed, and the first
 one when something players had stops working. While the game is in alpha (0.x),
 the middle number covers that too.
 
+## 0.12.1 (2026-12-20)
+
+### Fixed
+
+- On the little table of the introduction, the cards no longer cover the players' faces: names and tags now sit beside the faces above and below the cards.
+
 ## 0.12.0 (2026-12-20)
 
 ### Added

@@ -2062,9 +2062,15 @@ body:has(> .rival-word) .scrim { padding-bottom: 92px; }
 .b-seat .face { border-radius: 6px; box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px var(--edge), 0 4px 0 5px var(--ink); }
 .b-seat .w-name { margin-top: 0.3rem; text-shadow: 0 2px 0 var(--ink); color: var(--paper); }
 .b-seat .w-name.you { color: var(--cyan); }
-.b-seat.s0 { bottom: 0; left: 50%; margin-left: -56px; }
+.b-seat.s0 { bottom: 0; left: 50%; }
 .b-seat.s1 { left: 0; top: 50%; translate: 0 -50%; }
-.b-seat.s2 { top: 0; left: 50%; margin-left: -56px; }
+.b-seat.s2 { top: 0; left: 50%; }
+/* Above and below the trick, the name and the tag sit beside the face, never under
+   it: the seat is only as tall as the face, and the cards keep clear of it. */
+.b-seat.s0, .b-seat.s2 { width: 300px; margin-left: -150px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 0.6rem; }
+.b-seat.s0 > :first-child, .b-seat.s2 > :first-child { grid-area: 1 / 2; }
+.b-seat.s0 > .w-name, .b-seat.s2 > .w-name { grid-area: 1 / 1; justify-self: end; margin-top: 0; }
+.b-seat.s0 > :nth-child(3), .b-seat.s2 > :nth-child(3) { grid-area: 1 / 3; justify-self: start; }
 .b-seat.s3 { right: 0; top: 50%; translate: 0 -50%; }
 .b-seat.pick .face { box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--gold), 0 5px 0 6px var(--ink); animation: wobble 1.6s steps(6) infinite; }
 .b-seat.pick:hover .face { filter: brightness(1.15); }
@@ -2167,7 +2173,7 @@ body:has(> .rival-word) .scrim { padding-bottom: 92px; }
   .b-stage { --cw: 52px; }
   .b-felt { inset: 17%; }
   .b-seat { width: 88px; }
-  .b-seat.s0, .b-seat.s2 { margin-left: -44px; }
+  .b-seat.s0, .b-seat.s2 { width: 250px; margin-left: -125px; column-gap: 0.45rem; }
   .b-seat .face { width: 50px; height: 50px; }
   .b-card.from1 { --x: -58px; }
   .b-card.from3 { --x: 58px; }
