@@ -91,56 +91,65 @@ export function DealResultPanel({ controller, snap, result, onContinue }: { cont
     <div className="scrim">
       <div className={`panel result tone-${result.contract}`} role="dialog" aria-label={t("result.aria")}>
         <ChatButton controller={controller} snap={snap} />
-        <div className="eyebrow">{t("result.eyebrow", result.dealNumber, result.totalDeals)}</div>
-        <h2>{gameName(result.contract)}</h2>
-        {result.sweptBy !== null && (
-          <p className="sweep-note">
-            <Spark size={12} /> {t("result.swept", snap.names[result.sweptBy], result.sweptBy === snap.me)} <Spark size={12} />
-          </p>
-        )}
-        {result.resets.map(({ seat, from }) => (
-          <p key={seat} className="sweep-note">
-            <Spark size={12} /> {t("result.reset", snap.names[seat], seat === snap.me, from)} <Spark size={12} />
-          </p>
-        ))}
-        {stolen && (
-          <p className="crown-note">
-            <PixelArt art={MARK_ART.crown} size={2} /> {t("result.crown", snap.names[king], king === snap.me)}
-          </p>
-        )}
-        <table className="result-table">
-          <thead>
-            <tr><th /><th>{t("result.thisDeal")}</th><th>{t("result.total")}</th></tr>
-          </thead>
-          <tbody>
-            {order.map((seat) => {
-              const reset = result.resets.find((r) => r.seat === seat);
-              const mark = result.marks[seat];
-              return (
-              <tr key={seat} className={seat === snap.me ? "me" : ""}>
-                <td>
-                  <div className="result-who">
-                    {/* The sign sits on the face's shoulder, as on the table. */}
-                    <span className={`seat-badge${faces[seat] === null ? " bare" : ""}`}>
-                      {faces[seat] !== null && <Face who={faces[seat]} mood={Characters.dealMood(result.points, seat)} size={1.5} />}
-                      {mark ? <span className="mark" title={t(`mark.${mark}`)}><PixelArt art={MARK_ART[mark]} size={2} /></span> : seat === last && <Sticker id="potato" size={1} />}
-                    </span>
-                    <span className="result-name">
-                      {snap.names[seat]}
-                      {seat === result.master && <span className="tag">{t("result.masterTag")}</span>}
-                    </span>
-                  </div>
-                </td>
-                <td className={pointsClass(result.points[seat])}>{fmt(result.points[seat])}</td>
-                <td className="total">{reset && <s className="reset-from">{reset.from}</s>}{result.totals[seat]}</td>
-              </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        {goal !== undefined && <p className="near-reset">{t("result.nearReset", mine, goal)}</p>}
-        {result.word && <Word word={result.word} mood={Characters.dealMood(result.points, result.word.seat)} />}
-        {result.advice && <DealAdvice controller={controller} advice={result.advice} points={result.points[snap.me]} contract={result.contract} />}
+        {/* Only this part scrolls: the button under it is always in sight. */}
+        <div className="result-body">
+          <div className="result-scores">
+            <div className="eyebrow">{t("result.eyebrow", result.dealNumber, result.totalDeals)}</div>
+            <h2>{gameName(result.contract)}</h2>
+            {result.sweptBy !== null && (
+              <p className="sweep-note">
+                <Spark size={12} /> {t("result.swept", snap.names[result.sweptBy], result.sweptBy === snap.me)} <Spark size={12} />
+              </p>
+            )}
+            {result.resets.map(({ seat, from }) => (
+              <p key={seat} className="sweep-note">
+                <Spark size={12} /> {t("result.reset", snap.names[seat], seat === snap.me, from)} <Spark size={12} />
+              </p>
+            ))}
+            {stolen && (
+              <p className="crown-note">
+                <PixelArt art={MARK_ART.crown} size={2} /> {t("result.crown", snap.names[king], king === snap.me)}
+              </p>
+            )}
+            <table className="result-table">
+              <thead>
+                <tr><th /><th>{t("result.thisDeal")}</th><th>{t("result.total")}</th></tr>
+              </thead>
+              <tbody>
+                {order.map((seat) => {
+                  const reset = result.resets.find((r) => r.seat === seat);
+                  const mark = result.marks[seat];
+                  return (
+                  <tr key={seat} className={seat === snap.me ? "me" : ""}>
+                    <td>
+                      <div className="result-who">
+                        {/* The sign sits on the face's shoulder, as on the table. */}
+                        <span className={`seat-badge${faces[seat] === null ? " bare" : ""}`}>
+                          {faces[seat] !== null && <Face who={faces[seat]} mood={Characters.dealMood(result.points, seat)} size={1.5} />}
+                          {mark ? <span className="mark" title={t(`mark.${mark}`)}><PixelArt art={MARK_ART[mark]} size={2} /></span> : seat === last && <Sticker id="potato" size={1} />}
+                        </span>
+                        <span className="result-name">
+                          {snap.names[seat]}
+                          {seat === result.master && <span className="tag">{t("result.masterTag")}</span>}
+                        </span>
+                      </div>
+                    </td>
+                    <td className={pointsClass(result.points[seat])}>{fmt(result.points[seat])}</td>
+                    <td className="total">{reset && <s className="reset-from">{reset.from}</s>}{result.totals[seat]}</td>
+                  </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {(goal !== undefined || result.word || result.advice) && (
+            <div className="result-notes">
+              {goal !== undefined && <p className="near-reset">{t("result.nearReset", mine, goal)}</p>}
+              {result.word && <Word word={result.word} mood={Characters.dealMood(result.points, result.word.seat)} />}
+              {result.advice && <DealAdvice controller={controller} advice={result.advice} points={result.points[snap.me]} contract={result.contract} />}
+            </div>
+          )}
+        </div>
         <button className="btn primary" autoFocus onClick={onContinue}>
           {result.dealNumber >= result.totalDeals ? t("result.final") : t("result.next")} <kbd>Enter</kbd>
         </button>

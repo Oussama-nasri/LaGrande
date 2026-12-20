@@ -544,7 +544,9 @@ b { color: var(--gold); font-weight: 700; }
   position: fixed;
   inset: 0;
   display: grid;
-  place-items: center;
+  /* A panel taller than the window scrolls instead of losing its button. */
+  place-items: safe center center;
+  overflow: hidden auto;
   background: rgba(5, 3, 18, 0.76);
   animation: fade 0.2s ease both;
   z-index: 40;
@@ -552,7 +554,10 @@ b { color: var(--gold); font-weight: 700; }
 .error-panel { max-width: 540px; }
 .screen-center { position: fixed; inset: 0; display: grid; place-items: center; }
 
-.result { width: min(470px, 92vw); text-align: center; }
+.result { display: flex; flex-direction: column; align-items: center; width: min(470px, 92vw); max-height: calc(100dvh - 24px); text-align: center; }
+/* The button stays under what scrolls. The side padding keeps outlines and shadows from being cut. */
+.result-body { width: calc(100% + 12px); min-height: 0; padding: 0 6px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+.result > .btn.primary { flex: none; margin-top: 0.6rem; }
 .sweep-note {
   display: inline-flex;
   gap: 0.5rem;
@@ -1673,16 +1678,15 @@ b { color: var(--gold); font-weight: 700; }
 /* "Copied!" has to show over the result it belongs to. */
 #root > .toast { z-index: 60; }
 
-/* Short screens: the scores on one side, the owl and the button on the other. */
+/* Short windows: the scores on one side, the rival and the owl on the other. */
 @media (max-height: 560px) {
-  .result { max-height: calc(100dvh - 12px); overflow-y: auto; padding-block: 0.7rem 0.9rem; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+  .result { padding-block: 0.7rem 0.9rem; }
+  .result > .btn.primary { margin-top: 0.4rem; }
 }
-@media (max-height: 560px) and (min-width: 640px) {
-  .result:has(.advice, .rival-word) { width: min(800px, 95vw); display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(6, auto) 1fr; column-gap: 1.4rem; align-items: start; justify-items: stretch; }
-  .result:has(.advice, .rival-word) > * { grid-column: 1; }
-  .result > .advice { grid-column: 2; grid-row: 1 / span 6; margin-top: 0; }
-  .result:not(:has(.advice)) > .rival-word { grid-column: 2; grid-row: 1 / span 6; align-self: center; margin-bottom: 0; }
-  .result:has(.advice, .rival-word) > .btn.primary { grid-column: 2; grid-row: 7; justify-self: center; align-self: end; }
+@media (max-height: 760px) and (min-width: 640px) {
+  .result:has(.result-notes) { width: min(800px, 95vw); }
+  .result-body:has(.result-notes) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.4rem; align-items: center; }
+  .result-notes > :last-child { margin-bottom: 0; }
 }
 
 .finale .owl-card { margin-bottom: 1.2rem; }
