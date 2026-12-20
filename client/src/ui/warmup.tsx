@@ -37,7 +37,7 @@ const CHAPTERS: Scene[][] = [
   ["table", "goal"],
   ["story", "sort", "order"],
   ["trick", "round"],
-  ["mini", "master", "danger"],
+  ["mini", "master", "stakes", "danger"],
 ];
 
 /** Every page in order: the welcome, which belongs to no part, then part by part.

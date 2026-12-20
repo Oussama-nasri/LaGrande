@@ -8,6 +8,16 @@ up for fixes, the middle one when something is added or changed, and the first
 one when something players had stops working. While the game is in alpha (0.x),
 the middle number covers that too.
 
+## 0.6.0 (2026-12-20)
+
+### Added
+
+- A page in the introduction about punishments, rewards and the master's double risk. Open it any time with Introduction in the menu.
+
+### Changed
+
+- The introduction now shows what each mini game punishes and what it can pay, in red and green.
+
 ## 0.5.0 (2026-12-20)
 
 ### Changed

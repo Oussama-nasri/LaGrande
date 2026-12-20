@@ -1,5 +1,33 @@
 [
   {
+    "version": "0.6.0",
+    "date": "2026-12-20",
+    "notes": [
+      {
+        "kind": "new",
+        "text": {
+          "en": "A page in the introduction about punishments, rewards and the master's double risk. Open it any time with Introduction in the menu.",
+          "es": "Una página de la introducción sobre los castigos, los premios y el riesgo doble del maestro. Ábrela cuando quieras desde Introducción, en el menú.",
+          "pt": "Uma página da introdução sobre castigos, prêmios e o risco dobrado do mestre. Abra quando quiser em Introdução, no menu.",
+          "fr": "Une page de l'introduction sur les punitions, les récompenses et le risque double du maître. Ouvre-la quand tu veux avec Introduction, dans le menu.",
+          "de": "Eine Seite der Einführung über Strafen, Belohnungen und das doppelte Risiko des Meisters. Du findest sie jederzeit im Menü unter Einführung.",
+          "ar": "صفحة جديدة في المقدمة عن العقوبات والمكافآت وخطر السيّد المضاعف. افتحها متى شئت من «المقدمة» في القائمة."
+        }
+      },
+      {
+        "kind": "changed",
+        "text": {
+          "en": "The introduction now shows what each mini game punishes and what it can pay, in red and green.",
+          "es": "La introducción muestra ahora, en rojo y verde, qué castiga cada minijuego y qué puede darte.",
+          "pt": "A introdução agora mostra, em vermelho e verde, o que cada minijogo castiga e o que pode render.",
+          "fr": "L'introduction montre maintenant, en rouge et vert, ce que chaque mini-jeu punit et ce qu'il peut rapporter.",
+          "de": "Die Einführung zeigt jetzt in Rot und Grün, was jedes Minispiel bestraft und was es einbringen kann.",
+          "ar": "تُظهر المقدمة الآن، بالأحمر والأخضر، ما تعاقب عليه كل لعبة صغيرة وما قد تمنحه."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.5.0",
     "date": "2026-12-20",
     "notes": [

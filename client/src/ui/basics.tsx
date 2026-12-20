@@ -1,12 +1,12 @@
 // The basics of the introduction: one picture of the table, and one new word per
-// scene. The players, the goal, a trick, a mini game, the master. They belong to
+// scene. The players, the goal, a trick, a mini game, the master, the stakes. They belong to
 // different parts of it; ui/warmup.tsx has the order.
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Contract } from "../engine/protocol";
 import type { Snapshot } from "../game/controller";
 import { MARK_ART } from "../game/marks";
 import { play } from "../audio/sound";
-import { gameDesc, gameName, t } from "../i18n";
+import { gameName, t } from "../i18n";
 import { basicsWords } from "../i18n/basics";
 import { Rich } from "../i18n/Rich";
 import { backImage, cardImage } from "../table/cardArt";
@@ -14,7 +14,7 @@ import { OwnFace } from "./facemaker";
 import { Face, type Mood, type Rival } from "./faces";
 import { GameSigil, PixelArt } from "./icons";
 
-export const BASICS = ["table", "goal", "trick", "mini", "master"] as const;
+export const BASICS = ["table", "goal", "trick", "mini", "master", "stakes"] as const;
 export type BasicsScene = (typeof BASICS)[number];
 
 /** Everybody's total, by seat, after each of the last games. You win this one. */
@@ -27,6 +27,21 @@ const TAKER = 2;
 
 /** What each master picks, one after the other. */
 const PICKS: { seat: number; game: Contract }[] = [{ seat: 1, game: "ladies_night" }, { seat: 2, game: "diamond_rush" }, { seat: 3, game: "kill_the_king" }, { seat: 0, game: "last_call" }];
+
+/** What a mini game adds for each costly thing. La Grande adds them all up; Jack's Ladder adds nothing. */
+const PUNISH: Partial<Record<Contract, number>> = { diamond_rush: 5, kill_the_king: 60, cursed_eight: 60, last_call: 40, ladies_night: 20, greedy_hands: 5 };
+/** The two games that take points off. */
+const REWARD: Partial<Record<Contract, number>> = { la_grande: -320, jacks_ladder: -100 };
+
+/** The four things that can happen to a total, each starting from the same one. */
+const BEFORE = 140;
+const OUTCOMES: { id: "punish" | "safe" | "risk" | "reward"; change: number; mood: Mood }[] = [
+  { id: "punish", change: 60, mood: "hurt" },
+  { id: "safe", change: 0, mood: "smug" },
+  { id: "risk", change: 120, mood: "mad" },
+  { id: "reward", change: -100, mood: "happy" },
+];
+const signed = (n: number) => (n < 0 ? `−${-n}` : n ? `+${n}` : "0");
 
 /** Counts 0, 1, 2… with its own wait before each step; null stops it. */
 export function useSteps(wait: (step: number) => number | null, loop = Infinity) {
@@ -76,7 +91,7 @@ export function Frame({ word, say, tone = "", note, onNext, other, children }: {
       </div>
       {children}
       <div className="b-foot">
-        <p className="w-note">{note}</p>
+        <p className="w-note">{note && <Rich text={note} />}</p>
         {onNext && <button className="btn primary big" autoFocus onClick={() => { play("click"); onNext(); }}>{t("warm.next")}</button>}
         {other && <button className="btn other" onClick={() => { play("click"); other.onClick(); }}>{other.label}</button>}
       </div>
@@ -165,7 +180,7 @@ function TrickScene({ snap, onDone }: SceneProps) {
   );
 }
 
-/** The eight mini games; each shows in turn what it makes expensive, until one is tapped. */
+/** The eight mini games; each shows in turn how it punishes and what it pays, until one is tapped. */
 function MiniScene({ snap, onDone }: SceneProps) {
   const w = basicsWords().mini;
   const [chosen, setChosen] = useState<Contract | null>(null);
@@ -182,7 +197,62 @@ function MiniScene({ snap, onDone }: SceneProps) {
             </button>
           ))}
         </div>
-        <p className="b-desc" key={shown}>{shown && gameDesc(shown)}</p>
+        {shown && <Prices key={shown} game={shown} />}
+      </div>
+    </Frame>
+  );
+}
+
+/** One mini game in two lines: what it punishes, and what you get for dodging or winning. */
+function Prices({ game }: { game: Contract }) {
+  const { labels, punish, dodge, pays } = basicsWords().stakes;
+  const add = PUNISH[game];
+  const off = REWARD[game];
+  return (
+    <dl className="b-prices">
+      <div className={game === "jacks_ladder" ? "" : "bad"}>
+        <dt>{labels.punish}</dt>
+        <dd>{add && <b dir="ltr">{signed(add)}</b>} {punish[game]}</dd>
+      </div>
+      <div className="good">
+        <dt>{off ? labels.reward : labels.safe}</dt>
+        <dd><b dir="ltr">{off ? signed(off) : 0}</b> {pays[game] ?? dodge}</dd>
+      </div>
+    </dl>
+  );
+}
+
+/** The whole system in one picture: your total, and the four things that can happen to it. */
+function StakesScene({ snap, onDone }: SceneProps) {
+  const w = basicsWords().stakes;
+  const [chosen, setChosen] = useState<number | null>(null);
+  const turn = useSteps(() => (chosen === null ? 3600 : null), OUTCOMES.length);
+  const at = chosen ?? turn;
+  const { id, change, mood } = OUTCOMES[at];
+  const tone = change > 0 ? "bad" : change < 0 ? "good" : "";
+  const pick = (i: number) => {
+    setChosen(i);
+    play(OUTCOMES[i].change > 0 ? "penalty" : OUTCOMES[i].change < 0 ? "win" : "chime");
+  };
+  return (
+    <Frame word={w.word} say={w.say} note={w.note} onNext={onDone}>
+      <div className="b-games">
+        <div className="b-score" dir="ltr">
+          <OwnFace code={snap.settings.face} mood={mood} size={3} />
+          <b className="b-total" dir="auto">{t("t.pts", BEFORE)}</b>
+          <span className={`b-change ${tone}`} key={id}>{change ? signed(change) : "+0"}</span>
+          <span aria-hidden>=</span>
+          <b className={`b-total now ${tone}`} key={`${id}=`} dir="auto">{t("t.pts", BEFORE + change)}</b>
+        </div>
+        <p className="b-desc" key={id}><Rich text={w.lines[id]} /></p>
+        <div className="b-tiles four">
+          {OUTCOMES.map((o, i) => (
+            <button key={o.id} type="button" className={i === at ? "on" : ""} aria-pressed={i === at} onClick={() => pick(i)}>
+              <b className={`b-change ${o.change > 0 ? "bad" : o.change < 0 ? "good" : ""}`} dir="ltr">{signed(o.change)}</b>
+              <span>{w.labels[o.id]}</span>
+            </button>
+          ))}
+        </div>
       </div>
     </Frame>
   );
@@ -209,7 +279,7 @@ function MasterScene({ snap, onDone }: SceneProps) {
   );
 }
 
-const SCENES: Record<BasicsScene, (p: SceneProps) => ReactNode> = { table: TableScene, goal: GoalScene, trick: TrickScene, mini: MiniScene, master: MasterScene };
+const SCENES: Record<BasicsScene, (p: SceneProps) => ReactNode> = { table: TableScene, goal: GoalScene, trick: TrickScene, mini: MiniScene, master: MasterScene, stakes: StakesScene };
 
 export function Basics({ scene, ...rest }: { scene: BasicsScene } & SceneProps) {
   const Scene = SCENES[scene];
