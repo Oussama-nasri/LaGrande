@@ -3,8 +3,10 @@ import type { Controller, OnlineView, Snapshot } from "../game/controller";
 import type { RoomInfo } from "../engine/protocol";
 import { playerName, t } from "../i18n";
 import { rivalsAt } from "../game/rivals";
+import { chatWords } from "../i18n/chat";
 import { faceWords } from "../i18n/face";
 import { decode } from "./avatar";
+import { ChatBox } from "./chat";
 import { OwnFace } from "./facemaker";
 import { Face } from "./faces";
 import { Spark } from "./icons";
@@ -171,6 +173,11 @@ function Lobby({ controller, room, online, onFace }: { controller: Controller; r
           );
         })}
       </ol>
+
+      <div className="lobby-chat">
+        <span className="label">{chatWords().title}</span>
+        <ChatBox controller={controller} online={online} />
+      </div>
 
       {isHost ? (
         <>

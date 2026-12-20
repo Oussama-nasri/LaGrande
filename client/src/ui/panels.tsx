@@ -1,3 +1,4 @@
+import { ChatButton } from "./chat";
 import { Characters } from "../game/rivals";
 import { Face } from "./faces";
 import { Word } from "./rivals";
@@ -89,6 +90,7 @@ export function DealResultPanel({ controller, snap, result, onContinue }: { cont
   return (
     <div className="scrim">
       <div className={`panel result tone-${result.contract}`} role="dialog" aria-label={t("result.aria")}>
+        <ChatButton controller={controller} snap={snap} />
         <div className="eyebrow">{t("result.eyebrow", result.dealNumber, result.totalDeals)}</div>
         <h2>{gameName(result.contract)}</h2>
         {result.sweptBy !== null && (
@@ -233,6 +235,7 @@ export function MatchEndPanel({
           <div className="row-actions">
             <button className="btn share-btn" onClick={() => { play("click"); setSharing(true); }}>{shareWords().button}</button>
             <button className="btn" onClick={onScores}>{t("end.scores")}</button>
+            <ChatButton controller={controller} snap={snap} label />
             <button className="btn" onClick={onMenu}>{t("end.menu")}</button>
             {waiting === null ? (
               <button className="btn primary" onClick={onAgain}>{t("end.again")}</button>

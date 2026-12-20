@@ -18,7 +18,7 @@ use lagrande_core::target::{TargetingBot, Temper};
 use lagrande_core::{Action, Match, RuleConfig, Seat, NUM_PLAYERS};
 use serde::{Deserialize, Serialize};
 
-use crate::protocol::{ErrorCode, GameState, RoomInfo, SeatInfo, SeatKind, ServerMsg};
+use crate::protocol::{ChatLine, ErrorCode, GameState, RoomInfo, SeatInfo, SeatKind, ServerMsg};
 
 /// A connection, as the transport names it (API Gateway's connectionId).
 pub type ConnId = String;
@@ -35,6 +35,14 @@ const MAX_FACE: usize = 40;
 pub const REACTIONS: u8 = 32;
 /// The shortest time between two reactions of one player; quicker ones are dropped.
 pub const REACT_GAP_MS: u64 = 1000;
+/// Longest message, in characters.
+pub const MAX_TEXT: usize = 140;
+/// How many messages a room keeps, for players who join late or reconnect.
+pub const CHAT_KEPT: usize = 30;
+/// One player may write this many messages in [`CHAT_WINDOW_MS`]. The browser
+/// stops one earlier, so only somebody else's program ever meets this limit.
+pub const CHAT_BURST: usize = 6;
+pub const CHAT_WINDOW_MS: u64 = 10_000;
 /// Longest player name, in characters.
 pub const MAX_NAME: usize = 14;
 
@@ -152,6 +160,9 @@ pub struct Room {
     pub host: Seat,
     pub seats: Vec<SeatState>,
     pub game: Option<GameRecord>,
+    /// The last messages, oldest first. They are deleted with the room.
+    #[serde(default)]
+    pub chat: Vec<ChatLine>,
     /// Last change, in ms.
     pub updated: u64,
     /// When the room may be deleted, in seconds since 1970 (DynamoDB TTL format).
@@ -170,6 +181,23 @@ pub fn clean_name(name: &str) -> Result<String, Failure> {
         return fail(ErrorCode::BadRequest, "a name is needed");
     }
     Ok(name.trim().to_string())
+}
+
+/// A message on one line, at most [`MAX_TEXT`] characters: no control
+/// characters, and none that turn the direction of the text around them.
+pub fn clean_text(text: &str) -> String {
+    let turns = |c: char| matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}');
+    let words: String = text
+        .chars()
+        .map(|c| if c.is_whitespace() { ' ' } else { c })
+        .filter(|&c| !c.is_control() && !turns(c))
+        .collect();
+    let line = words.split_whitespace().collect::<Vec<_>>().join(" ");
+    line.chars()
+        .take(MAX_TEXT)
+        .collect::<String>()
+        .trim_end()
+        .to_string()
 }
 
 /// Keeps a face code only if it looks like one. The browsers read it: the
@@ -199,6 +227,7 @@ impl Room {
             host: 0,
             seats,
             game: None,
+            chat: Vec::new(),
             updated: now,
             expires: 0,
         };
@@ -357,6 +386,51 @@ impl Room {
         Ok(fx)
     }
 
+    /// A player's message, for everyone in the room, themselves included.
+    pub fn say(&mut self, seat: Seat, text: &str, now: u64) -> Result<Effects, Failure> {
+        let text = clean_text(text);
+        if text.is_empty() {
+            return fail(ErrorCode::BadRequest, "an empty message");
+        }
+        let mut fx = Effects::default();
+        let Some(h) = self.human(seat).filter(|h| !h.left) else {
+            return Ok(fx);
+        };
+        let name = h.name.clone();
+        let recent = self
+            .chat
+            .iter()
+            .filter(|l| l.seat == seat && now < l.at + CHAT_WINDOW_MS)
+            .count();
+        if recent >= CHAT_BURST {
+            return fail(ErrorCode::TooFast, "too many messages at once");
+        }
+        let line = ChatLine {
+            seat,
+            name,
+            text,
+            at: now,
+        };
+        self.chat.push(line.clone());
+        let extra = self.chat.len().saturating_sub(CHAT_KEPT);
+        self.chat.drain(..extra);
+        self.touch(now);
+        for (_, conn) in self.conns() {
+            fx.send(&conn, ServerMsg::Say(line.clone()));
+        }
+        Ok(fx)
+    }
+
+    /// What was written so far, for somebody who has just taken a seat.
+    fn send_chat(&self, conn: &ConnId, fx: &mut Effects) {
+        fx.send(
+            conn,
+            ServerMsg::Chat {
+                lines: self.chat.clone(),
+            },
+        );
+    }
+
     pub fn join(
         &mut self,
         name: &str,
@@ -385,6 +459,7 @@ impl Room {
             },
         );
         self.announce(now, &mut fx);
+        self.send_chat(conn, &mut fx);
         Ok(fx)
     }
 
@@ -431,6 +506,7 @@ impl Room {
                 },
             );
         }
+        self.send_chat(conn, &mut fx);
         Ok(fx)
     }
 

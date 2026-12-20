@@ -25,7 +25,7 @@
   <img alt="Table: PixiJS 8" src="https://img.shields.io/badge/table-PixiJS%208-e72264?style=flat-square">
   <img alt="UI: React and TypeScript" src="https://img.shields.io/badge/UI-React%20%2B%20TypeScript-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="AI: PyTorch" src="https://img.shields.io/badge/AI-PyTorch-ee4c2c?style=flat-square&logo=pytorch&logoColor=white">
-  <img alt="73 tests passing" src="https://img.shields.io/badge/tests-73%20passing-3fe3bf?style=flat-square">
+  <img alt="77 tests passing" src="https://img.shields.io/badge/tests-77%20passing-3fe3bf?style=flat-square">
   <img alt="Six languages" src="https://img.shields.io/badge/languages-6-ffc23d?style=flat-square">
 </p>
 
@@ -69,7 +69,8 @@ total wins**.
   **your own pixel face** to sit at the table with them.
 - **Play with friends.** Open a room, share its code or link, and bots fill the
   empty seats. Friends see your face, and a tap on it sends a laugh, a wince or
-  a quick line, which each friend reads in their own language.
+  a quick line, which each friend reads in their own language. There is a table
+  chat too, in the waiting room and during the match.
 - **Tonight's hand:** one deal a day, the same for everyone, with a link that
   challenges a friend to beat your score. After a match, share a picture of
   how the night went.
@@ -252,7 +253,8 @@ Every rule, with all the edge cases: **[docs/RULES.md](docs/RULES.md)**.
   when needed.
 - **The little things:** a hint button, a score sheet, save and resume, and
   keyboard shortcuts (`H` hint, `S` scores, `R` rules, `P` pass, `E`
-  reactions with friends, `Enter` continue, `Esc` close). Sounds are synthesized by a script, so they're as original as
+  reactions and `T` chat with friends, `Enter` continue, `Esc` close). Sounds
+  are synthesized by a script, so they're as original as
   the art, and the quiet chiptune music is played by the browser itself, with
   a calmer tune at the table and its own volume.
 
@@ -405,7 +407,7 @@ cd client; npm run media
 - [x] Training pipeline and three network generations (gen3 plays in the game)
 - [x] Web client: offline play, phones and tablets, lessons, stats and achievements
 - [x] Six languages, including right-to-left Arabic
-- [x] Play with friends: rooms with codes and links, reconnects, bots in empty seats
+- [x] Play with friends: rooms with codes and links, chat, reconnects, bots in empty seats
 - [x] AWS deployment as code: CloudFront, API Gateway WebSockets, Lambda, DynamoDB, deployed by GitHub Actions ([guide](docs/DEPLOY.md))
 - [x] The game live on a public address: [play it](https://d14trmss0zt5gs.cloudfront.net)
 - [ ] **Network-guided search:** the network steers the tree search, and each

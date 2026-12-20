@@ -326,6 +326,7 @@ export const de: Catalog = {
   "key.sheet": "Punkteblatt",
   "key.rules": "Regeln",
   "key.pass": "passen",
+  "key.chat": "Chat mit Freunden",
   "key.next": "nächste Runde",
   "key.close": "schließen",
 
@@ -507,6 +508,7 @@ export const de: Catalog = {
   "online.err.not_your_turn": "Du bist nicht dran.",
   "online.err.illegal": "Dieser Zug ist nicht erlaubt.",
   "online.err.too_soon": "Gib ihnen noch etwas Zeit, zurückzukommen.",
+  "online.err.too_fast": "Langsam! Warte ein paar Sekunden, bevor du wieder schreibst.",
   "online.err.busy": "Der Raum ist beschäftigt. Versuch es noch einmal.",
 };
 

@@ -139,7 +139,7 @@ export function RulesModal({ snap, onClose, onIntro }: { snap: Snapshot; onClose
         <section className="keys">
           <h3>{t("rules.keys.h")}</h3>
           <p>
-            <kbd>H</kbd> {t("key.hint")} · <kbd>S</kbd> {t("key.sheet")} · <kbd>R</kbd> {t("key.rules")} · <kbd>P</kbd> {t("key.pass")} · <kbd>Enter</kbd> {t("key.next")} · <kbd>Esc</kbd> {t("key.close")}
+            <kbd>H</kbd> {t("key.hint")} · <kbd>S</kbd> {t("key.sheet")} · <kbd>R</kbd> {t("key.rules")} · <kbd>P</kbd> {t("key.pass")} · <kbd>T</kbd> {t("key.chat")} · <kbd>Enter</kbd> {t("key.next")} · <kbd>Esc</kbd> {t("key.close")}
           </p>
         </section>
       </div>

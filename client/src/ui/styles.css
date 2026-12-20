@@ -1865,9 +1865,9 @@ b { color: var(--gold); font-weight: 700; }
 
 /* ---------- Everybody at the table, under the menu's logo ---------- */
 .seats { --face: 80px; --rim: 3.3rem; margin: 1.1rem auto 0; max-width: 500px; padding-top: 4.4rem; animation: pop-in 0.6s var(--pop) 0.35s both; }
-.seat-row { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; padding: 0 0.5rem; }
+.seats .seat-row { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; padding: 0 0.5rem; }
 /* The table's edge they sit behind: it hides their shoulders. */
-.seat-row::after { content: ""; position: absolute; z-index: 1; inset: auto 0 0; height: var(--rim); border-radius: 10px; background: var(--panel); border-top: 3px solid var(--gold-deep); box-shadow: 0 0 0 3px var(--ink), 0 8px 0 3px var(--ink), inset 0 3px 0 rgba(255, 255, 255, 0.06); pointer-events: none; }
+.seats .seat-row::after { content: ""; position: absolute; z-index: 1; inset: auto 0 0; height: var(--rim); border-radius: 10px; background: var(--panel); border-top: 3px solid var(--gold-deep); box-shadow: 0 0 0 3px var(--ink), 0 8px 0 3px var(--ink), inset 0 3px 0 rgba(255, 255, 255, 0.06); pointer-events: none; }
 .seat { position: relative; display: grid; justify-items: center; padding: 0; border: none; background: none; color: var(--paper); cursor: pointer; }
 .seat .face { position: relative; width: var(--face); height: var(--face); margin-bottom: -14px; border-radius: 7px 7px 0 0; box-shadow: 0 0 0 3px var(--ink); transition: transform 0.18s var(--pop); }
 .seat:hover .face, .seat:focus-visible .face { transform: translateY(-5px); }
@@ -1876,7 +1876,7 @@ b { color: var(--gold); font-weight: 700; }
 .seat.own .face { box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--cyan-deep); }
 .seat.unmade .no-face { animation: king-bob 1.1s steps(4) infinite alternate; }
 .seat-plate { position: relative; z-index: 2; display: grid; justify-items: center; align-content: center; gap: 0.15rem; width: 100%; height: var(--rim); padding-top: 3px; }
-.seat-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--display); font-size: 1.45rem; line-height: 1; }
+.seats .seat-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--display); font-size: 1.45rem; line-height: 1; }
 .seat-title { max-width: 100%; font-size: 0.78rem; line-height: 1.1; color: var(--muted); text-align: center; }
 .seat.own .seat-name, .seat.own .seat-title { color: var(--cyan); }
 .seat:focus-visible { outline: none; }
@@ -1921,7 +1921,7 @@ b { color: var(--gold); font-weight: 700; }
 @media (max-height: 800px) and (min-width: 861px) {
   .seats { --face: clamp(56px, 9vh, 72px); --rim: 2.9rem; margin-top: 0.7rem; padding-top: 4rem; }
   .seat .face { margin-bottom: -6px; }
-  .seat-name { font-size: 1.3rem; }
+  .seats .seat-name { font-size: 1.3rem; }
   .seat-title { font-size: 0.72rem; }
   .seat-speech { font-size: 1.15rem; }
   .seat-bio { margin-top: 0.8rem; font-size: 0.9rem; }
@@ -1935,16 +1935,16 @@ b { color: var(--gold); font-weight: 700; }
 /* Big screens: bigger faces. */
 @media (min-height: 940px) and (min-width: 1400px) {
   .seats { --face: 100px; --rim: 3.6rem; max-width: 600px; padding-top: 4.8rem; }
-  .seat-name { font-size: 1.7rem; }
+  .seats .seat-name { font-size: 1.7rem; }
   .seat-title { font-size: 0.9rem; }
   .seat-speech { font-size: 1.45rem; max-width: 16rem; }
 }
 /* Phones: right under the logo, before the menu. */
 @media (max-width: 860px) {
   .seats { --face: clamp(52px, 15vw, 72px); --rim: 2.4rem; margin-top: 0.4rem; padding-top: 4rem; }
-  .seat-row { gap: 0.35rem; padding: 0 0.3rem; }
+  .seats .seat-row { gap: 0.35rem; padding: 0 0.3rem; }
   .seat .face { margin-bottom: -5px; }
-  .seat-name { font-size: 1.2rem; }
+  .seats .seat-name { font-size: 1.2rem; }
   .seat-title { display: none; }
   .seat.unmade .seat-name { display: none; }
   .seat.unmade .seat-title { display: block; font-size: 0.72rem; }
@@ -2405,3 +2405,50 @@ b { color: var(--gold); font-weight: 700; }
 @media (max-width: 860px) {
   .menu.fresh .release.stamp { inset-inline-end: auto; left: calc(50% + 2.3rem); top: 0; bottom: auto; transform: rotate(4deg); }
 }
+
+/* ---------- The chat between friends ---------- */
+.chat-box { display: grid; gap: 0.6rem; min-height: 0; grid-template-rows: minmax(0, 1fr) auto; }
+.chat-log { display: flex; flex-direction: column; gap: 0.3rem; margin: 0; padding: 0.6rem; list-style: none; overflow-y: auto; overscroll-behavior: contain; background: var(--ink); border-radius: 7px; box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.5), 0 0 0 2px var(--edge); scrollbar-color: var(--edge) var(--ink); scrollbar-width: thin; }
+.chat-empty { margin: auto; padding: 0.4rem; color: #b9b1e6; font-size: 0.9rem; text-align: center; }
+/* Friends write on paper, like the bubbles at the table; we write on blue. */
+.chat-line { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 0.15rem 0.45rem; max-width: 88%; align-self: flex-start; }
+.chat-line:not(.same) { margin-top: 0.35rem; }
+.chat-line:first-child { margin-top: 0; }
+.chat-line .face { border-radius: 3px; }
+.chat-line .no-face { font-size: 1rem; }
+.chat-line b { font-size: 0.8rem; font-weight: 700; color: #cfc9f2; }
+.chat-line > span[dir] { grid-column: 1 / -1; padding: 0.25rem 0.6rem 0.35rem; border-radius: 7px; background: var(--paper); color: var(--ink); font-size: 1rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; overflow: hidden; }
+.chat-line.mine { align-self: flex-end; justify-items: end; }
+.chat-line.mine > span[dir] { background: #17627f; color: #fff; }
+.chat-line.waiting > span[dir] { opacity: 0.7; }
+.chat-line small { grid-column: 1 / -1; color: #b9b1e6; font-size: 0.75rem; }
+.chat-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; }
+/* At least 16px: below that, an iPhone zooms the page in when the field is tapped. */
+.chat-form input { width: 100%; min-width: 0; padding: 0.45rem 0.65rem 0.5rem; border: none; border-radius: 7px; background: var(--ink); box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.5), 0 0 0 2px var(--edge); color: var(--paper); font-family: var(--ui); font-size: max(16px, 1rem); font-weight: 600; }
+.chat-form input::placeholder { color: #a49bd6; opacity: 1; }
+.chat-form input:focus { outline: none; box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.5), 0 0 0 2px var(--cyan); }
+.chat-form .btn { font-size: 1.2rem; padding: 0.25rem 0.8rem 0.35rem; }
+
+.lobby-chat { margin: 0 0 1.3rem; }
+.lobby-chat > .label { display: block; margin-bottom: 0.45rem; font-weight: 700; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lobby-chat .chat-log { height: 9.5rem; }
+.lobby-chat > .chat-empty { margin: 0; text-align: start; padding: 0; }
+
+.chat-btn { position: relative; }
+.btn.chat-btn { display: inline-flex; align-items: center; gap: 0.5rem; }
+.chat-btn[aria-expanded="true"] { background: var(--edge); }
+.chat-count { position: absolute; top: -8px; inset-inline-end: -8px; min-width: 20px; padding: 0 4px; border-radius: 6px; background: var(--cyan); color: var(--ink); box-shadow: 0 0 0 2px var(--ink); font-family: var(--display); font-style: normal; font-size: 1.1rem; line-height: 18px; text-align: center; animation: pop-in 0.35s var(--pop) both; }
+
+/* Over a match: under the bar, above even the final screen. */
+.chat-panel { position: fixed; z-index: 46; top: calc(var(--topbar-h) + 12px); inset-inline-end: 14px; display: grid; grid-template-rows: auto auto minmax(0, 1fr); width: min(340px, calc(100vw - 28px)); height: min(380px, calc(100dvh - var(--topbar-h) - 26px)); padding: 0.7rem 0.8rem 0.85rem; animation: pop-in 0.25s var(--pop) both; }
+.chat-panel header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.55rem; }
+.chat-panel h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.6rem; line-height: 1; color: #fff; }
+.chat-panel .chat-box { grid-row: 3; }
+.chat-offline { grid-row: 2; margin: 0 0 0.5rem; color: var(--gold); font-size: 0.85rem; font-weight: 700; }
+/* Upright phones: the hand and the player's own plate stay in sight. */
+@media (max-width: 520px) { .chat-panel { height: min(46dvh, 340px); } }
+
+.react-more { display: flex; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+/* Between two games the dark veil hides the bar, so the button is on the panel. */
+.result { position: relative; }
+.result > .chat-btn { position: absolute; top: 0.9rem; inset-inline-end: 0.9rem; }

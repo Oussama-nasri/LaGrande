@@ -150,6 +150,7 @@ export type ClientMsg =
   | { type: "join"; room: string; name: string; face: string }
   | { type: "face"; face: string }
   | { type: "react"; react: number }
+  | { type: "say"; text: string }
   | { type: "rejoin"; room: string; token: string }
   | { type: "start"; quick: boolean }
   | { type: "act"; action: Action }
@@ -174,6 +175,16 @@ export interface SeatInfo {
   standin: boolean;
 }
 
+/** A message between friends, as the room keeps it. */
+export interface ChatLine {
+  seat: Seat;
+  /** The writer's name then: before the match, seats change hands. */
+  name: string;
+  text: string;
+  /** When the server got it (ms). */
+  at: number;
+}
+
 export interface RoomInfo {
   room: string;
   you: Seat;
@@ -194,6 +205,7 @@ export type ErrorCode =
   | "not_your_turn"
   | "illegal"
   | "too_soon"
+  | "too_fast"
   | "busy";
 
 export type ServerMsg =
@@ -205,6 +217,8 @@ export type ServerMsg =
   | { type: "hint"; action: Action }
   | { type: "history"; deals: DealSummary[] }
   | { type: "react"; seat: Seat; react: number }
+  | ({ type: "say" } & ChatLine)
+  | { type: "chat"; lines: ChatLine[] }
   | { type: "left" }
   | { type: "pong" }
   | { type: "error"; code: ErrorCode; message: string };

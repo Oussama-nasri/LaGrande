@@ -329,6 +329,7 @@ export const en = {
   "key.sheet": "score sheet",
   "key.rules": "rules",
   "key.pass": "pass",
+  "key.chat": "chat with friends",
   "key.next": "next deal",
   "key.close": "close",
 
@@ -513,6 +514,7 @@ export const en = {
   "online.err.not_your_turn": "It is not your turn.",
   "online.err.illegal": "That move is not allowed.",
   "online.err.too_soon": "Give them a little longer to come back.",
+  "online.err.too_fast": "Easy! Wait a few seconds before writing again.",
   "online.err.busy": "The room is busy. Try again.",
 };
 

@@ -327,6 +327,7 @@ export const fr: Catalog = {
   "key.sheet": "feuille de marque",
   "key.rules": "règles",
   "key.pass": "passer",
+  "key.chat": "discuter entre amis",
   "key.next": "donne suivante",
   "key.close": "fermer",
 
@@ -508,6 +509,7 @@ export const fr: Catalog = {
   "online.err.not_your_turn": "Ce n'est pas ton tour.",
   "online.err.illegal": "Ce coup n'est pas permis.",
   "online.err.too_soon": "Laisse-lui encore un peu de temps pour revenir.",
+  "online.err.too_fast": "Doucement ! Attends quelques secondes avant d'écrire à nouveau.",
   "online.err.busy": "La salle est occupée. Réessaie.",
 };
 

@@ -3,6 +3,7 @@
 import { EngineClient } from "../engine/client";
 import { OnlineClient, loadServerConfig, serverUrl, type Link } from "../engine/online";
 import type {
+  ChatLine,
   Draw,
   Action,
   Card,
@@ -119,7 +120,24 @@ export interface OnlineView {
   code: string;
   /** A request on its way, so its button can wait. */
   pending: "create" | "join" | "rejoin" | null;
+  /** What was written in the room, oldest first. */
+  chat: ChatLine[];
+  /** Our own messages the server has not confirmed yet. */
+  waiting: string[];
+  /** Messages that came while the chat was closed. */
+  unread: number;
+  /** The chat is open over a match (in the waiting room it always shows). */
+  chatOpen: boolean;
 }
+
+/** Longest message, as on the server. */
+export const MAX_TEXT = 140;
+/** Messages kept on the page. */
+const CHAT_SHOWN = 60;
+/** This many messages in this time (ms); the server allows one more. */
+const CHAT_BURST = 5, CHAT_WINDOW_MS = 10_000;
+/** A bubble has room for this many characters; the chat has the rest. */
+const BUBBLE_TEXT = 80;
 
 export interface Banner {
   id: number;
@@ -401,8 +419,13 @@ export class Controller {
       return;
     }
     const text = reactWords().lines[LINES.indexOf(id)];
+    this.bubble(seat, text, 1600 + text.length * 50);
+  }
+
+  /** Words by a player's plate, in a voice of its own. A new bubble replaces their last one. */
+  private bubble(seat: Seat, text: string, duration: number) {
+    const rate = 0.85 + seat * 0.14;
     const key = ++this.reactionId;
-    const duration = 1600 + text.length * 50;
     for (let i = 0; i < 2; i++) setTimeout(() => play("click", { rate: rate * (0.94 + Math.random() * 0.14), volume: 0.4 }), i * 85);
     const bubble: Speech = { seat, text, id: key, duration, spot: this.table.speechSpot(seat) };
     this.set({ reactions: [...this.snap.reactions.filter((r) => r.seat !== seat), bubble] });
@@ -410,6 +433,75 @@ export class Controller {
       if (this.snap.reactions.some((r) => r.id === key)) this.set({ reactions: this.snap.reactions.filter((r) => r.id !== key) });
     }, duration);
   }
+
+  // ---------- the chat between friends (online rooms) ----------
+
+  /** When our last messages went (ms), to stop a flood before the server does. */
+  private said: number[] = [];
+
+  /** The chat is in front of the player, so nothing in it is new to them. */
+  private get reading(): boolean {
+    return this.snap.screen === "online" || !!this.snap.online?.chatOpen;
+  }
+
+  toggleChat(open = !this.snap.online?.chatOpen) {
+    const online = this.snap.online;
+    if (!online?.room || open === online.chatOpen) return;
+    play("click", { rate: open ? 1.2 : 0.9, volume: 0.4 });
+    // The bubbles say what the open chat already shows.
+    if (open) this.set({ reacting: null, reactions: [] });
+    this.patchOnline({ chatOpen: open, unread: 0 });
+  }
+
+  /** Sends a message. False when it stays in the field: empty, or too many at once. */
+  sendChat(draft: string): boolean {
+    const text = draft.replace(/\s+/g, " ").trim().slice(0, MAX_TEXT);
+    const online = this.snap.online;
+    if (!text || !this.online || !online?.room) return false;
+    const now = Date.now();
+    this.said = this.said.filter((at) => now - at < CHAT_WINDOW_MS);
+    if (this.said.length >= CHAT_BURST || online.waiting.length >= CHAT_BURST) {
+      this.toast(t("online.err.too_fast"));
+      return false;
+    }
+    this.said.push(now);
+    this.patchOnline({ waiting: [...online.waiting, text] });
+    // Without a connection it waits for the one that takes our seat back (see `catchUp`).
+    if (online.link === "open" && online.pending !== "rejoin") this.online.send({ type: "say", text });
+    return true;
+  }
+
+  /** A message from the server: ours has arrived, or a friend wrote. */
+  private heard(line: ChatLine) {
+    const online = this.snap.online;
+    if (!online) return;
+    const mine = line.seat === this.me;
+    this.patchOnline({
+      chat: [...online.chat, line].slice(-CHAT_SHOWN),
+      waiting: mine ? online.waiting.slice(1) : online.waiting,
+      unread: mine || this.reading ? online.unread : online.unread + 1,
+    });
+    if (mine) return;
+    if (this.snap.screen === "game" && !this.reading) {
+      const letters = [...line.text];
+      const text = letters.length > BUBBLE_TEXT ? `${letters.slice(0, BUBBLE_TEXT - 1).join("").trimEnd()}…` : line.text;
+      this.bubble(line.seat, text, 2200 + text.length * 60);
+    } else play("click", { rate: 0.85 + line.seat * 0.14, volume: 0.35 });
+  }
+
+  /** Back in our seat: what was written meanwhile, and our own messages that never left. */
+  private catchUp(lines: ChatLine[]) {
+    const online = this.snap.online;
+    if (!online) return;
+    const last = online.chat.at(-1)?.at;
+    const missed = last === undefined ? [] : lines.filter((l) => l.at > last);
+    const waiting = [...online.waiting];
+    for (const l of missed) if (l.seat === this.me && l.text === waiting[0]) waiting.shift();
+    const unread = this.reading ? 0 : online.unread + missed.filter((l) => l.seat !== this.me).length;
+    this.patchOnline({ chat: lines, waiting, unread });
+    for (const text of waiting) this.online?.send({ type: "say", text });
+  }
+
   private online: OnlineClient | null = null;
   /** Steps from the server not animated yet, and the loop waiting for one. */
   private inbox: ServerMsg[] = [];
@@ -1572,7 +1664,7 @@ export class Controller {
       screen: "online",
       night: null,
       after: null,
-      online: { link: "connecting", room: null, receivedAt: 0, code, pending: loadSession() ? "rejoin" : null },
+      online: { link: "connecting", room: null, receivedAt: 0, code, pending: loadSession() ? "rejoin" : null, chat: [], waiting: [], unread: 0, chatOpen: false },
       state: null,
       dealResult: null,
       matchEnd: null,
@@ -1722,8 +1814,10 @@ export class Controller {
           this.runToken++;
           this.leaveTable();
           this.set({ screen: "online", state: null, matchEnd: null, dealResult: null, me: 0 });
-          this.patchOnline({ room: null, pending: null, code: "" });
+          this.patchOnline({ room: null, pending: null, code: "", chat: [], waiting: [], unread: 0, chatOpen: false });
         } else this.patchOnline({ pending: null });
+        // A message the server refused is not waiting any more.
+        if (msg.code === "too_fast" || (msg.code === "busy" && !this.awaitingMine)) this.patchOnline({ waiting: this.snap.online?.waiting.slice(1) ?? [] });
         if (this.awaitingMine) {
           this.awaitingMine = false;
           this.nudge();
@@ -1733,6 +1827,14 @@ export class Controller {
       }
       case "react":
         this.showReaction(msg.seat, msg.react);
+        return;
+      case "say": {
+        const { type: _, ...line } = msg;
+        this.heard(line);
+        return;
+      }
+      case "chat":
+        this.catchUp(msg.lines);
         return;
       case "pong":
         return;

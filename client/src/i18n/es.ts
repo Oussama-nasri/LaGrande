@@ -325,6 +325,7 @@ export const es: Catalog = {
   "key.sheet": "hoja de puntos",
   "key.rules": "reglas",
   "key.pass": "pasar",
+  "key.chat": "chat con amigos",
   "key.next": "siguiente reparto",
   "key.close": "cerrar",
 
@@ -506,6 +507,7 @@ export const es: Catalog = {
   "online.err.not_your_turn": "No es tu turno.",
   "online.err.illegal": "Esa jugada no está permitida.",
   "online.err.too_soon": "Dale un poco más de tiempo para volver.",
+  "online.err.too_fast": "¡Calma! Espera unos segundos antes de escribir otra vez.",
   "online.err.busy": "La sala está ocupada. Inténtalo de nuevo.",
 };
 

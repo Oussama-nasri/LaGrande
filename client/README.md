@@ -283,6 +283,20 @@ read each other. The list is in `game/reactions.ts`: numbers are kept forever,
 new ones go at the end, under the server's limit of 32. One reaction a second at
 most: the browser waits, and the server drops quicker ones.
 
+## Chat between friends
+
+`ui/chat.tsx` shows the same messages in three places: in the waiting room,
+under the top bar during a match (its button or the T key; also on the result
+panel, where the veil hides the bar), and on the final screen. Its words are in
+`i18n/chat.ts`. While it is closed, a friend's message also goes in a bubble by
+their plate, cut at 80 characters, and the button counts what is unread.
+
+The logic is in `game/controller.ts` (`sendChat`, `heard`, `catchUp`). A message
+shows as "sending…" until the server sends it back. One written without a
+connection waits, and goes out once the server has given the seat back and sent
+the room's last messages, so it is neither lost nor sent twice. Messages are
+shown as plain text, each in its own reading direction.
+
 The face is saved and sent to friends as a short code, one character per part
 (`encode`/`decode`). Add new choices at the end of a list and new parts at the
 end of `PARTS`, or old codes will show somebody else. If choices must go, raise
@@ -359,8 +373,8 @@ client/
     │   └── weather.ts         what drifts in the air: petals, embers, coins, fog lights
     ├── audio/sound.ts         Howler.js sound effects
     ├── audio/music.ts         the background music, made in the browser
-    ├── i18n/                  the six languages; talk.ts holds the rivals' lines, face.ts the face maker's words, setup.ts the first screen's, basics.ts the basics and the word list, order.ts the story of the card order, hello.ts its welcome, chapters.ts its four parts
-    └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), react.tsx (reactions online), setup.tsx (make it yours, on the first visit), warmup.tsx (the introduction: its order, duels and first tricks), hello.tsx (the welcome), chapters.tsx (the opening of each part), basics.tsx (the table, the goal, the words), order.tsx (the order of the cards), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
+    ├── i18n/                  the six languages; talk.ts holds the rivals' lines, chat.ts the chat's words, face.ts the face maker's words, setup.ts the first screen's, basics.ts the basics and the word list, order.ts the story of the card order, hello.ts its welcome, chapters.ts its four parts
+    └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), react.tsx (reactions online), chat.tsx (messages online), setup.tsx (make it yours, on the first visit), warmup.tsx (the introduction: its order, duels and first tricks), hello.tsx (the welcome), chapters.tsx (the opening of each part), basics.tsx (the table, the goal, the words), order.tsx (the order of the cards), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
 ```
 
 **One protocol.** The engine speaks JSON: `{"cmd":"act","action":{…}}` in,
@@ -384,4 +398,4 @@ by rendering the engine's own view.
 
 ## Keys
 
-`H` hint · `S` score sheet · `R` rules · `P` pass (Jack's Ladder) · `E` reactions (online) · `Enter` next deal · `Esc` close
+`H` hint · `S` score sheet · `R` rules · `P` pass (Jack's Ladder) · `E` reactions (online) · `T` chat (online) · `Enter` next deal · `Esc` close

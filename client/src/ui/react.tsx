@@ -4,12 +4,13 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import type { Speech } from "../game/controller";
 import { GESTURES, LINES, REACTIONS } from "../game/reactions";
 import { reactWords } from "../i18n/react";
+import { chatWords } from "../i18n/chat";
 import { play } from "../audio/sound";
 import { Face } from "./faces";
 
 const EDGE = 8, WIDTH = 304;
 
-export function ReactionPicker({ spot, face, onPick, onFace, onClose }: { spot: Speech["spot"]; face: string | null; onPick: (id: number) => void; onFace: () => void; onClose: () => void }) {
+export function ReactionPicker({ spot, face, onPick, onFace, onChat, onClose }: { spot: Speech["spot"]; face: string | null; onPick: (id: number) => void; onFace: () => void; onChat: () => void; onClose: () => void }) {
   const words = reactWords();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -48,9 +49,10 @@ export function ReactionPicker({ spot, face, onPick, onFace, onClose }: { spot: 
           </button>
         ))}
       </div>
-      <button className="react-own" onClick={onFace}>
-        {face ? words.change : words.make}
-      </button>
+      <div className="react-more">
+        <button className="react-own" onClick={onChat}>{chatWords().write}</button>
+        <button className="react-own" onClick={onFace}>{face ? words.change : words.make}</button>
+      </div>
     </div>
   );
 }

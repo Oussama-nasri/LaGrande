@@ -170,6 +170,13 @@ code or link, up to three friends join, and bots take the empty seats.
 - **Reactions:** a player's gesture or short line is a number below 32, passed
   to the others in the room and never stored. The browsers hold the words, in
   every language. The server keeps one per player per second.
+- **Chat:** a message (`say`) goes to everyone in the room, the writer included,
+  so all screens show the same order and the writer's browser knows it arrived.
+  The server puts it on one line of at most 140 characters, drops control
+  characters, and takes 6 messages per player in 10 seconds (the browser stops
+  at 5). The room keeps the last 30 for players who join late or reconnect, and
+  they are deleted with it: when everyone has left, or after 24 hours.
+  Nobody filters the words. Rooms are private to those who have the code.
 - **Pacing:** the server plays bots at once, and each browser animates the
   steps at its own speed. No timers run on the server.
 - **Protocol:** `protocol.rs`, mirrored in `client/src/engine/protocol.ts`.

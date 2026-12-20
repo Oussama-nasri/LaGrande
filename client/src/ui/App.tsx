@@ -17,6 +17,7 @@ import { Warmup } from "./warmup";
 import { NightPanel } from "./owl";
 import { SpeechBubble } from "./rivals";
 import { ReactionPicker } from "./react";
+import { ChatButton, ChatPanel } from "./chat";
 import { FaceMaker } from "./facemaker";
 import { Face } from "./faces";
 import { play } from "../audio/sound";
@@ -42,7 +43,7 @@ export function App({ controller }: { controller: Controller }) {
 
   const closeReactions = useCallback(() => controller.closeReactions(), [controller]);
 
-  // Keyboard: H hint, S scores, R rules, E reactions (online), Esc closes, Enter continues.
+  // Keyboard: H hint, S scores, R rules, E reactions and T chat (online), Esc closes, Enter continues.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return;
@@ -63,6 +64,11 @@ export function App({ controller }: { controller: Controller }) {
       if (e.key === "s" || e.key === "S") setModal((m) => (m === "scores" ? null : "scores"));
       if (e.key === "r" || e.key === "R") setModal((m) => (m === "rules" ? null : "rules"));
       if (e.key === "e" || e.key === "E") controller.toggleReactions();
+      if ((e.key === "t" || e.key === "T") && !e.ctrlKey && !e.metaKey) {
+        // The letter itself must not land in the field that opens.
+        e.preventDefault();
+        controller.toggleChat();
+      }
       // Enter on one of the owl's buttons presses that button instead.
       if (e.key === "Enter" && snap.dealResult && !document.activeElement?.closest(".owl-card")) controller.continueDeal();
       if ((e.key === "p" || e.key === "P") && snap.passing) controller.pass();
@@ -182,6 +188,7 @@ export function App({ controller }: { controller: Controller }) {
               <button className="chip info" onClick={() => controller.hint()} disabled={snap.busy || snap.state?.current_player !== snap.me} title={t("bar.hintTitle")}>
                 {t("bar.hint")}
               </button>
+              <ChatButton controller={controller} snap={snap} />
               <button className="chip icon bar-more" onClick={() => setMore((m) => !m)} aria-expanded={more} aria-label={t("bar.more")}>
                 <Burger />
               </button>
@@ -246,8 +253,9 @@ export function App({ controller }: { controller: Controller }) {
       {snap.speech && snap.screen === "game" && <SpeechBubble key={snap.speech.id} speech={snap.speech} />}
       {snap.screen === "game" && snap.reactions.map((r) => <SpeechBubble key={r.id} speech={r} />)}
       {snap.reacting && snap.screen === "game" && (
-        <ReactionPicker spot={snap.reacting} face={snap.settings.face || null} onPick={(id) => controller.react(id)} onFace={() => controller.askFace()} onClose={closeReactions} />
+        <ReactionPicker spot={snap.reacting} face={snap.settings.face || null} onPick={(id) => controller.react(id)} onFace={() => controller.askFace()} onChat={() => { controller.closeReactions(); controller.toggleChat(true); }} onClose={closeReactions} />
       )}
+      {snap.online?.chatOpen && snap.screen === "game" && <ChatPanel controller={controller} online={snap.online} />}
 
       {snap.notice && (snap.screen === "game" || snap.screen === "lesson") && (
         <div className="notice" key={snap.notice.id} role="status" style={{ animationDuration: `${snap.notice.duration}ms` }}>

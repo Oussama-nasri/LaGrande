@@ -518,3 +518,125 @@ fn reactions_reach_the_others_but_not_too_often() {
     let got = h.send("z", json!({ "type": "react", "react": 1 }));
     assert_eq!(error_code(&got), Some(ErrorCode::NotInRoom));
 }
+
+/// The messages `conn` got one by one, as (seat, name, text).
+fn said(h: &mut Harness, conn: &str) -> Vec<(u8, String, String)> {
+    h.take(conn)
+        .into_iter()
+        .filter_map(|m| match m {
+            ServerMsg::Say(l) => Some((l.seat as u8, l.name, l.text)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The texts of the chat sent to somebody who has just taken a seat.
+fn chat_so_far(msgs: &[ServerMsg]) -> Option<Vec<String>> {
+    msgs.iter().find_map(|m| match m {
+        ServerMsg::Chat { lines } => Some(lines.iter().map(|l| l.text.clone()).collect()),
+        _ => None,
+    })
+}
+
+#[test]
+fn messages_reach_everyone_in_the_room_and_nobody_else() {
+    let mut h = Harness::new();
+    let (room, _) = h.create("a", "Ana");
+    h.send("b", json!({ "type": "join", "room": room, "name": "Bo" }));
+    h.create("x", "Xi");
+    for conn in ["a", "b", "x"] {
+        h.take(conn);
+    }
+    // The writer hears it back: that is how their browser knows it arrived.
+    h.send(
+        "b",
+        json!({ "type": "say", "text": "  مرحبا \n you\u{202E} 👋🏽 " }),
+    );
+    let line = (1, "Bo".to_string(), "مرحبا you 👋🏽".to_string());
+    let heard = said(&mut h, "a");
+    assert_eq!(heard, said(&mut h, "b"));
+    assert_eq!(heard, [line]);
+    assert!(said(&mut h, "x").is_empty());
+    // Long messages are cut, empty ones refused.
+    h.send("a", json!({ "type": "say", "text": "é".repeat(500) }));
+    assert_eq!(said(&mut h, "b")[0].2.chars().count(), 140);
+    let got = h.send("a", json!({ "type": "say", "text": " \n\u{202E} " }));
+    assert_eq!(error_code(&got), Some(ErrorCode::BadRequest));
+    assert!(said(&mut h, "b").is_empty());
+    // Outside a room there is nobody to write to.
+    let got = h.send("z", json!({ "type": "say", "text": "hi" }));
+    assert_eq!(error_code(&got), Some(ErrorCode::NotInRoom));
+}
+
+#[test]
+fn a_flood_of_messages_is_stopped() {
+    let mut h = Harness::new();
+    let (room, _) = h.create("a", "Ana");
+    h.send("b", json!({ "type": "join", "room": room, "name": "Bo" }));
+    h.take("a");
+    let mut refused = 0;
+    for i in 0..10 {
+        let got = h.send("b", json!({ "type": "say", "text": format!("{i}") }));
+        refused += (error_code(&got) == Some(ErrorCode::TooFast)) as usize;
+    }
+    assert_eq!(refused, 4);
+    assert_eq!(said(&mut h, "a").len(), 6);
+    // The others can still write, and so can they, a little later.
+    assert_eq!(
+        error_code(&h.send("a", json!({ "type": "say", "text": "stop" }))),
+        None
+    );
+    h.now += 10_000;
+    assert_eq!(
+        error_code(&h.send("b", json!({ "type": "say", "text": "sorry" }))),
+        None
+    );
+}
+
+#[test]
+fn the_chat_is_there_after_a_reload_and_goes_with_the_room() {
+    let mut h = Harness::new();
+    let (room, _) = h.create("a", "Ana");
+    let got = h.send("b", json!({ "type": "join", "room": room, "name": "Bo" }));
+    assert_eq!(chat_so_far(&got), Some(vec![]));
+    let token = match &got[0] {
+        ServerMsg::Joined { token, .. } => token.clone(),
+        other => panic!("expected joined, got {other:?}"),
+    };
+    h.send("a", json!({ "type": "start", "quick": true }));
+    h.send("a", json!({ "type": "say", "text": "one" }));
+    h.drop_conn("b");
+    h.send("a", json!({ "type": "say", "text": "two" }));
+    let got = h.send(
+        "b2",
+        json!({ "type": "rejoin", "room": room, "token": token }),
+    );
+    assert_eq!(chat_so_far(&got), Some(vec!["one".into(), "two".into()]));
+    // Only the last thirty are kept.
+    for i in 0..40 {
+        h.now += 5_000;
+        h.send("a", json!({ "type": "say", "text": format!("{i}") }));
+    }
+    h.drop_conn("b2");
+    let got = h.send(
+        "b3",
+        json!({ "type": "rejoin", "room": room, "token": token }),
+    );
+    let lines = chat_so_far(&got).unwrap();
+    assert_eq!((lines.len(), lines[0].as_str()), (30, "10"));
+    // Everyone leaves: the room and what was said in it are gone.
+    h.send("a", json!({ "type": "leave" }));
+    h.send("b3", json!({ "type": "leave" }));
+    assert_eq!(h.store.rooms(), 0);
+}
+
+#[test]
+fn rooms_saved_before_there_was_a_chat_still_load() {
+    let (room, _) =
+        lagrande_server::room::Room::create("ABCDE".into(), "Ana", "", &"a".into(), "t".into(), 1)
+            .unwrap();
+    let mut old = serde_json::to_value(&room).unwrap();
+    old.as_object_mut().unwrap().remove("chat");
+    let back: lagrande_server::room::Room = serde_json::from_value(old).unwrap();
+    assert_eq!(back, room);
+}

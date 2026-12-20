@@ -331,6 +331,7 @@ export const ar: Catalog = {
   "key.sheet": "ورقة النقاط",
   "key.rules": "القواعد",
   "key.pass": "تمرير",
+  "key.chat": "الدردشة مع الأصدقاء",
   "key.next": "التوزيعة التالية",
   "key.close": "إغلاق",
 
@@ -512,6 +513,7 @@ export const ar: Catalog = {
   "online.err.not_your_turn": "ليس دورك.",
   "online.err.illegal": "هذه الحركة غير مسموحة.",
   "online.err.too_soon": "امنح اللاعب وقتاً أطول قليلاً للعودة.",
+  "online.err.too_fast": "مهلاً! انتظر بضع ثوانٍ قبل الكتابة مجدداً.",
   "online.err.busy": "الغرفة مشغولة. أعد المحاولة.",
 };
 

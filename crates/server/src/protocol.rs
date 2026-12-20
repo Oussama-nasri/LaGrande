@@ -34,6 +34,8 @@ pub enum ClientMsg {
     /// to see. Only the number travels: each browser knows the words in its
     /// own language (see [`crate::room::REACTIONS`]).
     React { react: u8 },
+    /// Writes to everyone in the room (see [`crate::room::Room::say`]).
+    Say { text: String },
     /// Takes back a seat after a lost connection or a page reload.
     Rejoin { room: String, token: String },
     /// The host starts the match (or a rematch). Empty seats get bots.
@@ -95,6 +97,13 @@ pub enum ServerMsg {
         seat: Seat,
         react: u8,
     },
+    /// A player wrote something. The writer gets it too: that is how their
+    /// browser knows it arrived.
+    Say(ChatLine),
+    /// What was written so far, for a player who joins or comes back.
+    Chat {
+        lines: Vec<ChatLine>,
+    },
     /// The sender left the room.
     Left,
     Pong,
@@ -110,6 +119,16 @@ pub struct GameState {
     pub view: PlayerView,
     pub current_player: Option<Seat>,
     pub finished: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct ChatLine {
+    pub seat: Seat,
+    /// The writer's name then: before the match, seats change hands.
+    pub name: String,
+    pub text: String,
+    /// When the server got it (ms).
+    pub at: u64,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -160,6 +179,7 @@ pub enum ErrorCode {
     NotYourTurn,
     Illegal,
     TooSoon,
+    TooFast,
     Busy,
 }
 
