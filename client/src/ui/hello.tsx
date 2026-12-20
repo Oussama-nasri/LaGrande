@@ -73,7 +73,7 @@ export function Hello({ snap, onDone }: { snap: Snapshot; onDone: () => void }) 
           })}
         </div>
         <ul className="h-facts">
-          {w.facts.map((fact, i) => <li key={i}>{icons[i]}<span><Rich text={fact} /></span></li>)}
+          {w.facts.map((fact, i) => <li key={i}>{icons[i]}<span><Rich text={fact} terms /></span></li>)}
         </ul>
       </div>
     </Frame>

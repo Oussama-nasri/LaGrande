@@ -6,6 +6,7 @@ import { LESSONS } from "../game/lessons";
 import { cardLabel } from "../game/cards";
 import type { Contract } from "../engine/protocol";
 import { gameName, localLesson, t } from "../i18n";
+import { Words } from "../i18n/Rich";
 import { PixelArt, Spark } from "./icons";
 import type { ReactNode } from "react";
 
@@ -84,12 +85,14 @@ export function DealAdvice({ controller, advice, points, contract }: { controlle
             </>
           )}
         >
-          {moment.took.length
-            ? t("owl.moment", cardLabel(moment.card), moment.took.map(cardLabel).join(" "), cardLabel(moment.alt))
-            : t("owl.momentRound", cardLabel(moment.card), moment.points, cardLabel(moment.alt))}
+          <Words
+            text={moment.took.length
+              ? t("owl.moment", cardLabel(moment.card), moment.took.map(cardLabel).join(" "), cardLabel(moment.alt))
+              : t("owl.momentRound", cardLabel(moment.card), moment.points, cardLabel(moment.alt))}
+          />
         </Says>
       ) : drill ? (
-        <Says actions={<Drill controller={controller} id={drill} primary />}>{why(drill, contract)}</Says>
+        <Says actions={<Drill controller={controller} id={drill} primary />}><Words text={why(drill, contract)} /></Says>
       ) : null}
     </div>
   );
@@ -122,7 +125,7 @@ export function OwlOffer({ controller, snap, stars = true }: { controller: Contr
   const { duels } = snap.coach;
   return (
     <Says actions={lesson && <Drill controller={controller} id={lesson.id} primary />}>
-      {lesson ? (lesson.needed ? why(lesson.id, null) : t("owl.next", lessonTitle(lesson.id))) : next ? t("owl.mission", mission(next)) : t("owl.all")}
+      <Words text={lesson ? (lesson.needed ? why(lesson.id, null) : t("owl.next", lessonTitle(lesson.id))) : next ? t("owl.mission", mission(next)) : t("owl.all")} />
       {stars && <Stars coach={snap.coach} done={snap.lessonsDone} />}
       {duels.played > 0 && stars && <small className="owl-tally">{t("ai.tally", duels.held, duels.played)}</small>}
       {/* Phones show the stars as a count, on one line. */}
@@ -137,7 +140,7 @@ export function IntroGoal({ controller, snap, contract }: { controller: Controll
   const offer = !snap.lessonsDone.includes(id);
   return (
     <>
-      {!snap.coach.proven.includes(id) && <p className="intro-goal"><Spark size={7} /> {mission(id)}</p>}
+      {!snap.coach.proven.includes(id) && <p className="intro-goal"><Spark size={7} /> <Words text={mission(id)} /></p>}
       {offer && <button className="link-btn intro-try" onClick={() => void controller.practise(id)}>{t("intro.try")}</button>}
     </>
   );

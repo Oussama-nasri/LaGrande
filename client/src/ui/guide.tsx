@@ -2,6 +2,7 @@
 // endings, which lead straight to a first quick match.
 import type { Controller, Snapshot } from "../game/controller";
 import { t } from "../i18n";
+import { Words } from "../i18n/Rich";
 import { cardImage } from "../table/cardArt";
 import { StrengthLine, Tip } from "./aids";
 import { Spark } from "./icons";
@@ -45,7 +46,7 @@ export function Guide({ controller, snap }: { controller: Controller; snap: Snap
               <Sticker id={guide.stage === "won" ? "king" : "potato"} size={4} />
             </div>
             <h2>{guide.stage === "won" ? t("guide.won", guide.victim) : t("guide.stuck")}</h2>
-            <p>{guide.stage === "won" ? t("guide.wonBody") : t("guide.stuckBody")}</p>
+            <p><Words text={guide.stage === "won" ? t("guide.wonBody") : t("guide.stuckBody")} /></p>
             {snap.coach.proven.length > 0 && (
               <p className="guide-stars"><Stars coach={snap.coach} done={snap.lessonsDone} /> {t("guide.stars", snap.coach.proven.length)}</p>
             )}

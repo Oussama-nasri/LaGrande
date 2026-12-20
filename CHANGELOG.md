@@ -8,6 +8,12 @@ up for fixes, the middle one when something is added or changed, and the first
 one when something players had stops working. While the game is in alpha (0.x),
 the middle number covers that too.
 
+## 0.7.0 (2026-12-20)
+
+### Changed
+
+- Important words now stand out wherever the game explains something: blue for words to know, red for what costs points, green for what pays.
+
 ## 0.6.0 (2026-12-20)
 
 ### Added

@@ -10,6 +10,7 @@ import { strength, strongest, verdictOf } from "../game/aids";
 import { SUIT_SYMBOL, TRICK_ORDER, cardLabel, rankOf, suitOf } from "../game/cards";
 import { play } from "../audio/sound";
 import { t } from "../i18n";
+import { Words } from "../i18n/Rich";
 import { chapterNumber, chapterWords } from "../i18n/chapters";
 import { cardImage } from "../table/cardArt";
 import { Arrow, Ranks, Tip } from "./aids";
@@ -153,7 +154,7 @@ function Order({ onDone }: { onDone: () => void }) {
 
   return (
     <section className="w-scene">
-      <h1 className={`w-say${picked ? (right ? " good" : " bad") : ""}`} key={text} aria-live="polite">{text}</h1>
+      <h1 className={`w-say${picked ? (right ? " good" : " bad") : ""}`} key={text} aria-live="polite"><span><Words text={text} wordsOnly /></span></h1>
       {!done ? (
         <div className="w-duel" dir="ltr" key={tries}>
           {duel.map((r, k) => (
@@ -227,7 +228,7 @@ function Round({ n, snap, onDone }: { n: number; snap: Snapshot; onDone: () => v
 
   return (
     <section className="w-scene">
-      <h1 className={`w-say${picked ? (right ? " good" : " bad") : ""}`} key={text} aria-live="polite">{text}</h1>
+      <h1 className={`w-say${picked ? (right ? " good" : " bad") : ""}`} key={text} aria-live="polite"><span><Words text={text} wordsOnly /></span></h1>
       <div className="w-round">
         {cards.map((c, i) => (
           <div className={`w-seat${i < dealt ? " in" : ""}`} key={c}>
@@ -271,7 +272,7 @@ function Danger({ snap, onDone, again }: { snap: Snapshot; onDone: () => void; a
   const best = strongest(all.map((card) => ({ card })))!.card;
   return (
     <section className="w-scene">
-      <h1 className={`w-say${played ? (safe ? " good" : " bad") : ""}`} key={text} aria-live="polite">{text}</h1>
+      <h1 className={`w-say${played ? (safe ? " good" : " bad") : ""}`} key={text} aria-live="polite"><span><Words text={text} /></span></h1>
       <div className="w-round danger">
         {DANGER.trick.map((c, i) => (
           <div className="w-seat in" key={c}>

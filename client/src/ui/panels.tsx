@@ -13,6 +13,7 @@ import { play } from "../audio/sound";
 import { DealAdvice, OwlOffer } from "./owl";
 import { placeOf } from "../game/stats";
 import { gameDesc, gameName, t } from "../i18n";
+import { Words } from "../i18n/Rich";
 import { shareWords } from "../i18n/share";
 import { SharePreview, playLink } from "./share";
 
@@ -51,7 +52,7 @@ export function ContractPicker({ snap, onChoose, remaining }: { snap: Snapshot; 
               <span className="game-no">{c.index + 1}</span>
               <GameSigil id={c.id} />
               <span className="game-name">{gameName(c.id)}</span>
-              <span className="game-desc">{gameDesc(c.id)}</span>
+              <span className="game-desc"><Words text={gameDesc(c.id)} /></span>
               <span className="game-total">
                 {available ? (ladder ? t("picker.ladder") : t("picker.inPlay", c.base_total)) : t("picker.played")}
               </span>

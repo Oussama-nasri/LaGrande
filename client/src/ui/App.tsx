@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { Banner, Controller } from "../game/controller";
 import { gameName, gameShort, t } from "../i18n";
-import { Rich } from "../i18n/Rich";
+import { Rich, Words } from "../i18n/Rich";
 import { Menu } from "./Menu";
 import { GameSigil, Spark } from "./icons";
 import { NewsModal, Release } from "./release";
@@ -257,7 +257,7 @@ export function App({ controller }: { controller: Controller }) {
 
       {snap.notice && (snap.screen === "game" || snap.screen === "lesson") && (
         <div className="notice" key={snap.notice.id} role="status" style={{ animationDuration: `${snap.notice.duration}ms` }}>
-          <Spark size={10} /> {snap.notice.text} <Spark size={10} />
+          <Spark size={10} /> <span><Words text={snap.notice.text} /></span> <Spark size={10} />
         </div>
       )}
 

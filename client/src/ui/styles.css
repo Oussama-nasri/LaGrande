@@ -717,7 +717,7 @@ b { color: var(--gold); font-weight: 700; }
 .rules p { margin: 0; color: var(--paper); opacity: 0.88; }
 .marks-list { list-style: none; padding: 0; margin: 0.3rem 0 0; display: grid; gap: 0.35rem; }
 .marks-list li { display: flex; align-items: center; gap: 0.6rem; }
-.marks-list span { flex: 0 0 32px; display: flex; justify-content: center; }
+.marks-list li > span:first-child { flex: 0 0 32px; display: flex; justify-content: center; }
 .rules .keys { grid-column: 1 / -1; padding-top: 0.4rem; }
 .games-list { margin: 0; padding-inline-start: 1.3rem; color: var(--paper); opacity: 0.88; }
 .games-list li { margin-bottom: 0.25rem; }
@@ -2083,6 +2083,14 @@ b { color: var(--gold); font-weight: 700; }
 .b-pick { position: absolute; left: 50%; top: 50%; display: grid; justify-items: center; gap: 0.4rem; width: 10rem; margin-left: -5rem; translate: 0 -50%; font-family: var(--display); font-size: 1.4rem; line-height: 1; text-align: center; animation: b-pick 0.45s var(--pop) both; }
 @keyframes b-pick { from { opacity: 0; transform: translate(calc(var(--x) * 120px), calc(var(--y) * 90px)) scale(0.4); } }
 
+/* The game's words, in every text that teaches it (i18n/terms.ts). */
+.hl { font-weight: inherit; }
+.hl.term { color: var(--cyan); }
+.hl.bad { color: var(--bad); }
+.hl.good, .b-desc.paid .hl.bad { color: var(--mint); }
+.rules .hl, .guide-end p .hl { font-weight: 700; }
+/* A verdict is all green or all gold already. */
+.w-say.good .hl, .w-say.bad .hl { color: inherit; text-decoration: underline 3px; text-underline-offset: 4px; }
 .stamp { display: inline-block; margin-inline: 0.12em; padding: 0 0.32em 0.1em; border-radius: 5px; box-shadow: 0 0 0 2px var(--ink); text-shadow: none; line-height: 1.05; rotate: -1.5deg; }
 .stamp.bad, .b-say b.stamp.bad { background: #d92b4b; color: #fff; }
 .stamp.good, .b-say b.stamp.good { background: var(--mint); color: var(--ink); }
@@ -2118,7 +2126,8 @@ b { color: var(--gold); font-weight: 700; }
 .word-list { grid-column: 1 / -1; }
 .see-intro { float: inline-end; font-size: 1.15rem; padding: 0.2rem 0.8rem 0.35rem; }
 .word-list dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem 2rem; margin: 0.4rem 0 0.5rem; }
-.word-list dt { font-family: var(--display); font-size: 1.3rem; line-height: 1.1; }
+.word-list dt { font-family: var(--display); font-size: 1.3rem; line-height: 1.1; color: var(--cyan); }
+.word-list dt .hl { font-weight: 400; }
 .word-list dd { margin: 0; opacity: 0.88; }
 @media (max-width: 720px) { .word-list dl { grid-template-columns: 1fr; } }
 

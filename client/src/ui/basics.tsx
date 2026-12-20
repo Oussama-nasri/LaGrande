@@ -87,11 +87,11 @@ export function Frame({ word, say, tone = "", note, onNext, other, children }: {
     <section className="w-scene b-scene">
       <div className="b-head">
         <span className="b-word">{word}</span>
-        <h1 className={`w-say b-say ${tone}`} key={say} aria-live="polite"><span><Rich text={say} /></span></h1>
+        <h1 className={`w-say b-say ${tone}`} key={say} aria-live="polite"><span><Rich text={say} terms /></span></h1>
       </div>
       {children}
       <div className="b-foot">
-        <p className="w-note">{note && <Rich text={note} />}</p>
+        <p className="w-note">{note && <Rich text={note} terms />}</p>
         {onNext && <button className="btn primary big" autoFocus onClick={() => { play("click"); onNext(); }}>{t("warm.next")}</button>}
         {other && <button className="btn other" onClick={() => { play("click"); other.onClick(); }}>{other.label}</button>}
       </div>
@@ -244,7 +244,7 @@ function StakesScene({ snap, onDone }: SceneProps) {
           <span aria-hidden>=</span>
           <b className={`b-total now ${tone}`} key={`${id}=`} dir="auto">{t("t.pts", BEFORE + change)}</b>
         </div>
-        <p className="b-desc" key={id}><Rich text={w.lines[id]} /></p>
+        <p className={`b-desc${id === "reward" ? " paid" : ""}`} key={id}><Rich text={w.lines[id]} terms /></p>
         <div className="b-tiles four">
           {OUTCOMES.map((o, i) => (
             <button key={o.id} type="button" className={i === at ? "on" : ""} aria-pressed={i === at} onClick={() => pick(i)}>

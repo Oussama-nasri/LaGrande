@@ -3,7 +3,7 @@
 import type { Controller, Snapshot } from "../game/controller";
 import { LESSONS, type Lesson } from "../game/lessons";
 import { localLesson, t } from "../i18n";
-import { Rich } from "../i18n/Rich";
+import { Rich, Words } from "../i18n/Rich";
 import type { LessonView } from "../game/tutor";
 import { cardImage } from "../table/cardArt";
 import { GameSigil, Spark } from "./icons";
@@ -121,7 +121,7 @@ export function Coach({ controller, lesson, after: back }: { controller: Control
       </div>
       <div className="coach-main" key={`${lesson.id}-${lesson.step}-${after ? lesson.status : "go"}`}>
         <p className="coach-text">
-          {lesson.status === "success" && <Spark size={8} />} {text}
+          {lesson.status === "success" && <Spark size={8} />} {text && <Words text={text} />}
         </p>
         <div className="coach-sub">
           {lesson.nudge ? (

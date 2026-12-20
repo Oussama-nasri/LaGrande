@@ -4,7 +4,7 @@ Play La Grande in the browser against three bots. The real Rust engine runs in
 the page as WebAssembly, so the browser plays by exactly the same rules as the
 simulator and the future server. It runs offline; no server is needed.
 
-**Alpha, version 0.6.0.** The game shows both on the logo and at the table
+**Alpha, version 0.7.0.** The game shows both on the logo and at the table
 (`ui/release.tsx`). See [Versions and patch notes](#versions-and-patch-notes).
 
 ## Run it
@@ -147,6 +147,11 @@ lots of "juice") but all the art and the theme are La Grande's own.
   page, to Make it yours), and **Next** in the header returns through pages
   already seen without answering again. The words of the scenes
   (`i18n/basics.ts`) also open the rules window as a list.
+
+  **Important words have a colour** in every text that teaches the game: cyan for a
+  word to know, red for what costs points, green for what pays. `i18n/terms.ts`
+  lists them for each language; `Words` and `Rich terms` (`i18n/Rich.tsx`) draw
+  them, once per text. New texts need no marks, only one of those two.
 
   Then comes the **guided game**: one real deal of Kill the King
   (`game/guide.ts`), from a short list of deals where the player holds the K♥
@@ -390,7 +395,7 @@ client/
     │   └── weather.ts         what drifts in the air: petals, embers, coins, fog lights
     ├── audio/sound.ts         Howler.js sound effects
     ├── audio/music.ts         the background music, made in the browser
-    ├── i18n/                  the six languages; talk.ts holds the rivals' lines, chat.ts the chat's words, face.ts the face maker's words, setup.ts the first screen's, basics.ts the basics and the word list, order.ts the story of the card order, hello.ts its welcome, chapters.ts its four parts
+    ├── i18n/                  the six languages; talk.ts holds the rivals' lines, chat.ts the chat's words, face.ts the face maker's words, setup.ts the first screen's, basics.ts the basics and the word list, order.ts the story of the card order, hello.ts its welcome, chapters.ts its four parts, terms.ts the words to highlight
     └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), react.tsx (reactions online), chat.tsx (messages online), setup.tsx (make it yours, on the first visit), warmup.tsx (the introduction: its order, duels and first tricks), hello.tsx (the welcome), chapters.tsx (the opening of each part), basics.tsx (the table, the goal, the words), order.tsx (the order of the cards), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
 ```
 

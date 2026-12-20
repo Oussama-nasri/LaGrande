@@ -6,6 +6,7 @@ import type { Controller, Snapshot } from "../game/controller";
 import { cardCost, type LineView } from "../game/aids";
 import { SUIT_SYMBOL, TRICK_ORDER, cardLabel, type SuitLetter } from "../game/cards";
 import { gameDesc, gameName, t } from "../i18n";
+import { Words } from "../i18n/Rich";
 import { cardImage } from "../table/cardArt";
 import { GameSigil, PixelArt } from "./icons";
 import { IntroGoal } from "./owl";
@@ -20,9 +21,9 @@ export function Arrow({ up, size = 2 }: { up?: boolean; size?: number }) {
   );
 }
 
-/** Text with ▲ and ▼ drawn as the same arrows the cards carry. */
+/** Text with ▲ and ▼ drawn as the same arrows the cards carry, and its important words in colour. */
 export function Tip({ text }: { text: string }) {
-  return <>{text.split(/([▲▼])/).map((part, i) => (part === "▲" || part === "▼" ? <Arrow key={i} up={part === "▲"} /> : <Fragment key={i}>{part}</Fragment>))}</>;
+  return <>{text.split(/([▲▼])/).map((part, i) => (part === "▲" || part === "▼" ? <Arrow key={i} up={part === "▲"} /> : <Fragment key={i}><Words text={part} /></Fragment>))}</>;
 }
 
 /** Eight ranks from weakest to strongest; always left to right. */
@@ -102,8 +103,8 @@ export function GameIntro({ controller, snap }: { controller: Controller; snap: 
             ))}
           </div>
         )}
-        <p className="intro-rule">{gameDesc(contract)}</p>
-        <p className="intro-master"><b>×2</b> {t("intro.double", mine ? "" : snap.names[master], mine)}</p>
+        <p className="intro-rule"><Words text={gameDesc(contract)} /></p>
+        <p className="intro-master"><b>×2</b> <Words text={t("intro.double", mine ? "" : snap.names[master], mine)} /></p>
         <IntroGoal controller={controller} snap={snap} contract={contract} />
         <button className="btn primary big" autoFocus onClick={() => controller.closeIntro()}>{t("guide.go")}</button>
       </div>

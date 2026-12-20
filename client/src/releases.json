@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.7.0",
+    "date": "2026-12-20",
+    "notes": [
+      {
+        "kind": "changed",
+        "text": {
+          "en": "Important words now stand out wherever the game explains something: blue for words to know, red for what costs points, green for what pays.",
+          "es": "Las palabras importantes destacan en todas las explicaciones del juego: azul para las que hay que conocer, rojo para lo que cuesta puntos y verde para lo que premia.",
+          "pt": "As palavras importantes agora se destacam em todas as explicações do jogo: azul para as que vale conhecer, vermelho para o que custa pontos e verde para o que dá prêmio.",
+          "fr": "Les mots importants ressortent dans toutes les explications du jeu : bleu pour les mots à connaître, rouge pour ce qui coûte des points, vert pour ce qui rapporte.",
+          "de": "Wichtige Wörter fallen jetzt in allen Erklärungen des Spiels auf: Blau für Wörter, die man kennen sollte, Rot für alles, was Punkte kostet, Grün für Belohnungen.",
+          "ar": "أصبحت الكلمات المهمة بارزة في كل شروح اللعبة: الأزرق للكلمات التي عليك معرفتها، والأحمر لما يكلّف نقاطاً، والأخضر لما يكافئك."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.6.0",
     "date": "2026-12-20",
     "notes": [

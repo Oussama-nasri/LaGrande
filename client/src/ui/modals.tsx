@@ -7,7 +7,7 @@ import { cardImage } from "../table/cardArt";
 import { LANGS, gameDesc, gameName, playerName, t, type Lang } from "../i18n";
 import { MARK_ART } from "../game/marks";
 import { PixelArt } from "./icons";
-import { Rich } from "../i18n/Rich";
+import { Rich, Words } from "../i18n/Rich";
 import { play } from "../audio/sound";
 import { basicsWords } from "../i18n/basics";
 import { faceWords } from "../i18n/face";
@@ -93,7 +93,7 @@ export function ScoreSheet({ controller, snap, onClose }: { controller: Controll
 
 export function RulesModal({ snap, onClose, onIntro }: { snap: Snapshot; onClose: () => void; onIntro: () => void }) {
   const words = basicsWords();
-  const p = (key: Parameters<typeof t>[0]) => <p><Rich text={t(key as "rules.goal")} /></p>;
+  const p = (key: Parameters<typeof t>[0]) => <p><Rich text={t(key as "rules.goal")} terms /></p>;
   return (
     <Modal title={t("rules.title")} onClose={onClose} wide>
       <div className="rules">
@@ -101,7 +101,7 @@ export function RulesModal({ snap, onClose, onIntro }: { snap: Snapshot; onClose
           <button className="btn blue see-intro" onClick={onIntro}>{t("intro.again")}</button>
           <h3>{words.list}</h3>
           <dl>
-            {words.words.map(([word, meaning]) => <div key={word}><dt>{word}</dt><dd>{meaning}</dd></div>)}
+            {words.words.map(([word, meaning]) => <div key={word}><dt><Words text={word} /></dt><dd><Words text={meaning} /></dd></div>)}
           </dl>
         </section>
         <section>
@@ -119,7 +119,7 @@ export function RulesModal({ snap, onClose, onIntro }: { snap: Snapshot; onClose
           <h3>{t("rules.marks.h")}</h3>
           <ul className="marks-list">
             {(["crown", "comet", "blaze", "target"] as const).map((id) => (
-              <li key={id}><span><PixelArt art={MARK_ART[id]} size={2} /></span> {t(`mark.${id}`)}</li>
+              <li key={id}><span><PixelArt art={MARK_ART[id]} size={2} /></span> <span><Words text={t(`mark.${id}`)} /></span></li>
             ))}
           </ul>
         </section>
@@ -128,7 +128,7 @@ export function RulesModal({ snap, onClose, onIntro }: { snap: Snapshot; onClose
           <ol className="games-list">
             {snap.contracts.map((c) => (
               <li key={c.id}>
-                <b>{gameName(c.id)}.</b> {gameDesc(c.id)}
+                <b>{gameName(c.id)}.</b> <Words text={gameDesc(c.id)} />
               </li>
             ))}
           </ol>
