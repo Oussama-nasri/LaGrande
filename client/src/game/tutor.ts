@@ -328,7 +328,8 @@ export class Tutor {
       return;
     }
     this.trick.push({ seat, card });
-    this.toPlay = (seat + 1) % 4;
+    // A full trick: nobody is to play until it is collected.
+    this.toPlay = this.trick.length === 4 ? null : (seat + 1) % 4;
     play("play", { rate: 1 + 0.07 * (this.trick.length - 1) });
     await this.host.table.render(this.model(false));
     if (token !== this.token || this.trick.length < 4) return;
@@ -352,6 +353,7 @@ export class Tutor {
     const winner = trickWinner(this.trick);
     await sleep(450 * this.host.pace());
     if (token !== this.token) return;
+    this.host.table.showWinner(winner);
     this.host.table.pulse(this.trick.find((t) => t.seat === winner)!.card);
     await sleep(1100 * this.host.pace());
     if (token !== this.token) return;

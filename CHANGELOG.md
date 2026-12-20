@@ -8,6 +8,12 @@ up for fixes, the middle one when something is added or changed, and the first
 one when something players had stops working. While the game is in alpha (0.x),
 the middle number covers that too.
 
+## 0.11.0 (2026-12-20)
+
+### Added
+
+- Easier to follow at the table: the astrolabe shines a beam on whoever plays next, the card that takes the trick lights up in gold, and the winner's name flashes as the cards fly to them.
+
 ## 0.10.0 (2026-12-20)
 
 ### Changed

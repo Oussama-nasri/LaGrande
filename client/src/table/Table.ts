@@ -366,6 +366,11 @@ class Constellation extends Container {
   private ask: Text;
   private active = false;
   private haloTween: gsap.core.Tween | null = null;
+  /** A ring of light that ripples out of the plate while it is this player's turn. */
+  private ping = new Graphics();
+  private pingTween: gsap.core.Timeline | null = null;
+  /** The plate's outline, for its flash when this player takes a trick. */
+  private flash = new Graphics();
   private lit = 0;
   private shown = { total: 0 };
   private total = 0;
@@ -390,7 +395,9 @@ class Constellation extends Container {
     this.halo.alpha = 0;
     this.halo.y = 28;
     this.halo.scale.set(1.15, 1.15);
-    this.addChild(this.halo, this.lines);
+    this.ping.alpha = 0;
+    this.flash.alpha = 0;
+    this.addChild(this.halo, this.ping, this.lines);
     for (const [x, y] of CONSTELLATIONS[rel]) {
       const s = new Sprite(starTexture);
       s.anchor.set(0.5);
@@ -413,7 +420,7 @@ class Constellation extends Container {
     this.ask = pixelText("?", { fontFamily: "Jersey 10", fontSize: 46, fill: P.cyan, shadow: 0 });
     this.ask.anchor.set(0.5);
     this.ask.visible = false;
-    this.addChild(this.plate, this.face, this.ask, this.nameText, this.totalText, this.tagBack, this.tagText, this.target);
+    this.addChild(this.plate, this.face, this.ask, this.nameText, this.totalText, this.flash, this.tagBack, this.tagText, this.target);
   }
 
   /** Seats somebody with a face behind this plate, or nobody. */
@@ -488,6 +495,14 @@ class Constellation extends Container {
     this.reach = w / 2 + 8;
     const x = -w / 2, p = this.plate.clear();
     p.roundRect(x - 6, PLATE_TOP - 6, w + 12, PLATE_H + 16, 13).fill(P.ink);
+    // Both grow from the plate's middle.
+    const mid = PLATE_TOP + PLATE_H / 2;
+    this.ping.clear().roundRect(x - 8, PLATE_TOP - 8, w + 16, PLATE_H + 16, 14).stroke({ width: 4, color: P.gold });
+    this.flash.clear().roundRect(x - 3, PLATE_TOP - 3, w + 6, PLATE_H + 6, 10).fill(P.white);
+    for (const g of [this.ping, this.flash]) {
+      g.pivot.set(0, mid);
+      g.position.set(0, mid);
+    }
     p.roundRect(x - 3, PLATE_TOP - 3, w + 6, PLATE_H + 6, 10).fill(this.active ? PLATE.litEdge : PLATE.edge);
     p.roundRect(x, PLATE_TOP, w, PLATE_H, 8).fill(this.active ? PLATE.lit : PLATE.fill);
     // The face looks out of a window at the start of the plate, name and score beside it.
@@ -590,13 +605,32 @@ class Constellation extends Container {
 
   private setActive(active: boolean) {
     if (active && !this.haloTween) {
-      this.halo.alpha = 0.25;
-      this.haloTween = gsap.to(this.halo, { alpha: 0.55, duration: 0.7, yoyo: true, repeat: -1, ease: "steps(4)" });
+      this.halo.alpha = 0.45;
+      this.haloTween = gsap.to(this.halo, { alpha: 0.9, duration: 0.7, yoyo: true, repeat: -1, ease: "steps(4)" });
+      // Like sonar: a ring leaves the plate, fades, and comes again.
+      this.pingTween = gsap.timeline({ repeat: -1, repeatDelay: 0.45 })
+        .fromTo(this.ping, { alpha: 0.95 }, { alpha: 0, duration: 0.9, ease: "steps(6)" }, 0)
+        .fromTo(this.ping.scale, { x: 1, y: 1 }, { x: 1.22, y: 1.5, duration: 0.9, ease: "power1.out" }, 0);
     } else if (!active && this.haloTween) {
       this.haloTween.kill();
       this.haloTween = null;
+      this.pingTween?.kill();
+      this.pingTween = null;
+      this.ping.alpha = 0;
       gsap.to(this.halo, { alpha: 0, duration: 0.25 });
     }
+  }
+
+  /** This player has just taken a trick: the plate flashes white, then a ring bursts out. */
+  flare() {
+    gsap.fromTo(this.flash, { alpha: 0.9 }, { alpha: 0, duration: 0.55, ease: "steps(5)" });
+    const ring = this.ping.clone();
+    ring.pivot.copyFrom(this.ping.pivot);
+    ring.position.copyFrom(this.ping.position);
+    ring.tint = 0xfff1c2;
+    this.addChildAt(ring, this.getChildIndex(this.ping));
+    gsap.fromTo(ring, { alpha: 1 }, { alpha: 0, duration: 0.7, ease: "steps(5)", onComplete: () => ring.destroy() });
+    gsap.fromTo(ring.scale, { x: 1, y: 1 }, { x: 1.45, y: 2, duration: 0.7, ease: "power2.out" });
   }
 }
 
@@ -637,6 +671,13 @@ export class Table {
   private plates: Constellation[] = [];
   private handGlow!: Sprite;
   private glowing = false;
+  /** The astrolabe's beam of light, on whoever is to play. */
+  private beam!: Sprite;
+  private beamOn = false;
+  /** Light behind the card that is taking the trick, and behind the last trick in the sky. */
+  private winLight!: Sprite;
+  private winFrame = new Graphics();
+  private lastLight!: Sprite;
   private textures!: CardTextures;
   private shadowTexture!: Texture;
   private starTexture!: Texture;
@@ -711,8 +752,32 @@ export class Table {
     this.handGlow.anchor.set(0.5);
     this.handGlow.alpha = 0;
     this.placeGlow();
+    // A lighthouse beam: flat bands that widen from the astrolabe outwards.
+    const beam = Pix.make(160, 48);
+    for (const [k, a] of [[1, 0.11], [0.7, 0.14], [0.42, 0.19]]) {
+      beam.ctx.fillStyle = `rgba(255,214,120,${a})`;
+      for (let x = 0; x < 160; x++) {
+        const half = Math.round((3 + (x / 160) * 21) * k);
+        beam.ctx.fillRect(x, 24 - half, 1, half * 2);
+      }
+    }
+    this.beam = new Sprite(pixelTextureFrom(beam.canvas, 640));
+    this.beam.anchor.set(0, 0.5);
+    this.beam.alpha = 0;
+    this.beam.position.copyFrom(G.center);
+    this.winLight = new Sprite(halo);
+    this.winLight.anchor.set(0.5);
+    this.winLight.alpha = 0;
+    this.winLight.zIndex = 290;
+    this.lastLight = new Sprite(halo);
+    this.lastLight.anchor.set(0.5);
+    this.lastLight.alpha = 0;
+    this.lastLight.zIndex = 20;
     this.cardLayer.sortableChildren = true;
-    this.root.addChild(this.twinkleLayer, this.weather.layer, this.astrolabe, this.ladderGuide, this.handGlow, this.plateLayer, this.cardLayer, this.fxLayer);
+    this.winFrame.alpha = 0;
+    this.winFrame.zIndex = 319;
+    this.cardLayer.addChild(this.winLight, this.winFrame, this.lastLight);
+    this.root.addChild(this.twinkleLayer, this.weather.layer, this.beam, this.astrolabe, this.ladderGuide, this.handGlow, this.plateLayer, this.cardLayer, this.fxLayer);
     this.app.stage.addChild(this.sky.sprite, this.root);
     this.buildTwinkles();
     this.buildAstrolabe();
@@ -854,6 +919,7 @@ export class Table {
   /** Puts the fixed scenery and every card where the current geometry wants them. */
   private placeScenery() {
     this.astrolabe.position.copyFrom(G.center);
+    this.beam.position.copyFrom(G.center);
     this.placeGlow();
     this.placePlates();
     const alpha = this.ladderGuide.alpha;
@@ -873,6 +939,7 @@ export class Table {
       }
       this.alidadeAngle = Number.NaN;
       this.pointAt(this.model.toPlay);
+      this.placeLastLight(this.model, 0);
     }
   }
 
@@ -974,20 +1041,67 @@ export class Table {
   }
 
   private pointAt(seat: Seat | null) {
+    this.light(seat !== null && this.model?.phase === "playing");
     if (seat === null) return;
     const a = G.handAnchor[this.rel(seat)];
     let target = Math.atan2(a.y - G.center.y, a.x - G.center.x);
+    // The beam reaches the player's cards.
+    const reach = Math.hypot(a.x - G.center.x, a.y - G.center.y);
+    gsap.to(this.beam, { width: reach, height: Math.max(150, reach * 0.42), duration: 0.6 * this.speed, ease: "power2.out" });
     if (Number.isNaN(this.alidadeAngle)) {
       this.alidadeAngle = target;
-      gsap.killTweensOf(this.alidade);
-      this.alidade.rotation = target;
+      gsap.killTweensOf([this.alidade, this.beam]);
+      this.alidade.rotation = this.beam.rotation = target;
       return;
     }
     while (target - this.alidadeAngle > Math.PI) target -= Math.PI * 2;
     while (target - this.alidadeAngle < -Math.PI) target += Math.PI * 2;
     if (Math.abs(target - this.alidadeAngle) < 0.01) return;
     this.alidadeAngle = target;
-    gsap.to(this.alidade, { rotation: target, duration: 0.6 * this.speed, ease: "back.out(2.2)" });
+    gsap.to([this.alidade, this.beam], { rotation: target, duration: 0.6 * this.speed, ease: "back.out(2.2)" });
+  }
+
+  /** The beam breathes while somebody is to play, and goes out between deals. */
+  private light(on: boolean) {
+    if (on === this.beamOn) return;
+    this.beamOn = on;
+    gsap.killTweensOf(this.beam, "alpha");
+    if (on) gsap.fromTo(this.beam, { alpha: 0.7 }, { alpha: 1, duration: 0.9, yoyo: true, repeat: -1, ease: "steps(4)" });
+    else gsap.to(this.beam, { alpha: 0, duration: 0.3 });
+  }
+
+  /**
+   * The trick is decided: the card that takes it lights up while all four are
+   * still in view. Its light goes out when the cards are collected.
+   */
+  showWinner(seat: Seat) {
+    const card = this.model?.trick.find((x) => x.seat === seat)?.card;
+    const s = card && this.sprites.get(card);
+    if (!s) return;
+    this.winLight.position.set(s.x, s.y);
+    this.winLight.width = CARD_W * TRICK_SCALE * 3;
+    this.winLight.height = CARD_H * TRICK_SCALE * 2.2;
+    // A thick gold frame, like the card help's, turned with the card.
+    const w = CARD_W * s.scale.x, h = CARD_H * s.scale.y;
+    this.winFrame.clear()
+      .roundRect(-w / 2 - 9, -h / 2 - 9, w + 18, h + 18, 9).fill(P.ink)
+      .roundRect(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12, 8).fill(P.gold);
+    this.winFrame.position.set(s.x, s.y);
+    this.winFrame.rotation = s.rotation;
+    gsap.killTweensOf([this.winLight, this.winFrame, this.winFrame.scale]);
+    gsap.timeline()
+      .fromTo(this.winLight, { alpha: 0 }, { alpha: 1, duration: 0.2, ease: "steps(3)" })
+      .to(this.winLight, { alpha: 0.6, duration: 0.5, yoyo: true, repeat: -1, ease: "steps(3)" });
+    gsap.fromTo(this.winFrame, { alpha: 0 }, { alpha: 1, duration: 0.15, ease: "steps(2)" });
+    gsap.fromTo(this.winFrame.scale, { x: 1.25, y: 1.25 }, { x: 1, y: 1, duration: 0.45, ease: "back.out(3)" });
+    // The other three step back into the shade.
+    for (const { card: other } of this.model!.trick) {
+      const o = this.sprites.get(other);
+      if (o && other !== card) o.face.tint = 0x77719a;
+    }
+    s.face.tint = 0xffffff;
+    s.kick(0.12);
+    s.zIndex = 320;
   }
 
   /** After a language switch: redraw the words painted on the table. */
@@ -1358,6 +1472,15 @@ export class Table {
       sprite.face.cursor = t.playable ? "pointer" : "default";
     }
 
+    // Whoever took the trick: their plate flashes as the cards arrive.
+    const taken = !!prev?.trick.length && !model.trick.length && model.lastTrick && model.lastTrick !== prev.lastTrick;
+    if (prev?.trick.length && !model.trick.length) {
+      gsap.killTweensOf([this.winLight, this.winFrame]);
+      gsap.to([this.winLight, this.winFrame], { alpha: 0, duration: 0.2 * sp });
+    }
+    if (taken) tl.call(() => this.plates[this.rel(model.lastTrick!.winner)]?.flare(), [], 0.75 * sp);
+    this.placeLastLight(model, taken ? 0.7 * sp : 0);
+
     this.sky.setMood("calm");
     this.renderPlates(model);
     this.pointAt(model.toPlay);
@@ -1425,6 +1548,21 @@ export class Table {
         this.shootingStar({ x: x + Math.cos(a) * far, y: y + Math.sin(a) * far }, { x: x + Math.cos(a) * 200, y: y + Math.sin(a) * 200 }, true);
       }, 250 + i * 55);
     }
+  }
+
+  /** A soft glow behind the last trick, in the sky of whoever took it. */
+  private placeLastLight(model: TableModel, delay: number) {
+    const cards = model.lastTrick?.cards ?? [];
+    const t = cards.map((c) => this.currentTargets.get(c)).filter((x) => !!x);
+    gsap.killTweensOf(this.lastLight);
+    if (!t.length) {
+      gsap.to(this.lastLight, { alpha: 0, duration: 0.2 });
+      return;
+    }
+    const x = t.reduce((a, b) => a + b.x, 0) / t.length, y = t[0].y;
+    gsap.timeline({ delay })
+      .set(this.lastLight, { x, y, width: 27 * 3 + CARD_W * LAST_SCALE + 90, height: CARD_H * LAST_SCALE + 70 })
+      .to(this.lastLight, { alpha: 0.85, duration: 0.3, ease: "steps(3)" });
   }
 
   /** Light under the hand while the player is to act. */

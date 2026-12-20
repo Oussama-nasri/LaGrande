@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.11.0",
+    "date": "2026-12-20",
+    "notes": [
+      {
+        "kind": "new",
+        "text": {
+          "en": "Easier to follow at the table: the astrolabe shines a beam on whoever plays next, the card that takes the trick lights up in gold, and the winner's name flashes as the cards fly to them.",
+          "es": "Más fácil de seguir en la mesa: el astrolabio ilumina con un haz a quien juega, la carta que gana la baza se enciende en dorado y el nombre del ganador destella cuando las cartas vuelan hacia él.",
+          "pt": "Mais fácil de acompanhar na mesa: o astrolábio ilumina com um feixe quem joga agora, a carta que leva a vaza acende em dourado e o nome de quem ganhou pisca quando as cartas voam até lá.",
+          "fr": "Plus facile à suivre à table : l'astrolabe éclaire d'un faisceau celui qui doit jouer, la carte qui remporte le pli s'allume en or, et le nom du gagnant s'illumine quand les cartes filent vers lui.",
+          "de": "Am Tisch leichter zu verfolgen: Das Astrolabium richtet einen Lichtstrahl auf den, der dran ist, die Karte, die den Stich holt, leuchtet golden auf, und der Name des Gewinners blitzt auf, wenn die Karten zu ihm fliegen.",
+          "ar": "صار تتبّع اللعب أسهل: الأسطرلاب يسلّط شعاعاً على من عليه الدور، والورقة التي تربح الأكلة تضيء بالذهبي، واسم الفائز يومض حين تطير الأوراق إليه."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.10.0",
     "date": "2026-12-20",
     "notes": [

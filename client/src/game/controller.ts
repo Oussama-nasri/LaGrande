@@ -1200,7 +1200,8 @@ export class Controller {
         m.playable = null;
         // In Jack's Ladder an ace earns another turn, unless it was the last card.
         const again = m.contract === "jacks_ladder" && ev.card.startsWith("A") && m.handSizes[ev.seat] > 0;
-        m.toPlay = again ? ev.seat : (ev.seat + 1) % 4;
+        // A full trick: nobody is to play until it is collected, and its winner leads.
+        m.toPlay = again ? ev.seat : m.trick.length === 4 ? null : (ev.seat + 1) % 4;
         if (again) this.table.floatText(ev.seat, t("float.again"), "#ffc23d", 28);
         this.model = m;
         // Each card of a trick lands a little higher in pitch.
@@ -1229,7 +1230,8 @@ export class Controller {
         return;
       }
       case "trick_completed": {
-        // New players need a moment longer to see which card won.
+        // The card that takes it lights up. New players need a moment longer to see it.
+        this.table.showWinner(ev.trick.winner);
         await sleep(this.speed.trick * (this.help === "full" ? 1.6 : 1));
         const t = ev.trick;
         const explained = this.explainTaken(m.trick, m.contract);
