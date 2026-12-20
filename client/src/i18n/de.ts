@@ -100,7 +100,7 @@ export const de: Catalog = {
   "warm.legend": "▼ bleibt darunter · ▲ nimmt die Karten",
   "warm.real": "Eine echte Runde spielen",
   "learn.introTitle": "Die Grundlagen, Schritt für Schritt",
-  "learn.introNote": "Fünf kurze Teile: der Tisch, die Karten, die Stiche, die Partie und die acht Spiele. Fang hier an, wenn Karten neu für dich sind.",
+  "learn.introNote": "Drei kurze Teile: Tisch und Karten, die Wörter, und die Partie, mit einer ganzen Runde jedes Spiels. Fang hier an, wenn Karten neu für dich sind.",
 
   // ---------- the owl and the stars ----------
   "owl.drill": "Kurze Lektion",

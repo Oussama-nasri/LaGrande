@@ -1,5 +1,6 @@
 // The basics of the introduction: one picture of the table, and one new word per
-// scene. The players, the goal, a trick, a mini game, the master, the stakes. They belong to
+// scene. The players, the goal, a trick, following suit, the lead, the master, a
+// mini game, the stakes. They belong to
 // different parts of it; ui/warmup.tsx has the order.
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Contract } from "../engine/protocol";
@@ -8,13 +9,14 @@ import { MARK_ART } from "../game/marks";
 import { play } from "../audio/sound";
 import { gameName, t } from "../i18n";
 import { basicsWords } from "../i18n/basics";
+import { fill } from "../i18n/journey";
 import { Rich } from "../i18n/Rich";
 import { backImage, cardImage } from "../table/cardArt";
 import { OwnFace } from "./facemaker";
 import { Face, type Mood, type Rival } from "./faces";
 import { GameSigil, PixelArt } from "./icons";
 
-export const BASICS = ["table", "goal", "trick", "mini", "master", "stakes"] as const;
+export const BASICS = ["table", "goal", "trick", "follow", "lead", "mini", "master", "stakes"] as const;
 export type BasicsScene = (typeof BASICS)[number];
 
 /** Everybody's total, by seat, after each of the last games. You win this one. */
@@ -180,6 +182,75 @@ function TrickScene({ snap, onDone }: SceneProps) {
   );
 }
 
+/** A spade is led; of three cards, only the spade may follow. */
+const LED = "9S";
+const HELD = ["KH", "JS", "AD"];
+const FOLLOWS = "JS";
+
+/** Which card may you play? A wrong one says why, and the hand stays. */
+function FollowScene({ snap, onDone }: SceneProps) {
+  const w = basicsWords().follow;
+  const names = seatNames(snap);
+  const [picked, setPicked] = useState<string | null>(null);
+  const ok = picked === FOLLOWS;
+  const pick = (card: string) => {
+    setPicked(card);
+    play(card === FOLLOWS ? "win" : "penalty");
+  };
+  const say = fill(picked === null ? w.say : ok ? w.right : w.wrong, { who: names[1] });
+  return (
+    <Frame word={w.word} say={say} tone={picked === null ? "" : ok ? "good" : "bad"} note={ok ? w.note : ""} onNext={ok ? onDone : undefined}>
+      <div className="w-round j-round" dir="ltr">
+        <div className="w-seat in">
+          <span className="w-name" dir="auto">{names[1]}</span>
+          <span className="w-card"><img src={cardImage(LED)} alt="" draggable={false} /></span>
+          <span className="w-first">{t("warm.first")}</span>
+        </div>
+        <div className="w-seat in">
+          <span className="w-name you" dir="auto">{names[0]}</span>
+          {ok ? <span className="w-card best landed"><img src={cardImage(FOLLOWS)} alt="" draggable={false} /></span> : <span className="w-slot">?</span>}
+        </div>
+      </div>
+      <div className="w-hand j-hand" dir="ltr">
+        {HELD.filter((c) => !(ok && c === FOLLOWS)).map((c) => (
+          <button key={c} className={`w-card${picked === c && !ok ? " no" : ""}`} disabled={ok} onClick={() => pick(c)} aria-label={c}>
+            <img src={cardImage(c)} alt="" draggable={false} />
+          </button>
+        ))}
+      </div>
+    </Frame>
+  );
+}
+
+/** A trick has been taken: who starts the next one? */
+function LeadScene({ snap, onDone }: SceneProps) {
+  const w = basicsWords().lead;
+  const names = seatNames(snap);
+  const [picked, setPicked] = useState<number | null>(null);
+  const ok = picked === TAKER;
+  const pick = (seat: number) => {
+    setPicked(seat);
+    play(seat === TAKER ? "win" : "penalty");
+  };
+  const say = fill(picked === null ? w.say : ok ? w.right : w.wrong, { who: names[TAKER] });
+  return (
+    <Frame word={w.word} say={say} tone={picked === null ? "" : ok ? "good" : "bad"} note={ok ? w.note : ""} onNext={ok ? onDone : undefined}>
+      <Stage
+        snap={snap}
+        onPick={ok ? undefined : pick}
+        mood={(seat) => (ok && seat === TAKER ? "smug" : "calm")}
+        tag={(seat) => <b className={`b-master${ok && seat === TAKER ? "" : " off"}`} aria-hidden={!(ok && seat === TAKER)}>{t("warm.first")}</b>}
+      >
+        {TRICK.map(({ seat, card }) => (
+          <span key={card} className={`b-card from${seat} in${seat === TAKER ? " won" : ""}`} aria-hidden>
+            <img src={cardImage(card)} alt="" draggable={false} />
+          </span>
+        ))}
+      </Stage>
+    </Frame>
+  );
+}
+
 /** The eight mini games; each shows in turn how it punishes and what it pays, until one is tapped. */
 function MiniScene({ snap, onDone }: SceneProps) {
   const w = basicsWords().mini;
@@ -279,7 +350,7 @@ function MasterScene({ snap, onDone }: SceneProps) {
   );
 }
 
-const SCENES: Record<BasicsScene, (p: SceneProps) => ReactNode> = { table: TableScene, goal: GoalScene, trick: TrickScene, mini: MiniScene, master: MasterScene, stakes: StakesScene };
+const SCENES: Record<BasicsScene, (p: SceneProps) => ReactNode> = { table: TableScene, goal: GoalScene, trick: TrickScene, follow: FollowScene, lead: LeadScene, mini: MiniScene, master: MasterScene, stakes: StakesScene };
 
 export function Basics({ scene, ...rest }: { scene: BasicsScene } & SceneProps) {
   const Scene = SCENES[scene];

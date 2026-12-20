@@ -1,6 +1,8 @@
 // The introduction, for somebody who may never have held a card. A welcome
-// (ui/hello.tsx), then five parts, each standing on the one before: who plays and how you win, which card is stronger,
-// who takes the cards, how a match works, and the eight games one by one (ui/journey.tsx). Each part opens with its own
+// (ui/hello.tsx), then three parts, each standing on the one before: the table and
+// the cards (who plays, how you win, which card is stronger), the words every
+// player uses (trick, suit, lead, master), and the match: what a mini game is,
+// then the eight games one by one, each with a full deal (ui/journey.tsx). Each part opens with its own
 // card (ui/chapters.tsx), tells something, then asks it back. The line of strength
 // stays on the table afterwards.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -18,7 +20,8 @@ import { BASICS, Basics, type BasicsScene } from "./basics";
 import { Chapter } from "./chapters";
 import { Hello } from "./hello";
 import { Spark } from "./icons";
-import { GAMES, GamePage, type JourneyEnd } from "./journey";
+import { GAMES, GamePage } from "./journey";
+import { trialWords } from "../i18n/journey";
 import { STORY_PARTS, Sort, Story, why } from "./order";
 
 /** Who beats whom: one pair for each piece of the story. The King and the 10 come last. */
@@ -31,16 +34,12 @@ const ROUNDS: Card[][] = [["9C", "KC", "7C", "10C"], ["8D", "AS", "JD", "7D"]];
 type Scene = "hello" | "chapter" | BasicsScene | "story" | "sort" | "order" | "round" | "game";
 const isBasics = (s: Scene): s is BasicsScene => (BASICS as readonly string[]).includes(s);
 
-/** The five parts. No scene uses an idea that comes later. */
+/** The three parts. No scene uses an idea that comes later. */
 const CHAPTERS: Scene[][] = [
-  ["table", "goal"],
-  ["story", "sort", "order"],
-  ["trick", "round"],
-  ["mini", "master", "stakes"],
-  ["game"],
+  ["table", "goal", "story", "sort", "order"],
+  ["trick", "round", "follow", "lead", "master"],
+  ["mini", "stakes", "game"],
 ];
-/** The part that goes through the games, one page each. */
-const GAMES_PART = CHAPTERS.length - 1;
 
 /** Every page in order: the welcome, which belongs to no part, then part by part.
  * The story and the tricks fill several pages each. */
@@ -57,10 +56,12 @@ const opening = (chapter: number) => PAGES.findIndex((p) => p.chapter === chapte
  */
 export function Warmup({ controller, snap, onClose }: { controller: Controller; snap: Snapshot; onClose?: () => void }) {
   const last = PAGES.length - 1;
-  // Whoever comes back starts at the five parts; the welcome is one page before.
-  const [at, setAt] = useState(onClose ? opening(0) : 0);
+  // Back from a game's full deal: that game's page. Whoever comes back later
+  // starts at the three parts; the welcome is one page before.
+  const from = snap.introAt ? PAGES.findIndex((p) => p.scene === "game" && p.part === snap.introAt!.game) : -1;
+  const [at, setAt] = useState(from >= 0 ? from : onClose ? opening(0) : 0);
   /** The furthest page seen: up to there, the player can move freely. */
-  const [seen, setSeen] = useState(onClose ? last : 0);
+  const [seen, setSeen] = useState(onClose ? last : Math.max(from, 0));
   const { chapter, scene, part } = PAGES[at];
   const go = (to: number) => {
     setAt(to);
@@ -83,19 +84,24 @@ export function Warmup({ controller, snap, onClose }: { controller: Controller; 
   const [word, arrow] = t("intro.next").split(" ");
   // Online, seat 0 may be somebody else: later visits use the usual rivals.
   const cast = onClose ? { ...snap, names: [] } : snap;
-  // The very end: the first real hand, or, seen again, done (and the hand if nothing is being played).
-  const end: JourneyEnd = !onClose
-    ? { label: t("warm.real") }
-    : { label: t("intro.done"), other: snap.screen === "game" || snap.screen === "lesson" ? undefined : { label: t("warm.real"), onClick: () => { onClose(); void controller.startGuide(); } } };
+  // A game's full deal, unless the introduction lies over a game being played.
+  const again = !!onClose;
+  const onPlay = snap.screen === "game" || snap.screen === "lesson" ? undefined : (n: number) => {
+    if (snap.screen !== "warmup") onClose?.();
+    void controller.startTrial(n, again);
+  };
+  // The very end: the first match, or, seen again, done.
+  const endLabel = again ? t("intro.done") : trialWords().first;
   return (
     <div className={`warmup${onClose ? " again" : ""}`} role={onClose ? "dialog" : undefined} aria-label={onClose ? t("intro.title") : undefined}>
       <header className="warmup-head">
         <button className={`chip${at === 0 && onClose ? " none" : ""}`} onClick={back}>{t("intro.back")}</button>
         {chapter >= 0 && <span className="warmup-part">{chapterNumber(chapter)}<span className="chip-word"> · {chapterWords()[chapter][0]}</span></span>}
         <span className="warmup-dots" aria-hidden>
-          {chapter === GAMES_PART
-            ? GAMES.map((g, i) => <i key={g.game} className={scene !== "game" ? "" : i < part ? "done" : i === part ? "now" : ""} />)
-            : scenes.map((s, i) => <i key={s} className={i < scenes.indexOf(scene) ? "done" : s === scene ? "now" : ""} />)}
+          {scenes.flatMap((s): { s: Scene; i: number }[] => (s === "game" ? GAMES.map((_, i) => ({ s, i })) : [{ s, i: 0 }])).map(({ s, i }, k, all) => {
+            const now = all.findIndex((d) => d.s === scene && (scene !== "game" || d.i === part));
+            return <i key={`${s}${i}`} className={now < 0 ? "" : k < now ? "done" : k === now ? "now" : ""} />;
+          })}
         </span>
         <button className={`chip${at < seen ? "" : " none"}`} onClick={() => { play("click"); go(at + 1); }} aria-label={t("warm.next")}><span className="chip-word">{word} </span>{arrow}</button>
         <button className="chip warmup-out" onClick={onClose ?? skip}>{onClose ? t("intro.close") : t("warm.skip")}</button>
@@ -107,7 +113,7 @@ export function Warmup({ controller, snap, onClose }: { controller: Controller; 
       {scene === "sort" && <Sort onDone={next} onAgain={() => go(STORY)} />}
       {scene === "order" && <Order onDone={next} />}
       {scene === "round" && <Round key={part} n={part} snap={cast} onDone={next} />}
-      {scene === "game" && <GamePage key={part} n={part} snap={cast} onDone={next} end={at === last ? end : undefined} />}
+      {scene === "game" && <GamePage key={part} n={part} snap={cast} onDone={next} onPlay={onPlay && (() => onPlay(part))} skipLabel={at === last ? endLabel : undefined} />}
     </div>
   );
 }

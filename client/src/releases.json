@@ -4,14 +4,25 @@
     "date": "2026-12-20",
     "notes": [
       {
+        "kind": "changed",
+        "text": {
+          "en": "The introduction now has three parts: the table and the cards, the words every player uses (trick, suit, lead, master), and the match, with one short page per game from the easiest to the trickiest.",
+          "es": "La introducción tiene ahora tres partes: la mesa y las cartas, las palabras que usa todo jugador (baza, palo, salir, maestro), y la partida, con una página corta por juego, del más fácil al más astuto.",
+          "pt": "A introdução agora tem três partes: a mesa e as cartas, as palavras que todo jogador usa (vaza, naipe, sair, mestre), e a partida, com uma página curta por jogo, do mais fácil ao mais esperto.",
+          "fr": "L'introduction a maintenant trois parties : la table et les cartes, les mots de tous les joueurs (pli, couleur, entamer, maître), et la partie, avec une courte page par jeu, du plus simple au plus rusé.",
+          "de": "Die Einführung hat jetzt drei Teile: Tisch und Karten, die Wörter, die alle benutzen (Stich, Farbe, ausspielen, Meister), und die Partie, mit einer kurzen Seite pro Spiel, vom leichtesten bis zum kniffligsten.",
+          "ar": "للمقدمة الآن ثلاثة أجزاء: الطاولة والأوراق، والكلمات التي يستعملها كل لاعب (الأكلة، اللون، البدء، السيّد)، والمباراة مع صفحة قصيرة لكل لعبة من الأسهل إلى الأدهى."
+        }
+      },
+      {
         "kind": "new",
         "text": {
-          "en": "The introduction has a new last part, The eight games: one short page per game, from the easiest to the trickiest. Each one teaches a single idea with a small puzzle.",
-          "es": "La introducción tiene una nueva última parte, Los ocho juegos: una página corta por juego, del más fácil al más astuto. Cada una enseña una sola idea con un pequeño reto.",
-          "pt": "A introdução ganhou uma nova última parte, Os oito jogos: uma página curta por jogo, do mais fácil ao mais esperto. Cada uma ensina uma só ideia com um pequeno desafio.",
-          "fr": "L'introduction a une nouvelle dernière partie, Les huit jeux : une courte page par jeu, du plus simple au plus rusé. Chacune enseigne une seule idée avec une petite énigme.",
-          "de": "Die Einführung hat einen neuen letzten Teil, Die acht Spiele: eine kurze Seite pro Spiel, vom leichtesten bis zum kniffligsten. Jede bringt eine einzige Idee mit einem kleinen Rätsel bei.",
-          "ar": "للمقدمة جزء أخير جديد، الألعاب الثمانية: صفحة قصيرة لكل لعبة، من الأسهل إلى الأدهى. كل صفحة تعلّم فكرة واحدة بلغز صغير."
+          "en": "After each game's page, play a full round of it against the bots. Every point shows on the players' plates as it falls, and a score sheet at the end shows who took what.",
+          "es": "Tras la página de cada juego, juega una mano completa contra los bots. Cada punto aparece en el marcador de los jugadores en cuanto cae, y al final una hoja muestra quién se llevó qué.",
+          "pt": "Depois da página de cada jogo, jogue uma mão completa contra os bots. Cada ponto aparece na placa dos jogadores assim que cai, e no fim uma folha mostra quem levou o quê.",
+          "fr": "Après la page de chaque jeu, joue une donne complète contre les bots. Chaque point s'affiche sur la plaque des joueurs dès qu'il tombe, et une feuille de score montre à la fin qui a ramassé quoi.",
+          "de": "Nach der Seite jedes Spiels spielst du eine ganze Runde gegen die Bots. Jeder Punkt erscheint sofort beim Spieler, und am Ende zeigt ein Punktezettel, wer was genommen hat.",
+          "ar": "بعد صفحة كل لعبة، العب توزيعة كاملة منها ضد البوتات. تظهر كل نقطة على لوحة اللاعب لحظة وقوعها، وفي النهاية ورقة نقاط تبيّن من أخذ ماذا."
         }
       }
     ]

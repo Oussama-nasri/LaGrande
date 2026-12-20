@@ -129,24 +129,25 @@ lots of "juice") but all the art and the theme are La Grande's own.
   enough. The speed is shown, not described: a small round plays again and again
   with the real table's pauses (`SPEED` in the controller). Next comes **the
   introduction** (`ui/warmup.tsx`). A welcome says what kind of game this is
-  (`ui/hello.tsx`, `i18n/hello.ts`), then come five parts. No scene uses an idea
+  (`ui/hello.tsx`, `i18n/hello.ts`), then come three parts. No scene uses an idea
   that comes later:
-  1. *The table*: the four players, and the goal (tap who won: the fewest points).
-  2. *The cards* (`ui/order.tsx`): their order as a story on a staircase, with the
-     numbers, a family (son, mother, father), the 10 that jumps over them, and the
-     ace. Then two tests: sort all eight, and five duels where a missed pair comes
-     back until it is right. `why` picks the hint after a mistake.
-  3. *The tricks*: what a trick is, then two to judge.
-  4. *The match*: the eight mini games with what each punishes and pays, the
-     master's double risk, and the stakes (punished, safe, doubled or rewarded, shown on
-     a total).
-  5. *The eight games* (`ui/journey.tsx`, `i18n/journey.ts`): one page each, from the
-     easiest to the trickiest, each with one new idea asked as a small puzzle: go
-     under (Greedy Hands), throw a card away (Diamond Rush), unload while safe
-     (Ladies' Night), the 10 beats the King (Kill the King), play first (Cursed
-     Eight), think ahead (Last Call), everything at once (La Grande, added up to
-     320), and rows instead of tricks (Jack's Ladder). A wrong card says why and
-     comes back; the right one shows what to remember.
+  1. *The table and the cards*: the four players, the goal (tap who won: the fewest
+     points), then the cards (`ui/order.tsx`): their order as a story on a
+     staircase, with the numbers, a family (son, mother, father), the 10 that jumps
+     over them, and the ace. Then two tests: sort all eight, and five duels where a
+     missed pair comes back until it is right. `why` picks the hint after a mistake.
+  2. *The words*: a trick and two to judge, following suit (pick the one card you
+     may play), the lead (tap who starts the next trick), and the master, who
+     chooses and counts double.
+  3. *The match*: what a mini game is, the stakes (punished, safe, doubled or
+     rewarded, shown on a total), then the eight games (`ui/journey.tsx`,
+     `i18n/journey.ts`), one page each, from the easiest to the trickiest, each
+     with one new idea asked as a small puzzle: go under (Greedy Hands), throw a
+     card away (Diamond Rush), unload while safe (Ladies' Night), the 10 beats the
+     King (Kill the King), play first (Cursed Eight), think ahead (Last Call),
+     everything at once (La Grande, added up to 320), and rows instead of tricks
+     (Jack's Ladder). A wrong card says why and comes back; the right one shows
+     what to remember, and leads to a **full deal of that game**.
 
   Each part opens with its own card and a line that leads on from the part before
   (`ui/chapters.tsx`, `i18n/chapters.ts`); parts already reached can be tapped
@@ -160,11 +161,15 @@ lots of "juice") but all the art and the theme are La Grande's own.
   lists them for each language; `Words` and `Rich terms` (`i18n/Rich.tsx`) draw
   them, once per text. New texts need no marks, only one of those two.
 
-  Then comes the **guided game**: one real deal of Kill the King
-  (`game/guide.ts`), from a short list of deals where the player holds the K♥
-  and always gets a chance to throw it. The tips
-  are computed from the `PlayerView`, so they fit whatever the player does. It
-  is not saved and does not count in the stats.
+  Each game's **full deal** (`game/guide.ts`, `ui/guide.tsx`) is played against
+  the gentlest bots, with a rival as master (Kill the King uses a short list of
+  deals where the player holds the K♥ and always gets a chance to throw it). The
+  tips are computed from the `PlayerView`, so they fit whatever the player does.
+  Each costly trick says who took what, and its points go up on the taker's
+  plate as it falls, the master's doubled. At the end, a score sheet shows what
+  everyone took and paid, then leads back to the next game's page, or after the
+  last one, to a first match against the gentlest bots. These deals are not saved
+  and do not count in the stats.
 - **The introduction can be seen again** from the menu, the Rules window (also
   during a match) and Learn to play. It is then a window over the current screen
   (`Warmup` with `onClose`): every page is open, and closing it changes neither
@@ -384,7 +389,7 @@ client/
     │   └── client.ts          promise API over the worker
     ├── game/
     │   ├── controller.ts      runs the match: bot turns, events → animations + sounds, saving
-    │   ├── guide.ts           the guided first game: its deals and its live tips
+    │   ├── guide.ts           the introduction's full deals: their games and live tips
     │   ├── aids.ts            card help: winning card, verdict per card, line of strength
     │   ├── coach.ts           the owl: reads a deal, picks the lesson, keeps the stars
     │   ├── rivals.ts         the three rivals: what they react to, say and remember

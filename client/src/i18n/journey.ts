@@ -330,3 +330,101 @@ const WORDS: Record<Lang, Pages> = {
 };
 
 export const journeyWords = () => WORDS[lang()];
+
+/**
+ * The full deal after each page: the coach's lines while it is played, and
+ * the score at its end. {who}, {what}, {pts}, {suit}, {n} and {game} are filled in.
+ */
+interface Trial {
+  play: string;
+  skip: string;
+  intro: string;
+  void: string;
+  ladder: string;
+  took: string;
+  tookYou: string;
+  trick: string;
+  last: string;
+  out: string;
+  outYou: string;
+  double: string;
+  best: string;
+  over: string;
+  trick1: string;
+  tricksN: string;
+  nothing: string;
+  next: string;
+  first: string;
+  again: string;
+  back: string;
+  game: string;
+}
+
+const TRIAL: Record<Lang, Trial> = {
+  en: {
+    play: "Play a full round", skip: "Next game",
+    intro: "One full deal against the bots. Every point is counted on the players' plates as it happens.",
+    void: "No {suit} in your hand? Then you can play any card: get rid of a costly one.",
+    ladder: "Play a card that fits at the end of a row, or start a row with a J. Nothing fits? You pass.",
+    took: "{who} takes {what}: {pts}.", tookYou: "You take {what}: {pts}.", trick: "the trick", last: "the last trick",
+    out: "{who} has no cards left: {pts}.", outYou: "You have no cards left: {pts}.", double: "(master ×2)",
+    best: "Fewest points: well played!", over: "Round over", trick1: "1 trick", tricksN: "{n} tricks", nothing: "nothing",
+    next: "Next: {game}", first: "Play your first match", again: "Play it again", back: "Back to the introduction", game: "Game {n} of 8",
+  },
+  es: {
+    play: "Jugar una mano completa", skip: "Siguiente juego",
+    intro: "Una mano completa contra los bots. Cada punto se cuenta en el marcador de cada jugador en cuanto ocurre.",
+    void: "¿No tienes {suit}? Entonces puedes jugar cualquier carta: deshazte de una cara.",
+    ladder: "Juega una carta que encaje al final de una fila, o empieza una fila con una J. ¿Nada encaja? Pasas.",
+    took: "{who} se lleva {what}: {pts}.", tookYou: "Te llevas {what}: {pts}.", trick: "la baza", last: "la última baza",
+    out: "{who} se queda sin cartas: {pts}.", outYou: "Te quedas sin cartas: {pts}.", double: "(maestro ×2)",
+    best: "Los menos puntos: ¡bien jugado!", over: "Mano terminada", trick1: "1 baza", tricksN: "{n} bazas", nothing: "nada",
+    next: "Siguiente: {game}", first: "Jugar mi primera partida", again: "Jugar otra vez", back: "Volver a la introducción", game: "Juego {n} de 8",
+  },
+  pt: {
+    play: "Jogar uma mão completa", skip: "Próximo jogo",
+    intro: "Uma mão completa contra os bots. Cada ponto é contado na placa de cada jogador assim que acontece.",
+    void: "Sem {suit} na mão? Então pode jogar qualquer carta: livre-se de uma cara.",
+    ladder: "Jogue uma carta que encaixe no fim de uma fila, ou comece uma fila com um J. Nada encaixa? Você passa.",
+    took: "{who} leva {what}: {pts}.", tookYou: "Você leva {what}: {pts}.", trick: "a vaza", last: "a última vaza",
+    out: "{who} ficou sem cartas: {pts}.", outYou: "Você ficou sem cartas: {pts}.", double: "(mestre ×2)",
+    best: "Menos pontos: muito bem!", over: "Mão encerrada", trick1: "1 vaza", tricksN: "{n} vazas", nothing: "nada",
+    next: "Próximo: {game}", first: "Jogar minha primeira partida", again: "Jogar de novo", back: "Voltar à introdução", game: "Jogo {n} de 8",
+  },
+  fr: {
+    play: "Jouer une donne complète", skip: "Jeu suivant",
+    intro: "Une donne complète contre les bots. Chaque point s'affiche sur la plaque du joueur au moment où il tombe.",
+    void: "Pas de {suit} en main ? Alors tu peux jouer n'importe quelle carte : débarrasse-toi d'une carte coûteuse.",
+    ladder: "Pose une carte au bout d'une rangée, ou ouvre une rangée avec un J. Rien ne va ? Tu passes.",
+    took: "{who} ramasse {what} : {pts}.", tookYou: "Tu ramasses {what} : {pts}.", trick: "le pli", last: "le dernier pli",
+    out: "{who} n'a plus de cartes : {pts}.", outYou: "Tu n'as plus de cartes : {pts}.", double: "(maître ×2)",
+    best: "Le moins de points : bien joué !", over: "Donne terminée", trick1: "1 pli", tricksN: "{n} plis", nothing: "rien",
+    next: "Suivant : {game}", first: "Jouer ma première partie", again: "Rejouer", back: "Retour à l'introduction", game: "Jeu {n} sur 8",
+  },
+  de: {
+    play: "Eine ganze Runde spielen", skip: "Nächstes Spiel",
+    intro: "Eine ganze Runde gegen die Bots. Jeder Punkt erscheint beim Spieler, sobald er fällt.",
+    void: "Kein {suit} auf der Hand? Dann darfst du jede Karte spielen: Wirf eine teure ab.",
+    ladder: "Leg eine Karte ans Ende einer Reihe, oder beginne eine Reihe mit einem J. Nichts passt? Dann passt du.",
+    took: "{who} nimmt {what}: {pts}.", tookYou: "Du nimmst {what}: {pts}.", trick: "den Stich", last: "den letzten Stich",
+    out: "{who} hat keine Karten mehr: {pts}.", outYou: "Du hast keine Karten mehr: {pts}.", double: "(Meister ×2)",
+    best: "Die wenigsten Punkte: gut gespielt!", over: "Runde vorbei", trick1: "1 Stich", tricksN: "{n} Stiche", nothing: "nichts",
+    next: "Weiter: {game}", first: "Meine erste Partie spielen", again: "Noch einmal", back: "Zurück zur Einführung", game: "Spiel {n} von 8",
+  },
+  ar: {
+    play: "العب توزيعة كاملة", skip: "اللعبة التالية",
+    intro: "توزيعة كاملة ضد البوتات. تُحتسب كل نقطة على لوحة اللاعب لحظة وقوعها.",
+    void: "ليس معك {suit}؟ إذن يمكنك لعب أي ورقة: تخلّص من ورقة مكلفة.",
+    ladder: "العب ورقة تناسب طرف أحد الصفوف، أو ابدأ صفاً بـJ. لا شيء يناسب؟ تمرّر.",
+    took: "أخذ {who} {what}: {pts}.", tookYou: "أخذت {what}: {pts}.", trick: "الأكلة", last: "الأكلة الأخيرة",
+    out: "لم يبقَ مع {who} أي ورقة: {pts}.", outYou: "لم يبقَ معك أي ورقة: {pts}.", double: "(السيّد ×2)",
+    best: "أقل النقاط: أحسنت!", over: "انتهت التوزيعة", trick1: "أكلة واحدة", tricksN: "{n} أكلات", nothing: "لا شيء",
+    next: "التالية: {game}", first: "العب مباراتك الأولى", again: "العب مجدداً", back: "العودة إلى المقدمة", game: "اللعبة {n} من 8",
+  },
+};
+
+export const trialWords = () => TRIAL[lang()];
+
+/** Fills {name} places in a line. */
+export const fill = (line: string, values: Record<string, string | number>) =>
+  line.replace(/\{(\w+)\}/g, (all, key: string) => (key in values ? String(values[key]) : all));

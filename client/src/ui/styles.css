@@ -1392,6 +1392,35 @@ b { color: var(--gold); font-weight: 700; }
 .guide-art img { width: 78px; image-rendering: pixelated; border-radius: 6px; rotate: -8deg; box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--crimson), 0 6px 0 6px var(--ink); animation: deal-in 0.5s var(--pop) both; }
 .guide-actions { display: grid; justify-items: center; gap: 0.95rem; }
 .guide-actions .btn.big { display: grid; justify-items: center; gap: 0.1rem; }
+/* A guided deal of the introduction: which game of the eight, its sign in the coach, its score at the end. */
+.lesson-bar .topbar-center { display: flex; align-items: baseline; gap: 0.7rem; }
+.trial-count { font-family: var(--display); font-size: 1.05rem; color: var(--muted); white-space: nowrap; }
+.trial-sigil { display: grid; place-items: center; width: 46px; }
+.trial-sigil .sigil { width: 34px; height: auto; }
+.guide-coach .j-price { margin-top: 0.45rem; font-size: 1.15rem; }
+.trial-end { width: min(540px, 94vw); padding: 1.3rem 1.4rem 1.2rem; text-align: center; }
+.trial-end h2 { display: flex; justify-content: center; align-items: center; gap: 0.6rem; margin: 0.2rem 0 0.3rem; }
+.trial-end h2 .sigil { width: 36px; height: auto; }
+.trial-verdict { margin: 0 0 0.8rem; font-family: var(--display); font-size: 1.35rem; color: var(--paper); }
+.trial-end.best .trial-verdict { color: var(--gold); }
+.trial-score { width: 100%; border-collapse: separate; border-spacing: 0 6px; margin-bottom: 0.7rem; }
+.trial-score td { padding: 0.35rem 0.6rem; background: var(--panel-2); }
+.trial-score td:first-child { border-radius: 8px 0 0 8px; }
+.trial-score td:last-child { border-radius: 0 8px 8px 0; }
+.trial-score tr.me td { background: var(--cyan-deep); }
+.trial-score .who { display: flex; align-items: center; gap: 0.55rem; text-align: start; font-weight: 700; }
+.trial-score .who .tag { font-size: 0.7rem; }
+.trial-score .took { text-align: start; font-family: var(--display); font-size: 1.15rem; color: var(--muted); }
+.trial-score .pts { width: 4.5rem; text-align: end; font-family: var(--display); font-size: 1.6rem; }
+.trial-score .pts.bad { color: var(--bad); }
+.trial-score .pts.good { color: var(--mint); }
+.trial-actions { display: grid; justify-items: center; gap: 0.7rem; margin-top: 1rem; }
+@media (max-width: 520px) {
+  .trial-end { padding-inline: 0.8rem; }
+  .trial-score td { padding-inline: 0.4rem; }
+  .trial-score .took { font-size: 1rem; }
+  .trial-count { display: none; }
+}
 
 @media (max-width: 860px) {
   .menu:not(.fresh) { padding: 2.2rem 6vw 2.5rem; gap: 2rem; align-content: start; }

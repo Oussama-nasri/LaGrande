@@ -28,7 +28,8 @@ import { SUIT_SYMBOL, cardLabel, exhaustedSets, suitOf, type SuitLetter } from "
 import { botNames, browserLang, gameDesc, gameName, loadScriptFonts, playerName, setLang, t, t as tr, type Lang } from "../i18n";
 import { cardCost, gentleGame, lineOf, strongest, type Help, type LineView } from "./aids";
 import { CoachKeeper, pickLesson, reviewDeal, type CoachState, type Moment } from "./coach";
-import { GUIDE_DEALS, guideTip, type GuideView } from "./guide";
+import { GUIDE_DEALS, JOURNEY, guideTip, type GuideView, type Took } from "./guide";
+import { fill, trialWords } from "../i18n/journey";
 import { Tutor, type LessonView } from "./tutor";
 import { LESSONS } from "./lessons";
 import { Characters, TEMPERS, forget, loadPast, remember, rivalsAt, thinking, type Past, type Remark } from "./rivals";
@@ -190,8 +191,10 @@ export interface Snapshot {
   /** The stars done for real, and what the player's games call for. */
   /** Where a lesson opened by the owl leads back to. */
   after: "match" | "play" | null;
-  /** The guided first game, while it is played. */
+  /** A guided deal of the introduction, while it is played. */
   guide: GuideView | null;
+  /** Back from a guided deal: the introduction opens at this game's page. */
+  introAt: { game: number; again: boolean } | null;
   /** The lesson being played, if any. */
   lesson: LessonView | null;
   /** Ids of the lessons finished at least once. */
@@ -319,6 +322,7 @@ export class Controller {
     suggested: null,
     after: null,
     guide: null,
+    introAt: null,
     lesson: null,
     lessonsDone: loadLessonsDone(),
     stats: null as unknown as Stats,
@@ -498,6 +502,8 @@ export class Controller {
   /** Ends the pause before the guided game starts. */
   private guideResume: (() => void) | null = null;
   private guideTries = 0;
+  /** A guided deal's points so far, by seat: shown on the plates as they fall. */
+  private trialPoints = [0, 0, 0, 0];
   /** Ends the pause while a new game is introduced. */
   private introResolve: (() => void) | null = null;
   /** Times a taken round was explained in this deal. */
@@ -831,24 +837,62 @@ export class Controller {
     this.leaveOnline();
     // Whoever asks for the introduction wants the help that goes with it.
     this.updateSettings({ help: "full", seen: [], faded: false });
-    this.set({ screen: "warmup" });
+    this.set({ screen: "warmup", introAt: null });
   }
 
-  async startGuide() {
+  /**
+   * One full deal of the introduction's n-th game, against the gentlest bots,
+   * with a rival as master. `again`: the introduction was opened again later.
+   */
+  async startTrial(n: number, again = false) {
     play("click");
     this.leaveOnline();
-    const { seed, master } = GUIDE_DEALS[this.guideTries++ % GUIDE_DEALS.length];
+    const contract = JOURNEY[n];
+    // In Kill the King, deals where the player holds the King and gets a chance to pass it on.
+    const random = (Math.random() * 2 ** 32) >>> 0;
+    const { seed, master } = contract === "kill_the_king" ? GUIDE_DEALS[this.guideTries++ % GUIDE_DEALS.length] : { seed: random, master: 1 + (random % 3) };
     const bot = "heuristic";
-    const state = await this.engine.newMatch(seed, 0, ["human", bot, bot, bot], master, true, "kill_the_king");
+    // Only one deal is played. Short matches leave out Jack's Ladder, so it opens a full one.
+    const quick = contract !== "jacks_ladder";
+    const state = await this.engine.newMatch(seed, 0, ["human", bot, bot, bot], master as Seat, quick, contract);
     document.documentElement.dataset.lesson = "";
     this.table.refit();
-    this.set({ me: 0, after: null, guide: { stage: "intro", tip: t("guide.intro"), now: false, victim: "" } });
-    await this.begin(state);
+    this.trialPoints = [0, 0, 0, 0];
+    const took: Took[] = [0, 1, 2, 3].map(() => ({ tricks: 0, cards: [], place: null }));
+    const tip = contract === "kill_the_king" ? t("guide.intro") : trialWords().intro;
+    this.set({ me: 0, after: null, introAt: null, guide: { contract, game: n, again, stage: "intro", tip, now: false, points: null, took, master: state.view.master } });
+    await this.begin(state, undefined, contract);
   }
 
-  /** The warm-up leads to the guided game. */
+  /** The introduction is over: a first quick match, against the gentlest bots. */
   afterWarmup() {
-    void this.startGuide();
+    this.updateSettings(this.snap.settings.met ? {} : { met: true, difficulty: "easy" });
+    void this.newMatch(true);
+  }
+
+  /** From a guided deal's score: the next game's page, or after the last one, a first match. */
+  trialNext() {
+    const g = this.snap.guide;
+    if (!g) return;
+    const next = g.game + 1;
+    if (next >= JOURNEY.length && !g.again) return this.playAfterGuide();
+    play("click");
+    this.toMenu();
+    if (next < JOURNEY.length) this.set({ screen: "warmup", introAt: { game: next, again: g.again } });
+  }
+
+  trialAgain() {
+    const g = this.snap.guide;
+    if (g) void this.startTrial(g.game, g.again);
+  }
+
+  /** Leaves a guided deal for its game's page in the introduction. */
+  trialLeave() {
+    const g = this.snap.guide;
+    if (!g) return;
+    play("click");
+    this.toMenu();
+    this.set({ screen: "warmup", introAt: { game: g.game, again: g.again } });
   }
 
   // --- the owl ---
@@ -914,33 +958,75 @@ export class Controller {
   guideGo() {
     if (this.snap.guide?.stage !== "intro") return;
     play("click");
-    this.patchGuide({ stage: "play", tip: t("guide.watch") });
+    this.patchGuide({ stage: "play", tip: this.snap.guide.contract === "jacks_ladder" ? trialWords().ladder : t("guide.watch") });
     this.guideResume?.();
     this.guideResume = null;
   }
 
-  /** From the guided game's end, or past it, to a first real match. */
+  /** From the last guided deal to a first real match. */
   playAfterGuide() {
     play("click");
     this.runToken++;
     this.leaveTable();
-    void this.newMatch(true);
+    this.afterWarmup();
   }
 
   private patchGuide(patch: Partial<GuideView>) {
     if (this.snap.guide) this.set({ guide: { ...this.snap.guide, ...patch } });
   }
 
-  /** The table's model of a view. The guided game does not mention masters. */
+  /** In a guided deal: the trick goes on its taker's account, and its cost on their plate. */
+  private tallyTrick(trick: { winner: Seat; points: number; cards: Card[] }, m: TableModel) {
+    const g = this.snap.guide!;
+    const took = g.took.map((x, seat) => (seat === trick.winner ? { ...x, tricks: x.tricks + 1, cards: [...x.cards, ...trick.cards.filter((c) => cardCost(g.contract, c) > 0)] } : x));
+    this.trialPoints[trick.winner] += trick.points;
+    m.totals = [...this.trialPoints];
+    this.patchGuide({ took });
+  }
+
+  /** Says what the trick cost, and why, long enough to be read. */
+  private async sayTrick(trick: { winner: Seat; points: number; cards: Card[] }) {
+    const g = this.snap.guide!;
+    const w = trialWords();
+    const you = trick.winner === this.me;
+    if (!trick.points) {
+      if (g.contract !== "kill_the_king") return;
+      this.patchGuide({ tip: tr("guide.took", this.who(trick.winner), you), now: false });
+      await sleep(2000);
+      return;
+    }
+    const doubled = trick.winner === g.master;
+    const costly = trick.cards.filter((c) => cardCost(g.contract, c) > 0);
+    // What the trick itself costs, past its cards: 5 for taking it, 40 for being the last.
+    const rest = trick.points / (doubled ? 2 : 1) - costly.reduce((sum, c) => sum + cardCost(g.contract, c), 0);
+    const what = [...(rest === 5 || rest === 45 ? [w.trick] : []), ...(rest >= 40 ? [w.last] : []), ...costly.map(cardLabel)].join(" + ");
+    const pts = `+${trick.points}${doubled ? ` ${w.double}` : ""}`;
+    this.table.floatText(trick.winner, `+${trick.points}`, "#ff93a4", 44);
+    this.patchGuide({ tip: fill(you ? w.tookYou : w.took, { who: this.who(trick.winner), what, pts }), now: false });
+    await sleep(2400);
+  }
+
+  /** In Jack's Ladder: the first two out get points off, shown on their plates. */
+  private tallyOut(seat: Seat, place: number, points: number, m: TableModel) {
+    const g = this.snap.guide!;
+    const w = trialWords();
+    this.trialPoints[seat] += points;
+    m.totals = [...this.trialPoints];
+    const took = g.took.map((x, s) => (s === seat ? { ...x, place } : x));
+    const pts = `${points < 0 ? "−" + -points : "+" + points}${seat === g.master ? ` ${w.double}` : ""}`;
+    this.patchGuide({ took, tip: fill(seat === this.me ? w.outYou : w.out, { who: this.who(seat), pts }), now: false });
+  }
+
+  /** The table's model of a view. A guided deal shows its points as they fall. */
   private modelOf(view: PlayerView): TableModel {
     const m = modelFromView(view, this.snap.names, this.faces);
-    if (this.snap.guide) m.hideMaster = true;
+    if (this.snap.guide) m.totals = [...this.trialPoints];
     const help = this.help;
     if (help !== "off") m.help = help;
     return m;
   }
 
-  /** Card help in force: the guided game always shows all of it. */
+  /** Card help in force: a guided deal always shows all of it. */
   private get help(): Help {
     return this.snap.guide ? "full" : this.snap.settings.help;
   }
@@ -1058,7 +1144,8 @@ export class Controller {
         await sleep(this.speed.banner);
       }
       if (token !== this.runToken) return;
-      this.notice(t("quick.intro"), 8000);
+      // A guided deal is one deal, not a match: its coach says what matters.
+      if (!this.snap.guide) this.notice(t("quick.intro"), 8000);
     }
     if (note) this.notice(note, 7000);
     else if (!state.view.deals_played && !state.view.moves.length) this.characters.greet(this.online ? null : this.snap.past);
@@ -1077,13 +1164,13 @@ export class Controller {
     this.introResolve = null;
     this.leaveTable();
     this.held = null;
-    this.set({ screen: "menu", guide: null, after: null, line: null, intro: null, suggested: null, notice: null, speech: null, reacting: null, reactions: [], state: null, dealResult: null, matchEnd: null, choosing: false, passing: null, drawing: false, viewingTrick: null, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
+    this.set({ screen: "menu", guide: null, introAt: null, after: null, line: null, intro: null, suggested: null, notice: null, speech: null, reacting: null, reactions: [], state: null, dealResult: null, matchEnd: null, choosing: false, passing: null, drawing: false, viewingTrick: null, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
   }
 
   /** Plays bot turns until it is the human's turn or the match ends. */
   private async run(token: number) {
     if (this.snap.guide?.stage === "intro") {
-      this.table.pulse("KH");
+      if (this.snap.guide.contract === "kill_the_king") this.table.pulse("KH");
       await new Promise<void>((resolve) => (this.guideResume = resolve));
       if (token !== this.runToken) return;
     }
@@ -1104,7 +1191,7 @@ export class Controller {
         if (choosing) void this.suggest(token);
         else this.characters.waitFor(this.help === "full");
         if (this.snap.guide) {
-          const { text, card } = guideTip(view);
+          const { text, card } = guideTip(view, this.snap.guide.contract);
           this.patchGuide({ tip: text, now: !!card });
           if (card) this.table.pulse(card);
         }
@@ -1132,8 +1219,7 @@ export class Controller {
   }
 
   private get guideOver(): boolean {
-    const stage = this.snap.guide?.stage;
-    return stage === "won" || stage === "stuck";
+    return this.snap.guide?.stage === "over";
   }
 
   private async save() {
@@ -1224,6 +1310,7 @@ export class Controller {
         this.model = m;
         play("chime");
         this.table.floatText(ev.seat, t("float.out", ev.place === 0, ev.points), "#bfe8d0", 30);
+        if (this.snap.guide) this.tallyOut(ev.seat, ev.place, ev.points, m);
         await this.table.render(m);
         this.characters.out(ev.seat, ev.place === 0);
         await sleep(this.speed.trick);
@@ -1248,11 +1335,9 @@ export class Controller {
         for (const c of t.cards) this.collected.add(c);
         const gone = exhaustedSets(m.contract, this.collected, this.announced);
         if (gone.length && !explained && !this.snap.guide) this.notice(gone.join(" · "));
+        if (this.snap.guide) this.tallyTrick(t, m);
         await this.table.render(m);
-        if (this.snap.guide && !t.cards.includes("KH")) {
-          this.patchGuide({ tip: tr("guide.took", this.who(t.winner), t.winner === this.me), now: false });
-          await sleep(2000); // long enough to read it
-        }
+        if (this.snap.guide) await this.sayTrick(t);
         return;
       }
       case "took_everything": {
@@ -1269,17 +1354,21 @@ export class Controller {
       }
       case "deal_ended": {
         if (this.snap.guide) {
-          const victim = ev.points.findIndex((p) => p > 0);
-          const won = victim !== this.me;
           // A first real match starts against the gentlest bots.
           this.updateSettings(this.snap.settings.met ? {} : { met: true, difficulty: "easy" });
-          if (won) this.table.celebrate(this.me);
-          play(won ? "win" : "lose");
-          await sleep(900);
+          this.trialPoints = [...ev.points];
+          m.totals = [...ev.points];
+          m.toPlay = null;
+          this.model = m;
+          await this.table.render(m);
+          const best = Math.min(...ev.points) === ev.points[this.me];
+          if (best) this.table.celebrate(this.me);
+          play(best ? "win" : "lose");
+          await sleep(1100);
           // What went well here needs no lesson later.
           const deal = (await this.engine.history()).at(-1);
           if (deal) this.owl.prove(reviewDeal(deal, this.me).proven);
-          this.patchGuide({ stage: won ? "won" : "stuck", victim: this.who(victim) });
+          this.patchGuide({ stage: "over", points: [...ev.points] });
           return;
         }
         const run = this.runToken;

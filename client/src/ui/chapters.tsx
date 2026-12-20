@@ -1,4 +1,4 @@
-// The opening page of each part of the introduction. The five parts are five
+// The opening page of each part of the introduction. The three parts are three
 // cards: those behind you lie open, this one turns over, the rest wait face down.
 import { useEffect } from "react";
 import { play } from "../audio/sound";
@@ -7,7 +7,7 @@ import { backImage } from "../table/cardArt";
 import { Frame } from "./basics";
 import { PixelArt } from "./icons";
 
-/** A table for four, a staircase of cards, a trick with its winner, a set of games, a crown. */
+/** A table for four, an open book of words, a set of games. */
 const ART = [
   [
     "......w......",
@@ -26,33 +26,18 @@ const ART = [
   ],
   [
     ".............",
-    "..........gg.",
-    "..........gg.",
-    ".......ww.gg.",
-    ".......ww.gg.",
-    "....ww.ww.gg.",
-    "....ww.ww.gg.",
-    ".ww.ww.ww.gg.",
-    ".ww.ww.ww.gg.",
-    ".ww.ww.ww.gg.",
+    ".www.....www.",
+    "wwwwww.wwwwww",
+    "wcccww.wwcccw",
+    "wwwwww.wwwwww",
+    "wccccw.wccccw",
+    "wwwwww.wwwwww",
+    "wcccww.wwcccw",
+    "wwwwww.wwwwww",
+    "wwwwwwgwwwwww",
+    ".ooooooooooo.",
     ".............",
-    "ccccccccccccc",
     ".............",
-  ],
-  [
-    ".....ggg.....",
-    ".....ggg.....",
-    ".....ggg.....",
-    ".....ggg.....",
-    "www.......www",
-    "www.......www",
-    "www.......www",
-    "www.......www",
-    ".............",
-    ".....www.....",
-    ".....www.....",
-    ".....www.....",
-    ".....www.....",
   ],
   [
     ".aaaa...tttt.",
@@ -68,21 +53,6 @@ const ART = [
     "rrrrrr.gggggg",
     "rrrrrr.gggggg",
     ".rrrr...gggg.",
-  ],
-  [
-    ".............",
-    "m.....m.....m",
-    "g....ggg....g",
-    "gg...ggg...gg",
-    "ggg.ggggg.ggg",
-    "ggggggggggggg",
-    "ggggggggggggg",
-    "gggrgggcgggtg",
-    "ggggggggggggg",
-    "ooooooooooooo",
-    ".............",
-    "ccccccccccccc",
-    ".............",
   ],
 ];
 

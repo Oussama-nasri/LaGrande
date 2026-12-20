@@ -1,18 +1,36 @@
-// The guided first game: one hand of Kill the King for someone who has never
-// seen the game. It is a real deal against real bots; the tips read the table
-// and say the one thing that matters at that moment.
-import type { Card, PlayerView } from "../engine/protocol";
+// The guided deals of the introduction: one full deal of a game, played
+// against real bots, from its last part (ui/journey.tsx), game after game. The
+// points are counted on the plates as they fall; the tips read the table and
+// say the one thing that matters at that moment.
+import type { Card, Contract, PlayerView, Seat } from "../engine/protocol";
 import { t } from "../i18n";
+import { trialWords } from "../i18n/journey";
 import { SUIT_SYMBOL, TRICK_ORDER, cardLabel, rankOf, suitOf } from "./cards";
 
+/** What a player took in the deal: for the score at its end. */
+export interface Took {
+  tricks: number;
+  /** The cards that cost something. */
+  cards: Card[];
+  /** In Jack's Ladder: 0 for the first out, 1 for the second. */
+  place: number | null;
+}
+
 export interface GuideView {
-  /** "intro" waits for the player; "won" and "stuck" are the two endings. */
-  stage: "intro" | "play" | "won" | "stuck";
+  contract: Contract;
+  /** The game's page in the introduction (GAMES in ui/journey.tsx). */
+  game: number;
+  /** Opened again later: the end leads back to the menu, not to a first match. */
+  again: boolean;
+  /** "intro" waits for the player; "over" shows the score. */
+  stage: "intro" | "play" | "over";
   tip: string;
-  /** The King can go right now: the tip lights up. */
+  /** Something can be done right now: the tip lights up. */
   now: boolean;
-  /** Who ended up with the King. */
-  victim: string;
+  /** The deal's points and what earned them, once it is over. */
+  points: number[] | null;
+  took: Took[];
+  master: Seat;
 }
 
 /**
@@ -28,16 +46,26 @@ export const GUIDE_DEALS = [
   { seed: 918, master: 1 },
 ];
 
+/** The games of the introduction, in the order they are taught. */
+export const JOURNEY: Contract[] = ["greedy_hands", "diamond_rush", "ladies_night", "kill_the_king", "cursed_eight", "last_call", "la_grande", "jacks_ladder"];
+
 const KING: Card = "KH";
 const strength = (c: Card) => TRICK_ORDER.indexOf(rankOf(c));
 
 /** What to tell the player on their turn, and the card to light up, if any. */
-export function guideTip(view: PlayerView): { text: string; card?: Card } {
+export function guideTip(view: PlayerView, contract: Contract): { text: string; card?: Card } {
+  const w = trialWords();
+  if (contract === "jacks_ladder") return { text: w.ladder };
   const trick = view.current_trick.map(([, card]) => card);
   if (!trick.length) return { text: t("guide.lead") };
   const led = suitOf(trick[0]);
   const suit = SUIT_SYMBOL[led];
   const legal = view.legal.flatMap((a) => (a.type === "play_card" ? [a.value] : []));
+  const follows = legal.some((c) => suitOf(c) === led);
+  if (contract !== "kill_the_king") {
+    if (!follows) return { text: w.void.replace(/\{suit\}/g, suit) };
+    return { text: view.tricks_won.some((n) => n > 0) ? t("guide.followAgain", suit) : t("guide.follow", suit) };
+  }
   if (!legal.includes(KING)) return { text: view.tricks_won.some((n) => n > 0) ? t("guide.followAgain", suit) : t("guide.follow", suit) };
   if (led !== "H") return { text: t("guide.dump", suit), card: KING };
   const higher = trick.find((c) => suitOf(c) === "H" && strength(c) > strength(KING));

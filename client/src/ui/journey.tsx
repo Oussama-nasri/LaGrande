@@ -1,8 +1,8 @@
-// The last part of the introduction: the eight games, one page each, in the
-// order that teaches best. Each page brings one new idea, asked as a small
-// puzzle on the same little table: go under, throw a card away, unload while
-// safe, beware the 10, play first, think ahead, all at once, and a game with
-// no tricks at all.
+// The end of the introduction: the eight games, one page each, in the order
+// that teaches best. Each page brings one new idea, asked as a small puzzle on
+// the same little table: go under, throw a card away, unload while safe, beware
+// the 10, play first, think ahead, all at once, and a game with no tricks at
+// all. Solved, it leads to a full deal of that game (game/guide.ts).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Card, Contract } from "../engine/protocol";
 import type { Snapshot } from "../game/controller";
@@ -11,7 +11,7 @@ import { LADDER_ORDER, cardLabel, rankOf, suitOf } from "../game/cards";
 import { play } from "../audio/sound";
 import { gameName, t } from "../i18n";
 import { basicsWords } from "../i18n/basics";
-import { journeyWords } from "../i18n/journey";
+import { journeyWords, trialWords } from "../i18n/journey";
 import { cardImage } from "../table/cardArt";
 import { Arrow, Tip } from "./aids";
 import { Frame, PUNISH, REWARD, seatNames, signed, useSteps } from "./basics";
@@ -49,26 +49,30 @@ function useLater() {
   return (fn: () => void, ms: number) => void timers.current.push(window.setTimeout(fn, ms));
 }
 
-export interface JourneyEnd {
-  /** The last page's button, and a second one beside it. */
-  label: string;
-  other?: { label: string; onClick: () => void };
+/** The way on from a solved page: a full deal of the game, or straight on. */
+interface End {
+  onPlay?: () => void;
+  /** The last page's way on, past the deal. */
+  skipLabel?: string;
 }
 
-/** One game's page. `end` is given on the last one. */
-export function GamePage({ n, snap, onDone, end }: { n: number; snap: Snapshot; onDone: () => void; end?: JourneyEnd }) {
+/** One game's page. */
+export function GamePage({ n, snap, onDone, ...end }: { n: number; snap: Snapshot; onDone: () => void } & End) {
   const page = GAMES[n];
   const Scene = page.kind === "sum" ? SumPage : page.kind === "ladder" ? LadderPage : TrickPage;
   return <Scene page={page} snap={snap} onDone={onDone} end={end} />;
 }
 
-type Props = { page: Page; snap: Snapshot; onDone: () => void; end?: JourneyEnd };
+type Props = { page: Page; snap: Snapshot; onDone: () => void; end: End };
 
-/** The page's frame: the game's name, its price, and the way on once it is solved. */
-function GameFrame({ page, say, tone, solved, onDone, end, children }: { page: Page; say: string; tone?: string; solved: boolean; onDone: () => void; end?: JourneyEnd; children: ReactNode }) {
+/** The page's frame: the game's name, its price, and once solved, a full deal of it. */
+function GameFrame({ page, say, tone, solved, onDone, end, children }: { page: Page; say: string; tone?: string; solved: boolean; onDone: () => void; end: End; children: ReactNode }) {
   const w = journeyWords()[page.game];
+  const trial = trialWords();
+  const skip = end.skipLabel ?? trial.skip;
+  const play = solved && end.onPlay;
   return (
-    <Frame word={gameName(page.game)} say={say} tone={tone} note={solved ? w.note : ""} onNext={solved ? onDone : undefined} nextLabel={end?.label} other={solved ? end?.other : undefined} className="j-scene">
+    <Frame word={gameName(page.game)} say={say} tone={tone} note={solved ? w.note : ""} onNext={!solved ? undefined : play ? end.onPlay : onDone} nextLabel={play ? trial.play : skip} other={play ? { label: skip, onClick: onDone } : undefined} className="j-scene">
       <Price game={page.game} />
       {children}
     </Frame>
@@ -76,7 +80,7 @@ function GameFrame({ page, say, tone, solved, onDone, end, children }: { page: P
 }
 
 /** What the game punishes, or what it pays, beside its sign. */
-function Price({ game }: { game: Contract }) {
+export function Price({ game }: { game: Contract }) {
   const { punish, pays } = basicsWords().stakes;
   const add = PUNISH[game];
   const off = REWARD[game];

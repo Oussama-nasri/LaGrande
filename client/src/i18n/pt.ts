@@ -100,7 +100,7 @@ export const pt: Catalog = {
   "warm.legend": "▼ fica por baixo · ▲ leva as cartas",
   "warm.real": "Jogar uma mão de verdade",
   "learn.introTitle": "O básico, passo a passo",
-  "learn.introNote": "Cinco partes curtas: a mesa, as cartas, as vazas, a partida e os oito jogos. Comece aqui se cartas são novidade para você.",
+  "learn.introNote": "Três partes curtas: a mesa e as cartas, as palavras, e a partida, com uma mão completa de cada jogo. Comece aqui se cartas são novidade para você.",
 
   // ---------- the owl and the stars ----------
   "owl.drill": "Lição rápida",

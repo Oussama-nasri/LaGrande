@@ -1,4 +1,4 @@
-// The welcome before the five parts of the introduction: what kind of game this
+// The welcome before the three parts of the introduction: what kind of game this
 // is, and why it is worth learning. *Stars* mark bold words.
 import { lang, type Lang } from ".";
 

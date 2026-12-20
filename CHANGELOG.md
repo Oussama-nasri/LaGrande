@@ -12,7 +12,11 @@ the middle number covers that too.
 
 ### Added
 
-- The introduction has a new last part, The eight games: one short page per game, from the easiest to the trickiest. Each one teaches a single idea with a small puzzle.
+- After each game's page, play a full round of it against the bots. Every point shows on the players' plates as it falls, and a score sheet at the end shows who took what.
+
+### Changed
+
+- The introduction now has three parts: the table and the cards, the words every player uses (trick, suit, lead, master), and the match, with one short page per game from the easiest to the trickiest.
 
 ## 0.11.0 (2026-12-20)
 

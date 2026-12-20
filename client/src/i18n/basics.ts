@@ -28,6 +28,9 @@ interface BasicsWords {
   /** `say` asks who won; the answer comes after the tap. */
   goal: Scene & { right: string; wrong: string };
   trick: Scene;
+  /** Both ask something; {who} is a rival's name. */
+  follow: Scene & { right: string; wrong: string };
+  lead: Scene & { right: string; wrong: string };
   mini: Scene;
   master: Scene;
   stakes: Stakes;
@@ -42,7 +45,9 @@ const WORDS: Record<Lang, BasicsWords> = {
     goal: { word: "The goal", say: "The last game is over. Who won? Tap the winner.", right: "Yes! Points are bad here: the *fewest* points win.", wrong: "Surprise! Points are bad here: the *fewest* points win.", note: "Points add up from the first game to the last." },
     trick: { word: "A trick", say: "Everyone plays one card. The strongest takes all four: that's a *trick*.", note: "8 cards each makes 8 tricks. Some of the cards you take ~cost~ points." },
     mini: { word: "A mini game", say: "A match is a row of *mini games*. Each has its own way to ~cost~ you points.", note: "Quick match: 4 mini games. Grand Match: 32." },
-    master: { word: "The master", say: "The *master* picks the mini game, but takes the ~risk~: the master's points count *double*.", note: "Punishments and rewards both double. Everyone gets a turn." },
+    master: { word: "The master", say: "Each deal has a *master*, who chooses the game and plays the first card. The ~risk~: the master's points count *double*.", note: "Everyone gets a turn at being master." },
+    follow: { word: "Follow suit", say: "{who} starts with a ♠. If you have a ♠, you *must* play one. Tap the card you may play.", right: "Yes! The J♠ follows the *suit*. With no ♠ at all, any card would do.", wrong: "You have a ♠, so you must play it: the J♠.", note: "The first card of a trick sets its *suit*. Everyone follows it if they can." },
+    lead: { word: "Lead", say: "{who} took this trick. Who plays first in the next one? Tap them.", right: "Right! Whoever takes a trick *leads* the next one: they play its first card.", wrong: "Not quite: whoever took the trick leads the next one. Here, {who}.", note: "Taking a trick isn't only bad: it lets you choose the next suit." },
     stakes: {
       word: "The stakes", say: "Play badly and you're ~punished~. Play well and you can be ^rewarded^.", note: "The biggest reward: take all 32 cards in La Grande.",
       labels: { punish: "Punishment", safe: "Safe", risk: "Double risk", reward: "Reward" },
@@ -73,7 +78,9 @@ const WORDS: Record<Lang, BasicsWords> = {
     goal: { word: "El objetivo", say: "El último juego ha terminado. ¿Quién ganó? Toca a quien ganó.", right: "¡Sí! Aquí los puntos son malos: gana quien tiene *menos*.", wrong: "¡Sorpresa! Aquí los puntos son malos: gana quien tiene *menos*.", note: "Los puntos se suman desde el primer juego hasta el último." },
     trick: { word: "Una baza", say: "Cada uno juega una carta. La más fuerte se lleva las cuatro: eso es una *baza*.", note: "Con 8 cartas cada uno hay 8 bazas. Algunas cartas que te llevas ~cuestan~ puntos." },
     mini: { word: "Un minijuego", say: "Una partida es una serie de *minijuegos*. Cada uno te ~cuesta~ puntos a su manera.", note: "Partida rápida: 4 minijuegos. Gran Partida: 32." },
-    master: { word: "El maestro", say: "El *maestro* elige el minijuego, pero corre el ~riesgo~: sus puntos cuentan *doble*.", note: "Castigos y premios se doblan. A todos les toca ser maestro." },
+    master: { word: "El maestro", say: "Cada mano tiene un *maestro*, que elige el juego y juega la primera carta. El ~riesgo~: sus puntos cuentan *doble*.", note: "A todos les toca ser maestro." },
+    follow: { word: "Seguir el palo", say: "{who} sale con un ♠. Si tienes ♠, *debes* jugar uno. Toca la carta que puedes jugar.", right: "¡Sí! La J♠ sigue el *palo*. Sin ningún ♠, valdría cualquier carta.", wrong: "Tienes un ♠, así que debes jugarlo: la J♠.", note: "La primera carta de una baza marca su *palo*. Todos lo siguen si pueden." },
+    lead: { word: "Salir", say: "{who} se llevó esta baza. ¿Quién juega primero en la siguiente? Toca a quien sea.", right: "¡Eso es! Quien se lleva una baza *sale* en la siguiente: juega su primera carta.", wrong: "No exactamente: quien se llevó la baza sale en la siguiente. Aquí, {who}.", note: "Llevarse una baza no es solo malo: te deja elegir el palo siguiente." },
     stakes: {
       word: "Lo que está en juego", say: "Si juegas mal, hay ~castigo~. Si juegas bien, puede haber ^premio^.", note: "El mayor premio: llevarte las 32 cartas en La Grande.",
       labels: { punish: "Castigo", safe: "A salvo", risk: "Riesgo doble", reward: "Premio" },
@@ -104,7 +111,9 @@ const WORDS: Record<Lang, BasicsWords> = {
     goal: { word: "O objetivo", say: "O último jogo acabou. Quem venceu? Toque em quem venceu.", right: "Isso! Aqui pontos são ruins: vence quem tem *menos*.", wrong: "Surpresa! Aqui pontos são ruins: vence quem tem *menos*.", note: "Os pontos se somam do primeiro ao último jogo." },
     trick: { word: "Uma vaza", say: "Cada um joga uma carta. A mais forte leva as quatro: isso é uma *vaza*.", note: "Com 8 cartas cada, são 8 vazas. Algumas cartas que você leva ~custam~ pontos." },
     mini: { word: "Um minijogo", say: "Uma partida é uma série de *minijogos*. Cada um ~custa~ pontos do seu jeito.", note: "Partida rápida: 4 minijogos. Grande Partida: 32." },
-    master: { word: "O mestre", say: "O *mestre* escolhe o minijogo, mas corre o ~risco~: seus pontos contam em *dobro*.", note: "Castigos e prêmios dobram. Todo mundo tem sua vez." },
+    master: { word: "O mestre", say: "Cada mão tem um *mestre*, que escolhe o jogo e joga a primeira carta. O ~risco~: seus pontos contam em *dobro*.", note: "Todo mundo tem sua vez de ser mestre." },
+    follow: { word: "Seguir o naipe", say: "{who} sai com um ♠. Se você tem ♠, *deve* jogar um. Toque na carta que pode jogar.", right: "Isso! O J♠ segue o *naipe*. Sem nenhum ♠, qualquer carta serviria.", wrong: "Você tem um ♠, então precisa jogá-lo: o J♠.", note: "A primeira carta de uma vaza define o *naipe*. Todos o seguem se puderem." },
+    lead: { word: "Sair", say: "{who} levou esta vaza. Quem joga primeiro na próxima? Toque no jogador.", right: "Isso! Quem leva uma vaza *sai* na próxima: joga a primeira carta.", wrong: "Não é bem assim: quem levou a vaza sai na próxima. Aqui, {who}.", note: "Levar uma vaza não é só ruim: você escolhe o próximo naipe." },
     stakes: {
       word: "O que está em jogo", say: "Se jogar mal, vem o ~castigo~. Se jogar bem, pode vir o ^prêmio^.", note: "O maior prêmio: levar as 32 cartas em La Grande.",
       labels: { punish: "Castigo", safe: "A salvo", risk: "Risco dobrado", reward: "Prêmio" },
@@ -135,7 +144,9 @@ const WORDS: Record<Lang, BasicsWords> = {
     goal: { word: "Le but", say: "Le dernier jeu est fini. Qui a gagné ? Touche le gagnant.", right: "Oui ! Ici, les points sont mauvais : le *plus petit* total gagne.", wrong: "Surprise ! Ici, les points sont mauvais : le *plus petit* total gagne.", note: "Les points s'additionnent du premier au dernier jeu." },
     trick: { word: "Un pli", say: "Chacun joue une carte. La plus forte ramasse les quatre : c'est un *pli*.", note: "8 cartes chacun, donc 8 plis. Certaines cartes ramassées ~coûtent~ des points." },
     mini: { word: "Un mini-jeu", say: "Une partie est une suite de *mini-jeux*. Chacun a sa façon de te ~coûter~ des points.", note: "Partie rapide : 4 mini-jeux. Grande Partie : 32." },
-    master: { word: "Le maître", say: "Le *maître* choisit le mini-jeu, mais prend le ~risque~ : ses points comptent *double*.", note: "Punitions et récompenses doublent. Chacun est maître à son tour." },
+    master: { word: "Le maître", say: "Chaque donne a un *maître*, qui choisit le jeu et joue la première carte. Le ~risque~ : ses points comptent *double*.", note: "Chacun est maître à son tour." },
+    follow: { word: "Fournir", say: "{who} entame à ♠. Si tu as du ♠, tu *dois* en jouer. Touche la carte que tu peux jouer.", right: "Oui ! Le J♠ suit la *couleur*. Sans aucun ♠, n'importe quelle carte irait.", wrong: "Tu as du ♠, donc tu dois en jouer : le J♠.", note: "La première carte d'un pli fixe sa *couleur*. Chacun la suit s'il le peut." },
+    lead: { word: "Entamer", say: "{who} a ramassé ce pli. Qui joue en premier au suivant ? Touche le bon joueur.", right: "Exact ! Qui ramasse un pli *entame* le suivant : il en joue la première carte.", wrong: "Pas tout à fait : qui a ramassé le pli entame le suivant. Ici, {who}.", note: "Ramasser un pli n'a pas que des défauts : tu choisis la couleur suivante." },
     stakes: {
       word: "Les enjeux", say: "Joue mal : ~punition~. Joue bien : peut-être une ^récompense^.", note: "La plus grande récompense : ramasser les 32 cartes à La Grande.",
       labels: { punish: "Punition", safe: "À l'abri", risk: "Risque double", reward: "Récompense" },
@@ -166,7 +177,9 @@ const WORDS: Record<Lang, BasicsWords> = {
     goal: { word: "Das Ziel", say: "Das letzte Spiel ist vorbei. Wer hat gewonnen? Tippe darauf.", right: "Genau! Punkte sind hier schlecht: Die *wenigsten* Punkte gewinnen.", wrong: "Überraschung! Punkte sind hier schlecht: Die *wenigsten* Punkte gewinnen.", note: "Die Punkte aller Spiele werden zusammengezählt." },
     trick: { word: "Ein Stich", say: "Jeder spielt eine Karte. Die stärkste nimmt alle vier: Das ist ein *Stich*.", note: "Jeder hat 8 Karten, also gibt es 8 Stiche. Manche Karten darin ~kosten~ Punkte." },
     mini: { word: "Ein Minispiel", say: "Eine Partie ist eine Reihe von *Minispielen*. Jedes ~kostet~ dich auf seine Art Punkte.", note: "Schnelle Partie: 4 Minispiele. Große Partie: 32." },
-    master: { word: "Der Meister", say: "Der *Meister* wählt das Minispiel, trägt aber das ~Risiko~: Seine Punkte zählen *doppelt*.", note: "Strafen und Belohnungen verdoppeln sich. Jeder ist einmal Meister." },
+    master: { word: "Der Meister", say: "Jede Runde hat einen *Meister*, der das Spiel wählt und die erste Karte spielt. Das ~Risiko~: Seine Punkte zählen *doppelt*.", note: "Jeder ist einmal Meister." },
+    follow: { word: "Farbe bedienen", say: "{who} spielt ♠ aus. Hast du ♠, *musst* du eine spielen. Tippe die Karte an, die du spielen darfst.", right: "Ja! Der J♠ bedient die *Farbe*. Ganz ohne ♠ ginge jede Karte.", wrong: "Du hast ein ♠, also musst du es spielen: den J♠.", note: "Die erste Karte eines Stichs bestimmt die *Farbe*. Alle bedienen sie, wenn sie können." },
+    lead: { word: "Ausspielen", say: "{who} hat diesen Stich genommen. Wer spielt im nächsten zuerst? Tippe auf den Platz.", right: "Richtig! Wer einen Stich nimmt, darf den nächsten *ausspielen*, also seine erste Karte legen.", wrong: "Nicht ganz: Wer den Stich genommen hat, spielt den nächsten aus. Hier {who}.", note: "Einen Stich zu nehmen ist nicht nur schlecht: Du bestimmst die nächste Farbe." },
     stakes: {
       word: "Was auf dem Spiel steht", say: "Spielst du schlecht, gibt es eine ~Strafe~. Spielst du gut, winkt eine ^Belohnung^.", note: "Die größte Belohnung: alle 32 Karten in La Grande nehmen.",
       labels: { punish: "Strafe", safe: "Sicher", risk: "Doppeltes Risiko", reward: "Belohnung" },
@@ -197,7 +210,9 @@ const WORDS: Record<Lang, BasicsWords> = {
     goal: { word: "الهدف", say: "انتهت اللعبة الأخيرة. من الفائز؟ المس الفائز.", right: "نعم! النقاط سيئة هنا: يفوز صاحب *أقلّ* النقاط.", wrong: "مفاجأة! النقاط سيئة هنا: يفوز صاحب *أقلّ* النقاط.", note: "تُجمع النقاط من أول لعبة إلى آخر لعبة." },
     trick: { word: "الأكلة", say: "يلعب كل لاعب ورقة، والأقوى تأخذ الأربع: هذه هي *الأكلة*.", note: "لكل لاعب 8 أوراق، أي 8 أكلات. بعض الأوراق التي تأخذها ~تكلّف~ نقاطاً." },
     mini: { word: "اللعبة الصغيرة", say: "المباراة سلسلة من *الألعاب الصغيرة*، ولكل منها طريقتها في ~تكليفك~ النقاط.", note: "المباراة السريعة: 4 ألعاب صغيرة. المباراة الكبرى: 32." },
-    master: { word: "السيّد", say: "*السيّد* يختار اللعبة الصغيرة، لكنه يتحمّل ~الخطر~: نقاطه تُحتسب *مضاعفة*.", note: "العقوبات والمكافآت تتضاعف. ويأتي دور كل لاعب ليكون السيّد." },
+    master: { word: "السيّد", say: "لكل توزيعة *سيّد* يختار اللعبة ويلعب الورقة الأولى. ~الخطر~: نقاطه تُحتسب *مضاعفة*.", note: "يأتي دور كل لاعب ليكون السيّد." },
+    follow: { word: "اتّباع اللون", say: "بدأ {who} بورقة ♠. إن كان معك ♠ *فعليك* أن تلعبه. اضغط الورقة التي يحق لك لعبها.", right: "نعم! J♠ تتبع *اللون*. لو لم يكن معك أي ♠ لجازت أي ورقة.", wrong: "معك ♠، فعليك أن تلعبه: J♠.", note: "الورقة الأولى في الأكلة تحدد *لونها*. والجميع يتبعه إن استطاع." },
+    lead: { word: "البدء", say: "أخذ {who} هذه الأكلة. من يلعب أولاً في الأكلة التالية؟ اضغط عليه.", right: "صحيح! من يأخذ أكلة *يبدأ* التالية: يلعب ورقتها الأولى.", wrong: "ليس تماماً: من أخذ الأكلة يبدأ التالية. هنا {who}.", note: "أخذ الأكلة ليس سيئاً دائماً: يتيح لك اختيار اللون التالي." },
     stakes: {
       word: "العقوبة والمكافأة", say: "إن أسأت اللعب فهناك ~عقوبة~، وإن أحسنته فقد تنال ^مكافأة^.", note: "أكبر مكافأة: أن تأخذ الأوراق الـ32 كلها في لا غراند.",
       labels: { punish: "عقوبة", safe: "نجاة", risk: "خطر مضاعف", reward: "مكافأة" },
