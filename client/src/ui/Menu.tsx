@@ -5,7 +5,7 @@ import { LanguagePicker } from "./modals";
 import { Welcome } from "./guide";
 import { cardImage } from "../table/cardArt";
 import { t } from "../i18n";
-import { ChallengeCard, NightButton, OwlOffer } from "./owl";
+import { OwlOffer } from "./owl";
 import { Rich } from "../i18n/Rich";
 import { Seats } from "./rivals";
 import { useEffect } from "react";
@@ -82,8 +82,6 @@ export function Menu({ controller, snap, onRules, onIntro, onSettings, onFace, o
         <section className="menu-panel panel" aria-label={t("menu.newMatch")}>
           <div className="panel-title">{t("menu.newMatch")}</div>
 
-          {snap.challenge && <ChallengeCard controller={controller} snap={snap} />}
-
           <div className="menu-actions">
             {snap.hasSave && (
               <button className="btn blue" disabled={!snap.ready} onClick={() => { play("click"); controller.resume(); }}>
@@ -103,7 +101,6 @@ export function Menu({ controller, snap, onRules, onIntro, onSettings, onFace, o
             </button>
           </div>
 
-          <NightButton controller={controller} snap={snap} />
           {s.help !== "off" && <OwlOffer controller={controller} snap={snap} />}
 
           <div className="field rivals-field">

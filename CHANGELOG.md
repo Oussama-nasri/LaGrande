@@ -8,6 +8,12 @@ up for fixes, the middle one when something is added or changed, and the first
 one when something players had stops working. While the game is in alpha (0.x),
 the middle number covers that too.
 
+## 0.4.0 (2026-12-20)
+
+### Removed
+
+- Tonight's hand is gone, with its streak and its challenge links. An old link now opens the menu.
+
 ## 0.3.0 (2026-12-20)
 
 ### Added

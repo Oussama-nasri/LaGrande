@@ -1,15 +1,12 @@
 // The night owl: says one useful thing after a deal, offers the lesson that
-// fits it, and keeps the stars. Also tonight's hand, its result and its link.
+// fits it, and keeps the stars.
 import type { Advice, Controller, Snapshot } from "../game/controller";
 import { GAME_LESSON, type CoachState } from "../game/coach";
-import type { DailyView } from "../game/daily";
-import { dailyDeal, liveStreak, today } from "../game/daily";
 import { LESSONS } from "../game/lessons";
 import { cardLabel } from "../game/cards";
 import type { Contract } from "../engine/protocol";
 import { gameName, localLesson, t } from "../i18n";
-import { play } from "../audio/sound";
-import { GameSigil, PixelArt, Spark } from "./icons";
+import { PixelArt, Spark } from "./icons";
 import type { ReactNode } from "react";
 
 const OWL = [
@@ -137,75 +134,11 @@ export function OwlOffer({ controller, snap, stars = true }: { controller: Contr
 /** In the introduction of a game: what to aim for, and the lesson first for whoever wants it. */
 export function IntroGoal({ controller, snap, contract }: { controller: Controller; snap: Snapshot; contract: Contract }) {
   const id = GAME_LESSON[contract];
-  const offer = !snap.night && !snap.lessonsDone.includes(id);
+  const offer = !snap.lessonsDone.includes(id);
   return (
     <>
       {!snap.coach.proven.includes(id) && <p className="intro-goal"><Spark size={7} /> {mission(id)}</p>}
       {offer && <button className="link-btn intro-try" onClick={() => void controller.practise(id)}>{t("intro.try")}</button>}
     </>
-  );
-}
-
-// --- tonight's hand ---
-
-export function NightButton({ controller, snap }: { controller: Controller; snap: Snapshot }) {
-  const date = today();
-  const { contract } = dailyDeal(date);
-  const done = snap.daily.date === date ? snap.daily.result : null;
-  const streak = liveStreak(snap.daily);
-  return (
-    <button className={`night-btn${done ? " done" : ""}`} disabled={!snap.ready} onClick={() => void controller.startDaily()}>
-      <GameSigil id={contract} size={3} />
-      <span className="night-text">
-        <b>{t("daily.title")}</b>
-        <small>{done ? t("daily.score", done.points, done.ai) : t("daily.note")}</small>
-      </span>
-      {streak > 0 && <span className="night-streak" title={t("daily.streak", streak)}><Spark size={6} />{streak}</span>}
-    </button>
-  );
-}
-
-/** A friend sent a hand: that comes before anything else. */
-export function ChallengeCard({ controller, snap, fresh }: { controller: Controller; snap: Snapshot; fresh?: boolean }) {
-  const c = snap.challenge!;
-  return (
-    <div className="challenge">
-      <p>{t("challenge.title", c.points)}</p>
-      <button className="btn primary big" disabled={!snap.ready} onClick={() => (fresh ? controller.openSetup("cards") : void controller.startDaily(c))}>
-        {snap.ready ? t("challenge.play") : t("menu.loading")}
-      </button>
-    </div>
-  );
-}
-
-export function NightPanel({ controller, snap, night }: { controller: Controller; snap: Snapshot; night: DailyView }) {
-  const { points, ai, rounds } = night.result!;
-  const rival = night.friend ?? ai;
-  const tone = points < rival ? "won" : points === rival ? "even" : "lost";
-  const rows: [string, number][] = [[t("you"), points], [t("daily.ai"), ai]];
-  if (night.friend !== null) rows.push([t("daily.friend"), night.friend]);
-  rows.sort((a, b) => a[1] - b[1]);
-  return (
-    <div className="scrim">
-      <div className={`panel night-panel ${tone}`} role="dialog" aria-label={t("daily.title")}>
-        <div className="eyebrow">{t("daily.title")} · {gameName(night.contract)}</div>
-        <h2>{t(`daily.${tone}`)}</h2>
-        <ol className="night-rows">
-          {rows.map(([name, n], i) => (
-            <li key={name} className={name === t("you") ? "me" : ""}><span>{i + 1}</span><b>{name}</b><em>{t("t.pts", n)}</em></li>
-          ))}
-        </ol>
-        <p className="night-rounds" aria-hidden>{rounds.map((r, i) => <i key={i} className={r} style={{ animationDelay: `${i * 0.07}s` }} />)}</p>
-        <p className="night-same">
-          {t("daily.same")} {night.counted ? (snap.daily.streak > 1 ? t("daily.streak", snap.daily.streak) : t("daily.tomorrow")) : ""}
-        </p>
-        <div className="night-actions">
-          <button className="btn primary big" autoFocus onClick={() => void controller.shareDaily()}>{t("daily.share")}</button>
-          <button className="btn" onClick={() => void controller.startDaily(night)}>{t("daily.again")}</button>
-          <button className="btn" onClick={() => { play("click"); void controller.newMatch(true); }}>{t("menu.quick")}</button>
-          <button className="link-btn" onClick={() => controller.toMenu()}>{t("bar.menu")}</button>
-        </div>
-      </div>
-    </div>
   );
 }

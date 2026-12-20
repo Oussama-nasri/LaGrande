@@ -14,12 +14,12 @@
   <sub>Free, on a computer or a phone. Nothing to install, no account.</sub>
 </p>
 <p align="center">
-  <sub><b>Alpha · version 0.3.0.</b> The game is complete and playable, but still changing: expect rough edges. <a href="CHANGELOG.md">What changed in each version</a></sub>
+  <sub><b>Alpha · version 0.4.0.</b> The game is complete and playable, but still changing: expect rough edges. <a href="CHANGELOG.md">What changed in each version</a></sub>
 </p>
 
 <p align="center">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-45d6ff?style=flat-square">
-  <img alt="Version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-7a5cff?style=flat-square">
+  <img alt="Version 0.4.0" src="https://img.shields.io/badge/version-0.4.0-7a5cff?style=flat-square">
   <img alt="Engine: Rust" src="https://img.shields.io/badge/engine-Rust-b7410e?style=flat-square&logo=rust&logoColor=white">
   <img alt="Runs in the browser: WebAssembly" src="https://img.shields.io/badge/browser-WebAssembly-654ff0?style=flat-square&logo=webassembly&logoColor=white">
   <img alt="Table: PixiJS 8" src="https://img.shields.io/badge/table-PixiJS%208-e72264?style=flat-square">
@@ -71,9 +71,7 @@ total wins**.
   empty seats. Friends see your face, and a tap on it sends a laugh, a wince or
   a quick line, which each friend reads in their own language. There is a table
   chat too, in the waiting room and during the match.
-- **Tonight's hand:** one deal a day, the same for everyone, with a link that
-  challenges a friend to beat your score. After a match, share a picture of
-  how the night went.
+- **Share your night:** after a match, send friends a picture of how it went.
 - **Two match lengths:** a quick match of 4 games (about 4 minutes) and the
   Grand Match of 32.
 - **Stats and 29 achievements** to keep you coming back.

@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.4.0",
+    "date": "2026-12-20",
+    "notes": [
+      {
+        "kind": "removed",
+        "text": {
+          "en": "Tonight's hand is gone, with its streak and its challenge links. An old link now opens the menu.",
+          "es": "«La mano de hoy» desaparece, junto con su racha y sus enlaces de reto. Un enlace antiguo ahora abre el menú.",
+          "pt": "“A mão de hoje” saiu do jogo, com sua sequência e seus links de desafio. Um link antigo agora abre o menu.",
+          "fr": "« La main du soir » disparaît, avec sa série et ses liens de défi. Un ancien lien ouvre maintenant le menu.",
+          "de": "Das „Blatt des Abends“ ist weg, samt Serie und Herausforderungs-Links. Ein alter Link öffnet jetzt das Menü.",
+          "ar": "أُزيلت «يد الليلة» مع سلسلة لياليها وروابط التحدي. الرابط القديم يفتح الآن القائمة."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.3.0",
     "date": "2026-12-20",
     "notes": [

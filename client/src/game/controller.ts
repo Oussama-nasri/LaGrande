@@ -28,7 +28,6 @@ import { SUIT_SYMBOL, cardLabel, exhaustedSets, suitOf, type SuitLetter } from "
 import { botNames, browserLang, gameDesc, gameName, loadScriptFonts, playerName, setLang, t, t as tr, type Lang } from "../i18n";
 import { cardCost, gentleGame, lineOf, strongest, type Help, type LineView } from "./aids";
 import { CoachKeeper, nextMission, pickLesson, reviewDeal, type CoachState, type Moment } from "./coach";
-import { challengeFromUrl, challengeLink, dailyDeal, loadDaily, recordDaily, today, type Challenge, type DailyRecord, type DailyView } from "./daily";
 import { GUIDE_DEALS, guideTip, type GuideView } from "./guide";
 import { Tutor, type LessonView } from "./tutor";
 import { LESSONS } from "./lessons";
@@ -196,11 +195,6 @@ export interface Snapshot {
   coach: CoachState;
   /** Where a lesson opened by the owl leads back to. */
   after: "match" | "play" | null;
-  /** Tonight's hand: the player's record, and the hand being played. */
-  daily: DailyRecord;
-  night: DailyView | null;
-  /** A friend's hand to beat, from the link that opened the page. */
-  challenge: Challenge | null;
   /** The guided first game, while it is played. */
   guide: GuideView | null;
   /** The lesson being played, if any. */
@@ -329,9 +323,6 @@ export class Controller {
     suggested: null,
     coach: null as unknown as CoachState,
     after: null,
-    daily: loadDaily(),
-    night: null,
-    challenge: challengeFromUrl(),
     guide: null,
     lesson: null,
     lessonsDone: loadLessonsDone(),
@@ -343,7 +334,7 @@ export class Controller {
   private keeper = new StatsKeeper();
   /** The record to update: offline matches only, and not the guided game. */
   private get record(): StatsKeeper | null {
-    return this.online || this.snap.guide || this.snap.night ? null : this.keeper;
+    return this.online || this.snap.guide ? null : this.keeper;
   }
   private owl = new CoachKeeper();
   private characters = new Characters({
@@ -622,9 +613,9 @@ export class Controller {
 
   /** The owl's offer: a lesson now, then straight back to the table. */
   async practise(id: string) {
-    const { state, matchEnd, night } = this.snap;
+    const { state, matchEnd } = this.snap;
     const index = LESSONS.findIndex((l) => l.id === id);
-    if (state && !matchEnd && !night && !this.online) {
+    if (state && !matchEnd && !this.online) {
       // The engine may be a step ahead of the last save: keep where it stands.
       localStorage.setItem(SAVE_KEY, JSON.stringify(await this.engine.save()));
     }
@@ -633,7 +624,7 @@ export class Controller {
     this.startLesson(index);
     this.introResolve?.();
     this.introResolve = null;
-    this.set({ after, night: null, intro: null, line: null, notice: null });
+    this.set({ after, intro: null, line: null, notice: null });
   }
 
   /** From a lesson back to the match it interrupted, or to a new one. */
@@ -797,7 +788,7 @@ export class Controller {
 
   async newMatch(quick: boolean) {
     this.leaveOnline();
-    this.set({ me: 0, guide: null, night: null, after: null });
+    this.set({ me: 0, guide: null, after: null });
     const bots = this.botsFor(this.snap.settings.difficulty);
     const seed = (Math.random() * 2 ** 32) >>> 0;
     const { stats } = this.snap;
@@ -861,67 +852,18 @@ export class Controller {
     const state = await this.engine.newMatch(seed, 0, ["human", bot, bot, bot], master, true, "kill_the_king");
     document.documentElement.dataset.lesson = "";
     this.table.refit();
-    this.set({ me: 0, night: null, after: null, guide: { stage: "intro", tip: t("guide.intro"), now: false, victim: "" } });
+    this.set({ me: 0, after: null, guide: { stage: "intro", tip: t("guide.intro"), now: false, victim: "" } });
     await this.begin(state);
   }
 
-  /** The warm-up leads to the hand a friend sent, or to the guided game. */
+  /** The warm-up leads to the guided game. */
   afterWarmup() {
-    const { challenge } = this.snap;
-    if (!challenge) return void this.startGuide();
-    this.updateSettings({ met: true, difficulty: "easy" });
-    void this.startDaily(challenge);
+    void this.startGuide();
   }
 
-  // --- tonight's hand ---
-
-  /** One deal, the same for everybody that night. */
-  async startDaily(to: { date: string; points?: number; friend?: number | null } | null = null) {
-    play("click");
-    this.runToken++;
-    this.leaveOnline();
-    this.leaveTable();
-    const date = to?.date ?? today();
-    const { seed, master, contract } = dailyDeal(date);
-    const bot = this.dailyBot;
-    const state = await this.engine.newMatch(seed, 0, ["human", bot, bot, bot], master, true, contract);
-    this.set({ me: 0, guide: null, after: null, night: { date, contract, friend: to?.points ?? to?.friend ?? null, result: null, counted: false } });
-    await this.begin(state, undefined, contract);
-  }
-
-  private get dailyBot(): string {
+  /** Who plays when the AI shows what it would have done. */
+  private get aiSeat(): string {
     return this.engine.model ? "target:nn" : "target:heuristic";
-  }
-
-  private async finishDaily(deal: DealSummary) {
-    const night = this.snap.night!;
-    const review = reviewDeal(deal, this.me);
-    const ai = (await this.aiPoints(await this.engine.save(), deal)) ?? deal.points[this.me];
-    const result = { points: deal.points[this.me], ai, rounds: review.rounds };
-    const kept = recordDaily(night.date, result);
-    if (kept) this.owl.duel(result.points <= ai);
-    this.owl.prove(review.proven);
-    if (this.snap.challenge && location.search) history.replaceState(null, "", location.pathname);
-    play(result.points <= ai ? "win" : "chime");
-    if (result.points <= ai) this.table.celebrate(this.me);
-    await sleep(700);
-    this.set({ night: { ...night, result, counted: !!kept }, daily: loadDaily(), coach: this.owl.state, challenge: null });
-  }
-
-  /** Copies a challenge: the result without spoiling the cards, and a link to the same hand. */
-  async shareDaily() {
-    const night = this.snap.night;
-    if (!night?.result) return;
-    play("click");
-    const { points, ai, rounds } = night.result;
-    const marks = rounds.map((x) => (x === "clear" ? "🟩" : x === "took" ? "🟨" : "🟥")).join("");
-    const text = `${t("daily.shareText", gameName(night.contract), points, ai)}\n${marks}\n${challengeLink(night.date, points)}`;
-    try {
-      await navigator.clipboard.writeText(text);
-      this.toast(t("daily.copied"));
-    } catch {
-      this.toast(challengeLink(night.date, points));
-    }
   }
 
   // --- the owl ---
@@ -933,7 +875,7 @@ export class Controller {
    */
   private async aiPoints(saved: SavedGame, deal: DealSummary): Promise<number | null> {
     const token = this.runToken;
-    const bot = this.dailyBot;
+    const bot = this.aiSeat;
     const bots = [bot, bot, bot, bot];
     let human = (this.me + 1) % 4;
     const log = saved.log.slice(0, saved.log.length - deal.moves.length);
@@ -1107,7 +1049,7 @@ export class Controller {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return;
     this.leaveOnline();
-    this.set({ me: 0, guide: null, night: null, after: null });
+    this.set({ me: 0, guide: null, after: null });
     try {
       const saved = JSON.parse(raw) as SavedGame;
       // Older saves name the bots without their temper, or all with "target:".
@@ -1171,7 +1113,7 @@ export class Controller {
         await sleep(this.speed.banner);
       }
       if (token !== this.runToken) return;
-      if (!this.snap.night) this.notice(t("quick.intro"), 8000);
+      this.notice(t("quick.intro"), 8000);
     }
     if (note) this.notice(note, 7000);
     else if (!state.view.deals_played && !state.view.moves.length) this.characters.greet(this.online ? null : this.snap.past);
@@ -1190,7 +1132,7 @@ export class Controller {
     this.introResolve = null;
     this.leaveTable();
     this.held = null;
-    this.set({ screen: "menu", guide: null, night: null, after: null, line: null, intro: null, suggested: null, notice: null, speech: null, reacting: null, reactions: [], state: null, dealResult: null, matchEnd: null, choosing: false, passing: null, drawing: false, viewingTrick: null, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
+    this.set({ screen: "menu", guide: null, after: null, line: null, intro: null, suggested: null, notice: null, speech: null, reacting: null, reactions: [], state: null, dealResult: null, matchEnd: null, choosing: false, passing: null, drawing: false, viewingTrick: null, busy: false, hasSave: !!localStorage.getItem(SAVE_KEY) });
   }
 
   /** Plays bot turns until it is the human's turn or the match ends. */
@@ -1215,7 +1157,7 @@ export class Controller {
         this.set({ busy: false, choosing, passing, suggested: null });
         play("turn");
         if (choosing) void this.suggest(token);
-        else this.characters.waitFor(this.help === "full" || !!this.snap.night);
+        else this.characters.waitFor(this.help === "full");
         if (this.snap.guide) {
           const { text, card } = guideTip(view);
           this.patchGuide({ tip: text, now: !!card });
@@ -1246,11 +1188,11 @@ export class Controller {
 
   private get guideOver(): boolean {
     const stage = this.snap.guide?.stage;
-    return stage === "won" || stage === "stuck" || !!this.snap.night?.result;
+    return stage === "won" || stage === "stuck";
   }
 
   private async save() {
-    if (this.online || this.snap.guide || this.snap.night) return;
+    if (this.online || this.snap.guide) return;
     if (this.snap.state?.finished) {
       localStorage.removeItem(SAVE_KEY);
       return;
@@ -1392,11 +1334,6 @@ export class Controller {
           if (deal) this.owl.prove(reviewDeal(deal, this.me).proven);
           this.set({ coach: this.owl.state });
           this.patchGuide({ stage: won ? "won" : "stuck", victim: this.who(victim) });
-          return;
-        }
-        if (this.snap.night) {
-          const deal = (await this.engine.history()).at(-1);
-          if (deal) await this.finishDaily(deal);
           return;
         }
         const run = this.runToken;
@@ -1662,7 +1599,6 @@ export class Controller {
     this.leaveTable();
     this.set({
       screen: "online",
-      night: null,
       after: null,
       online: { link: "connecting", room: null, receivedAt: 0, code, pending: loadSession() ? "rejoin" : null, chat: [], waiting: [], unread: 0, chatOpen: false },
       state: null,

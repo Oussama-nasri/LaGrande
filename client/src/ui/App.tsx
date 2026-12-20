@@ -14,7 +14,6 @@ import { Guide } from "./guide";
 import { GameIntro, StrengthLine } from "./aids";
 import { Setup } from "./setup";
 import { Warmup } from "./warmup";
-import { NightPanel } from "./owl";
 import { SpeechBubble } from "./rivals";
 import { ReactionPicker } from "./react";
 import { ChatButton, ChatPanel } from "./chat";
@@ -157,14 +156,14 @@ export function App({ controller }: { controller: Controller }) {
             <div className="topbar-left">
               <span className="wordmark">LA <em>GRANDE</em></span>
               <span className="deal-count">
-                {snap.night ? t("daily.title") : quick ? (
+                {quick ? (
                   <Rich text={t("bar.quick", dealNo, view.total_deals)} />
                 ) : (
                   <Rich text={t("bar.status", dealNo, Math.min(9 - view.remaining.length, 8))} />
                 )}
               </span>
               {/* Who scores double: worth reading at a glance. */}
-              {!snap.night && !snap.drawing && (
+              {!snap.drawing && (
                 <span className="master-pill">
                   {masterFace !== null && masterFace !== undefined && <Face who={masterFace} size={1.2} />}
                   <span><Rich text={t("bar.master", masterName)} /></span>
@@ -232,7 +231,6 @@ export function App({ controller }: { controller: Controller }) {
             <BannerCard key={snap.banner.id} banner={snap.banner} />
           )}
 
-          {snap.night?.result && <NightPanel controller={controller} snap={snap} night={snap.night} />}
 
           {snap.dealResult && !snap.matchEnd && (
             <DealResultPanel controller={controller} snap={snap} result={snap.dealResult} onContinue={() => controller.continueDeal()} />

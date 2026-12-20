@@ -3,7 +3,7 @@
 import list from "../releases.json";
 import type { Lang } from "../i18n";
 
-export type NoteKind = "new" | "changed" | "fixed";
+export type NoteKind = "new" | "changed" | "removed" | "fixed";
 
 export interface Release {
   version: string;

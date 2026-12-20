@@ -4,7 +4,7 @@ Play La Grande in the browser against three bots. The real Rust engine runs in
 the page as WebAssembly, so the browser plays by exactly the same rules as the
 simulator and the future server. It runs offline; no server is needed.
 
-**Alpha, version 0.3.0.** The game shows both on the logo and at the table
+**Alpha, version 0.4.0.** The game shows both on the logo and at the table
 (`ui/release.tsx`). See [Versions and patch notes](#versions-and-patch-notes).
 
 ## Run it
@@ -203,16 +203,6 @@ is worth teaching. Lessons are picked by what happened, not by their order.
 All of it follows the `help` setting: nothing shows when it is `off`, and
 nothing of it runs online. Progress is in `lagrande.coach.v1`.
 
-## Tonight's hand
-
-`game/daily.ts` turns the local date into a seed, a master and one of the seven
-trick games, so everyone gets the same deal without a server. The opponents are
-always the network. The first try of the night counts for the streak
-(`lagrande.daily.v1`); nothing goes into the match record. "Challenge a friend"
-copies a spoiler-free result and a link, `?hand=<date>.<points>`. A newcomer who
-opens it gets the warm-up first, then that hand. Changing `dailyDeal`, or the
-model, changes what old links lead to.
-
 ## The rivals
 
 `ui/faces.tsx` draws Nadia, Karim and Sofia as 20 × 20 pixel heads with six
@@ -280,7 +270,7 @@ gets a note there, in the six languages, under a new version at the top:
 | --- | --- | --- |
 | Only fixes | `fixed` | last number: 0.3.0 → 0.3.1 |
 | Something added or changed | `new`, `changed` | middle number: 0.3.1 → 0.4.0 |
-| Something players had stops working (a saved match, a rule, old links) | any, with `"breaking": true` on the release | first number: 1.4.2 → 2.0.0; during the alpha, the middle one |
+| Something players had is gone or stops working (a saved match, a rule, old links) | `removed`, or any with `"breaking": true` on the release | first number: 1.4.2 → 2.0.0; during the alpha, the middle one |
 | The game leaves the alpha | any | 1.0.0 |
 
 `npm run release` refuses a number that does not follow from the notes, or a
@@ -386,7 +376,6 @@ client/
     │   ├── coach.ts           the owl: reads a deal, picks the lesson, keeps the stars
     │   ├── rivals.ts         the three rivals: what they react to, say and remember
     │   ├── reactions.ts       what friends can send each other online: gestures and lines
-    │   ├── daily.ts           tonight's hand: its deal, the streak, challenge links
     │   ├── model.ts           what the table draws, built from a PlayerView
     │   └── cards.ts           card helpers, sorting, penalty cards, short rule texts
     ├── table/

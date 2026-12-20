@@ -5,7 +5,7 @@ import { t } from "../i18n";
 import { cardImage } from "../table/cardArt";
 import { StrengthLine, Tip } from "./aids";
 import { Spark } from "./icons";
-import { ChallengeCard, Stars } from "./owl";
+import { Stars } from "./owl";
 import { Sticker } from "./stickers";
 
 export function Guide({ controller, snap }: { controller: Controller; snap: Snapshot }) {
@@ -68,12 +68,9 @@ export function Guide({ controller, snap }: { controller: Controller; snap: Snap
 export function Welcome({ controller, snap }: { controller: Controller; snap: Snapshot }) {
   return (
     <div className="welcome-play">
-      {snap.challenge && <ChallengeCard controller={controller} snap={snap} fresh />}
-      {!snap.challenge && (
-        <button className="btn primary welcome-btn" disabled={!snap.ready} onClick={() => controller.openSetup("cards")}>
-          {snap.ready ? t("menu.play") : t("menu.loading")}
-        </button>
-      )}
+      <button className="btn primary welcome-btn" disabled={!snap.ready} onClick={() => controller.openSetup("cards")}>
+        {snap.ready ? t("menu.play") : t("menu.loading")}
+      </button>
       <p className="welcome-note"><Spark size={8} /> {t("welcome.note")} <Spark size={8} /></p>
       <button className="link-btn" onClick={() => controller.openSetup("menu")}>{t("welcome.known")}</button>
     </div>

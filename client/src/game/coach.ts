@@ -41,8 +41,6 @@ export interface Review {
   needs: Record<string, number>;
   /** Lessons done for real in this deal. */
   proven: string[];
-  /** One mark per round: the player took points, took nothing costly, or stayed clear. */
-  rounds: ("hit" | "took" | "clear")[];
 }
 
 export function reviewDeal(deal: DealSummary, me: Seat): Review {
@@ -52,7 +50,7 @@ export function reviewDeal(deal: DealSummary, me: Seat): Review {
   const need = (id: string, n: number) => (needs[id] = (needs[id] ?? 0) + n);
   const base = deal.base_points[me];
   if (deal.master === me && deal.points[me] <= 0) proven.add("master");
-  const review: Review = { moment: null, needs, proven: [], rounds: [] };
+  const review: Review = { moment: null, needs, proven: [] };
 
   if (contract === "jacks_ladder") {
     const place = deal.finish_order.indexOf(me);
@@ -80,7 +78,6 @@ export function reviewDeal(deal: DealSummary, me: Seat): Review {
     const led = suitOf(plays[0].card);
     const wouldTake = (c: Card) => strongest(plays.map((p) => (p.seat === me ? { seat: me, card: c } : p)))!.seat === me;
 
-    review.rounds.push(!mine ? "clear" : points ? "hit" : "took");
     if (mine && !points) proven.add("trick");
     if (!mine && points && at === 0) proven.add("lead");
     if (!mine && points && at > 0 && suitOf(card) === led && legal.some(wouldTake)) proven.add("order");

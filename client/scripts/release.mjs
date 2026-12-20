@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const at = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const read = (path) => readFileSync(at(path), "utf8");
-const KINDS = { new: "Added", changed: "Changed", fixed: "Fixed" };
+const KINDS = { new: "Added", changed: "Changed", removed: "Removed", fixed: "Fixed" };
 const LANGS = ["en", "es", "pt", "fr", "de", "ar"];
 
 /** What is wrong with the list, in words. Newest release first. */
@@ -35,10 +35,12 @@ export function problems(releases) {
     const next = { major: `${major + 1}.0.0`, minor: `${major}.${minor + 1}.0`, patch: `${major}.${minor}.${patch + 1}` };
     // Leaving the alpha (1.0.0) is a decision, not something the notes tell.
     if (major === 0 && version === "1.0.0") return;
-    // Before 1.0.0, a break only raises the middle number.
-    const step = breaking && major > 0 ? "major" : breaking || notes.some((n) => n.kind !== "fixed") ? "minor" : "patch";
+    // What is gone breaks things for whoever used it. Before 1.0.0, a break
+    // only raises the middle number.
+    const breaks = breaking || notes.some((n) => n.kind === "removed");
+    const step = breaks && major > 0 ? "major" : breaks || notes.some((n) => n.kind !== "fixed") ? "minor" : "patch";
     if (version !== next[step]) {
-      const why = breaking ? "it breaks something players had" : step === "minor" ? "it adds or changes something" : "it only fixes things";
+      const why = breaks ? "it removes or breaks something players had" : step === "minor" ? "it adds or changes something" : "it only fixes things";
       say(`after ${before.version} it must be ${next[step]}, because ${why}`);
     }
   });
