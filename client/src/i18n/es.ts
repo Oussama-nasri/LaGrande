@@ -105,8 +105,8 @@ export const es: Catalog = {
   "learn.introNote": "Cuatro partes cortas: la mesa, las cartas, las bazas y los minijuegos. Empieza aquí si las cartas son nuevas para ti.",
 
   // ---------- the owl and the stars ----------
-  "owl.drill": "Lección de 30 segundos",
-  "owl.next": (title: string) => `Próxima estrella: ${title}. Son 30 segundos.`,
+  "owl.drill": "Lección rápida",
+  "owl.next": (title: string) => `Próxima estrella: ${title}.`,
   "owl.mission": (goal: string) => `Ahora de verdad: ${goal}`,
   "owl.star": (title: string) => `${title}: ¡hecho en una partida real!`,
   "owl.all": "Has encendido todo el cielo. Ahora gana a la IA con tus propias cartas.",
@@ -116,7 +116,7 @@ export const es: Catalog = {
   "rewind.once": "una vez por partida",
   "rewind.back": (round: number, alt: string) => `Otra vez la baza ${round}. ¿Esta vez tu ${alt}?`,
   "need.order": "Te llevaste una baza cara que podías haber esquivado.",
-  "need.follow": "¿Algunas cartas no se podían jugar? Descubre por qué en 30 segundos.",
+  "need.follow": "¿Algunas cartas no se podían jugar? Descubre por qué.",
   "need.lead": "Empezaste una baza con una carta fuerte y todo volvió a ti.",
   "need.points": "Pudiste soltar una carta cara y te la quedaste.",
   "need.master": "Tú eliges el próximo juego. ¿Quieres ver cómo se elige?",
@@ -129,7 +129,7 @@ export const es: Catalog = {
   "ai.tally": (held: number, n: number) => `Igualaste o ganaste a la IA en ${held} de ${n} manos`,
   "sky.count": (done: number, real: number) => `${done} estrellas encendidas, ${real} hechas en partidas reales`,
   "sky.note": "Las estrellas se encienden al terminar una lección y arden cuando lo haces en una partida real.",
-  "intro.try": "Practicar antes · 30 segundos",
+  "intro.try": "Practicar antes · lección rápida",
   "lesson.back": "Volver a mi partida",
   "lesson.real": "Hacerlo de verdad",
   "guide.stars": (n: number) => `Ya has encendido ${n} estrellas.`,

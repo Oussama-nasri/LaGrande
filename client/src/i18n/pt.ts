@@ -106,8 +106,8 @@ export const pt: Catalog = {
   "learn.introNote": "Quatro partes curtas: a mesa, as cartas, as vazas e os minijogos. Comece aqui se cartas são novidade para você.",
 
   // ---------- the owl and the stars ----------
-  "owl.drill": "Lição de 30 segundos",
-  "owl.next": (title: string) => `Próxima estrela: ${title}. Leva 30 segundos.`,
+  "owl.drill": "Lição rápida",
+  "owl.next": (title: string) => `Próxima estrela: ${title}.`,
   "owl.mission": (goal: string) => `Agora de verdade: ${goal}`,
   "owl.star": (title: string) => `${title}: feito em um jogo real!`,
   "owl.all": "Você acendeu o céu inteiro. Agora vença a IA com suas próprias cartas.",
@@ -117,7 +117,7 @@ export const pt: Catalog = {
   "rewind.once": "uma vez por partida",
   "rewind.back": (round: number, alt: string) => `Vaza ${round} de novo. Desta vez, seu ${alt}?`,
   "need.order": "Você levou uma vaza cara que dava para evitar.",
-  "need.follow": "Algumas cartas não podiam ser jogadas? Veja por quê em 30 segundos.",
+  "need.follow": "Algumas cartas não podiam ser jogadas? Veja por quê.",
   "need.lead": "Você começou com uma carta forte e tudo voltou para você.",
   "need.points": "Você podia se livrar de uma carta cara e ficou com ela.",
   "need.master": "Você escolhe o próximo jogo. Quer ver como escolher?",
@@ -130,7 +130,7 @@ export const pt: Catalog = {
   "ai.tally": (held: number, n: number) => `Você igualou ou venceu a IA em ${held} de ${n} mãos`,
   "sky.count": (done: number, real: number) => `${done} estrelas acesas, ${real} feitas em jogos reais`,
   "sky.note": "As estrelas acendem quando você termina uma lição e brilham quando você faz aquilo em um jogo real.",
-  "intro.try": "Praticar antes · 30 segundos",
+  "intro.try": "Praticar antes · lição rápida",
   "lesson.back": "Voltar à minha partida",
   "lesson.real": "Fazer de verdade",
   "guide.stars": (n: number) => `Você já acendeu ${n} estrelas.`,

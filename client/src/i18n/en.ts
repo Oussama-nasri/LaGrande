@@ -105,8 +105,8 @@ export const en = {
   "learn.introNote": "Four short parts: the table, the cards, the tricks and the mini games. Start here if cards are new to you.",
 
   // ---------- the owl and the stars ----------
-  "owl.drill": "30-second lesson",
-  "owl.next": (title: string) => `Next star: ${title}. It takes 30 seconds.`,
+  "owl.drill": "Quick lesson",
+  "owl.next": (title: string) => `Next star: ${title}.`,
   "owl.mission": (goal: string) => `Now for real: ${goal}`,
   "owl.star": (title: string) => `${title}: done in a real game!`,
   "owl.all": "You've lit the whole sky. Now beat the AI with your own cards.",
@@ -116,7 +116,7 @@ export const en = {
   "rewind.once": "once per match",
   "rewind.back": (round: number, alt: string) => `Trick ${round} again. This time, your ${alt}?`,
   "need.order": "You took a costly trick you could have slipped under.",
-  "need.follow": "Some cards wouldn't play? See why in 30 seconds.",
+  "need.follow": "Some cards wouldn't play? See why.",
   "need.lead": "You started a trick with a strong card, and it all came back to you.",
   "need.points": "You could have thrown away a costly card, and kept it.",
   "need.master": "You choose the next game. Want to see how to pick one?",
@@ -129,7 +129,7 @@ export const en = {
   "ai.tally": (held: number, n: number) => `You matched or beat the AI on ${held} of ${n} hands`,
   "sky.count": (done: number, real: number) => `${done} stars lit, ${real} done in real games`,
   "sky.note": "Stars light up when you finish a lesson, and blaze when you do it in a real game.",
-  "intro.try": "Practise it first · 30 seconds",
+  "intro.try": "Practise it first · quick lesson",
   "lesson.back": "Back to my match",
   "lesson.real": "Do it for real",
   "guide.stars": (n: number) => `You already lit ${n} stars.`,

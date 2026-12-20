@@ -8,6 +8,12 @@ up for fixes, the middle one when something is added or changed, and the first
 one when something players had stops working. While the game is in alpha (0.x),
 the middle number covers that too.
 
+## 0.5.0 (2026-12-20)
+
+### Changed
+
+- The owl's 30-second lessons are now called quick lessons.
+
 ## 0.4.0 (2026-12-20)
 
 ### Removed

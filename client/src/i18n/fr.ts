@@ -107,8 +107,8 @@ export const fr: Catalog = {
   "learn.introNote": "Quatre courtes parties : la table, les cartes, les plis et les mini-jeux. Commence ici si tu découvres les cartes.",
 
   // ---------- the owl and the stars ----------
-  "owl.drill": "Leçon de 30 secondes",
-  "owl.next": (title: string) => `Prochaine étoile : ${title}. 30 secondes suffisent.`,
+  "owl.drill": "Leçon rapide",
+  "owl.next": (title: string) => `Prochaine étoile : ${title}.`,
   "owl.mission": (goal: string) => `Maintenant pour de vrai : ${goal}`,
   "owl.star": (title: string) => `${title} : réussi en vraie partie !`,
   "owl.all": "Tout le ciel est allumé. Maintenant, bats l'IA avec tes propres cartes.",
@@ -118,7 +118,7 @@ export const fr: Catalog = {
   "rewind.once": "une fois par partie",
   "rewind.back": (round: number, alt: string) => `Revoilà le pli ${round}. Cette fois, ton ${alt} ?`,
   "need.order": "Tu as ramassé un pli cher que tu pouvais éviter.",
-  "need.follow": "Des cartes refusaient de se jouer ? Vois pourquoi en 30 secondes.",
+  "need.follow": "Des cartes refusaient de se jouer ? Vois pourquoi.",
   "need.lead": "Tu as commencé avec une carte forte, et tout t'est revenu.",
   "need.points": "Tu pouvais te débarrasser d'une carte chère, et tu l'as gardée.",
   "need.master": "Tu choisis le prochain jeu. Envie de voir comment choisir ?",
@@ -131,7 +131,7 @@ export const fr: Catalog = {
   "ai.tally": (held: number, n: number) => `Tu as égalé ou battu l'IA sur ${held} mains sur ${n}`,
   "sky.count": (done: number, real: number) => `${done} étoiles allumées, ${real} réussies en vraie partie`,
   "sky.note": "Une étoile s'allume quand tu finis une leçon, et brille quand tu le fais en vraie partie.",
-  "intro.try": "S'entraîner d'abord · 30 secondes",
+  "intro.try": "S'entraîner d'abord · leçon rapide",
   "lesson.back": "Revenir à ma partie",
   "lesson.real": "Le faire pour de vrai",
   "guide.stars": (n: number) => `Tu as déjà allumé ${n} étoiles.`,

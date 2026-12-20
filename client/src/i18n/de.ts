@@ -106,8 +106,8 @@ export const de: Catalog = {
   "learn.introNote": "Vier kurze Teile: der Tisch, die Karten, die Stiche und die Minispiele. Fang hier an, wenn Karten neu für dich sind.",
 
   // ---------- the owl and the stars ----------
-  "owl.drill": "30-Sekunden-Lektion",
-  "owl.next": (title: string) => `Nächster Stern: ${title}. Dauert 30 Sekunden.`,
+  "owl.drill": "Kurze Lektion",
+  "owl.next": (title: string) => `Nächster Stern: ${title}.`,
   "owl.mission": (goal: string) => `Jetzt in echt: ${goal}`,
   "owl.star": (title: string) => `${title}: im echten Spiel geschafft!`,
   "owl.all": "Der ganze Himmel leuchtet. Jetzt schlag die KI mit deinen eigenen Karten.",
@@ -117,7 +117,7 @@ export const de: Catalog = {
   "rewind.once": "einmal pro Partie",
   "rewind.back": (round: number, alt: string) => `Noch einmal Stich ${round}. Diesmal ${alt}?`,
   "need.order": "Du hast einen teuren Stich genommen, den du vermeiden konntest.",
-  "need.follow": "Manche Karten ließen sich nicht spielen? Sieh in 30 Sekunden, warum.",
+  "need.follow": "Manche Karten ließen sich nicht spielen? Sieh dir an, warum.",
   "need.lead": "Du hast mit einer starken Karte angefangen, und alles kam zurück.",
   "need.points": "Du konntest eine teure Karte loswerden und hast sie behalten.",
   "need.master": "Du wählst das nächste Spiel. Willst du sehen, wie man wählt?",
@@ -130,7 +130,7 @@ export const de: Catalog = {
   "ai.tally": (held: number, n: number) => `Bei ${held} von ${n} Blättern warst du so gut wie die KI oder besser`,
   "sky.count": (done: number, real: number) => `${done} Sterne leuchten, ${real} im echten Spiel geschafft`,
   "sky.note": "Sterne leuchten nach einer Lektion und strahlen, wenn es dir im echten Spiel gelingt.",
-  "intro.try": "Erst üben · 30 Sekunden",
+  "intro.try": "Erst üben · kurze Lektion",
   "lesson.back": "Zurück zu meiner Partie",
   "lesson.real": "Jetzt in echt",
   "guide.stars": (n: number) => `Du hast schon ${n} Sterne entzündet.`,

@@ -104,7 +104,7 @@ export interface Advice {
   rewind: boolean;
   /** Lessons just done for real. */
   stars: string[];
-  /** A lesson worth 30 seconds now. `needed`: the player's games call for it. */
+  /** A quick lesson worth taking now. `needed`: the player's games call for it. */
   lesson: { id: string; needed: boolean } | null;
 }
 

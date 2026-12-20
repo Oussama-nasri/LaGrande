@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.5.0",
+    "date": "2026-12-20",
+    "notes": [
+      {
+        "kind": "changed",
+        "text": {
+          "en": "The owl's 30-second lessons are now called quick lessons.",
+          "es": "Las lecciones de 30 segundos del búho ahora se llaman lecciones rápidas.",
+          "pt": "As lições de 30 segundos da coruja agora se chamam lições rápidas.",
+          "fr": "Les leçons de 30 secondes du hibou s'appellent maintenant des leçons rapides.",
+          "de": "Die 30-Sekunden-Lektionen der Eule heißen jetzt kurze Lektionen.",
+          "ar": "دروس البومة ذات الثلاثين ثانية أصبح اسمها الآن «دروس سريعة»."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.4.0",
     "date": "2026-12-20",
     "notes": [
