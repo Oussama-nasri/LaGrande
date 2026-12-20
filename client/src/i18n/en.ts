@@ -96,13 +96,10 @@ export const en = {
   "warm.takes": (card: string, right: boolean) => (right ? `Yes! ${card} is the strongest, so it takes all four.` : `${card} is the strongest, so it takes all four.`),
   "warm.onlySuit": (suit: string, card: string) => `The first card was ${suit}, so only ${suit} can win. Not even ${card} helps.`,
   "warm.first": "first",
-  "warm.danger": "The K♥ is poison! Play the card that doesn't take it.",
-  "warm.dangerSafe": (who: string) => `Safe! ${who} keeps the poison. That's the game.`,
-  "warm.dangerHit": "Ouch! The 10♥ beats the K♥, so you take the poison. Try again.",
   "warm.legend": "▼ stays under · ▲ takes the cards",
   "warm.real": "Play a real hand",
   "learn.introTitle": "The basics, step by step",
-  "learn.introNote": "Four short parts: the table, the cards, the tricks and the mini games. Start here if cards are new to you.",
+  "learn.introNote": "Five short parts: the table, the cards, the tricks, the match and the eight games. Start here if cards are new to you.",
 
   // ---------- the owl and the stars ----------
   "owl.drill": "Quick lesson",

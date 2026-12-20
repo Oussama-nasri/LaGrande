@@ -1,4 +1,4 @@
-// The opening page of each part of the introduction. The four parts are four
+// The opening page of each part of the introduction. The five parts are five
 // cards: those behind you lie open, this one turns over, the rest wait face down.
 import { useEffect } from "react";
 import { play } from "../audio/sound";
@@ -7,7 +7,7 @@ import { backImage } from "../table/cardArt";
 import { Frame } from "./basics";
 import { PixelArt } from "./icons";
 
-/** A table for four, a staircase of cards, a trick with its winner, a set of games. */
+/** A table for four, a staircase of cards, a trick with its winner, a set of games, a crown. */
 const ART = [
   [
     "......w......",
@@ -68,6 +68,21 @@ const ART = [
     "rrrrrr.gggggg",
     "rrrrrr.gggggg",
     ".rrrr...gggg.",
+  ],
+  [
+    ".............",
+    "m.....m.....m",
+    "g....ggg....g",
+    "gg...ggg...gg",
+    "ggg.ggggg.ggg",
+    "ggggggggggggg",
+    "ggggggggggggg",
+    "gggrgggcgggtg",
+    "ggggggggggggg",
+    "ooooooooooooo",
+    ".............",
+    "ccccccccccccc",
+    ".............",
   ],
 ];
 

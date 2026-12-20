@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.12.0",
+    "date": "2026-12-20",
+    "notes": [
+      {
+        "kind": "new",
+        "text": {
+          "en": "The introduction has a new last part, The eight games: one short page per game, from the easiest to the trickiest. Each one teaches a single idea with a small puzzle.",
+          "es": "La introducción tiene una nueva última parte, Los ocho juegos: una página corta por juego, del más fácil al más astuto. Cada una enseña una sola idea con un pequeño reto.",
+          "pt": "A introdução ganhou uma nova última parte, Os oito jogos: uma página curta por jogo, do mais fácil ao mais esperto. Cada uma ensina uma só ideia com um pequeno desafio.",
+          "fr": "L'introduction a une nouvelle dernière partie, Les huit jeux : une courte page par jeu, du plus simple au plus rusé. Chacune enseigne une seule idée avec une petite énigme.",
+          "de": "Die Einführung hat einen neuen letzten Teil, Die acht Spiele: eine kurze Seite pro Spiel, vom leichtesten bis zum kniffligsten. Jede bringt eine einzige Idee mit einem kleinen Rätsel bei.",
+          "ar": "للمقدمة جزء أخير جديد، الألعاب الثمانية: صفحة قصيرة لكل لعبة، من الأسهل إلى الأدهى. كل صفحة تعلّم فكرة واحدة بلغز صغير."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.11.0",
     "date": "2026-12-20",
     "notes": [

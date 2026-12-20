@@ -96,13 +96,10 @@ export const es: Catalog = {
   "warm.takes": (card: string, right: boolean) => (right ? `¡Sí! ${card} es la más fuerte: se lleva las cuatro.` : `${card} es la más fuerte: se lleva las cuatro.`),
   "warm.onlySuit": (suit: string, card: string) => `La primera carta era ${suit}: solo ${suit} puede ganar. Ni siquiera ${card} sirve.`,
   "warm.first": "primera",
-  "warm.danger": "¡El K♥ es veneno! Juega la carta que no se lo lleva.",
-  "warm.dangerSafe": (who: string) => `¡A salvo! ${who} se queda el veneno. Así es el juego.`,
-  "warm.dangerHit": "¡Ay! El 10♥ gana al K♥: te llevas el veneno. Prueba otra vez.",
   "warm.legend": "▼ se queda debajo · ▲ se lleva las cartas",
   "warm.real": "Jugar una mano de verdad",
   "learn.introTitle": "Lo básico, paso a paso",
-  "learn.introNote": "Cuatro partes cortas: la mesa, las cartas, las bazas y los minijuegos. Empieza aquí si las cartas son nuevas para ti.",
+  "learn.introNote": "Cinco partes cortas: la mesa, las cartas, las bazas, la partida y los ocho juegos. Empieza aquí si las cartas son nuevas para ti.",
 
   // ---------- the owl and the stars ----------
   "owl.drill": "Lección rápida",

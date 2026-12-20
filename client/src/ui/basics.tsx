@@ -29,9 +29,9 @@ const TAKER = 2;
 const PICKS: { seat: number; game: Contract }[] = [{ seat: 1, game: "ladies_night" }, { seat: 2, game: "diamond_rush" }, { seat: 3, game: "kill_the_king" }, { seat: 0, game: "last_call" }];
 
 /** What a mini game adds for each costly thing. La Grande adds them all up; Jack's Ladder adds nothing. */
-const PUNISH: Partial<Record<Contract, number>> = { diamond_rush: 5, kill_the_king: 60, cursed_eight: 60, last_call: 40, ladies_night: 20, greedy_hands: 5 };
+export const PUNISH: Partial<Record<Contract, number>> = { diamond_rush: 5, kill_the_king: 60, cursed_eight: 60, last_call: 40, ladies_night: 20, greedy_hands: 5 };
 /** The two games that take points off. */
-const REWARD: Partial<Record<Contract, number>> = { la_grande: -320, jacks_ladder: -100 };
+export const REWARD: Partial<Record<Contract, number>> = { la_grande: -320, jacks_ladder: -100 };
 
 /** The four things that can happen to a total, each starting from the same one. */
 const BEFORE = 140;
@@ -41,7 +41,7 @@ const OUTCOMES: { id: "punish" | "safe" | "risk" | "reward"; change: number; moo
   { id: "risk", change: 120, mood: "mad" },
   { id: "reward", change: -100, mood: "happy" },
 ];
-const signed = (n: number) => (n < 0 ? `−${-n}` : n ? `+${n}` : "0");
+export const signed = (n: number) => (n < 0 ? `−${-n}` : n ? `+${n}` : "0");
 
 /** Counts 0, 1, 2… with its own wait before each step; null stops it. */
 export function useSteps(wait: (step: number) => number | null, loop = Infinity) {
@@ -82,9 +82,9 @@ function Stage({ snap, mood, tag, onPick, className = "", children }: { snap: Sn
 }
 
 /** A scene's frame: the word, what it means, the picture, a small note and the way on. */
-export function Frame({ word, say, tone = "", note, onNext, other, children }: { word: string; say: string; tone?: string; note?: string; onNext?: () => void; other?: { label: string; onClick: () => void }; children: ReactNode }) {
+export function Frame({ word, say, tone = "", note, onNext, nextLabel, other, className = "", children }: { word: string; say: string; tone?: string; note?: string; onNext?: () => void; nextLabel?: string; other?: { label: string; onClick: () => void }; className?: string; children: ReactNode }) {
   return (
-    <section className="w-scene b-scene">
+    <section className={`w-scene b-scene ${className}`}>
       <div className="b-head">
         <span className="b-word">{word}</span>
         <h1 className={`w-say b-say ${tone}`} key={say} aria-live="polite"><span><Rich text={say} terms /></span></h1>
@@ -92,7 +92,7 @@ export function Frame({ word, say, tone = "", note, onNext, other, children }: {
       {children}
       <div className="b-foot">
         <p className="w-note">{note && <Rich text={note} terms />}</p>
-        {onNext && <button className="btn primary big" autoFocus onClick={() => { play("click"); onNext(); }}>{t("warm.next")}</button>}
+        {onNext && <button className="btn primary big" autoFocus onClick={() => { play("click"); onNext(); }}>{nextLabel ?? t("warm.next")}</button>}
         {other && <button className="btn other" onClick={() => { play("click"); other.onClick(); }}>{other.label}</button>}
       </div>
     </section>

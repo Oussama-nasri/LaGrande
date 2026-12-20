@@ -2302,6 +2302,54 @@ body:has(> .rival-word) .scrim { padding-bottom: 92px; }
   .c-row li { width: 78px; gap: 0.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { .c-row .now img, .c-row .now .c-face { animation-duration: 0.01s; animation-delay: 0s; } }
+/* Five parts: the cards shrink a little to stay in one row on a phone. */
+@media (max-width: 520px) { .c-row { gap: 0.55rem; } .c-row li { width: calc((100vw - 2rem - 2.2rem) / 5); } .c-name { font-size: 0.95rem; } }
+
+/* ---------- The eight games, one page each ---------- */
+.j-scene .w-say { min-height: 2.3em; }
+.w-say.meh { color: var(--paper); }
+.j-price { display: inline-flex; align-items: center; gap: 0.6rem; margin: 0 auto; padding: 0.3rem 0.9rem 0.35rem 0.5rem; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 3px var(--ink), inset 0 4px 0 var(--edge); font-family: var(--display); font-size: 1.3rem; line-height: 1.1; }
+.j-price .sigil { flex: none; width: 34px; height: auto; }
+.j-price .bad b { color: var(--bad); }
+.j-price .good b { color: var(--mint); }
+.j-price b { font-weight: 400; font-size: 1.55rem; }
+.j-round .w-seat { width: clamp(58px, 15vmin, 104px); }
+.j-scene .w-hand { min-height: clamp(118px, 24vmin, 170px); padding-top: 16px; }
+.j-scene .w-hand .w-card { width: clamp(74px, 16vmin, 112px); }
+.j-round .w-card.landed { animation: deal-in 0.3s var(--pop) both; }
+.j-round .w-card.loses { filter: brightness(0.55); }
+
+.j-sum { display: grid; justify-items: center; gap: 0.9rem; width: min(560px, 100vw - 2rem); }
+.j-six { grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; }
+.j-tile { display: grid; justify-items: center; gap: 0.35rem; padding: 0.6rem 0.2rem 0.5rem; border-radius: 8px; background: var(--panel-2); box-shadow: 0 0 0 3px var(--ink); opacity: 0; transform: translateY(14px) scale(0.8); }
+.j-tile.in { opacity: 1; transform: none; transition: opacity 0.2s steps(3), transform 0.3s var(--pop); }
+.j-tile .sigil { width: 42px; height: auto; }
+.j-tile b { font-family: var(--display); font-weight: 400; font-size: 1.5rem; line-height: 1; }
+.j-total { margin: 0; font-family: var(--display); font-size: 1.5rem; color: var(--muted); }
+.j-total b { display: inline-block; font-weight: 400; font-size: 3rem; line-height: 1; color: var(--bad); animation: pop-in 0.3s var(--pop) both; }
+.j-reward { margin: 0; padding: 0.4rem 1rem 0.5rem; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--mint); font-family: var(--display); font-size: 1.4rem; opacity: 0; transform: scale(0.7); }
+.j-reward.in { opacity: 1; transform: none; transition: opacity 0.2s steps(3), transform 0.4s var(--pop); }
+.j-reward b { font-weight: 400; font-size: 2rem; color: var(--mint); }
+
+.j-rows { display: grid; justify-items: center; gap: 0.8rem; }
+.j-row { display: flex; align-items: center; gap: 0.4rem; }
+.j-row img, .j-slot { width: clamp(50px, 11vmin, 78px); aspect-ratio: 5 / 7; border-radius: 6px; image-rendering: pixelated; }
+.j-row img { box-shadow: 0 0 0 3px var(--ink); }
+.j-slot { border-width: 3px; font-size: 1rem; }
+.j-row .j-new { box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px var(--gold); animation: deal-in 0.35s var(--pop) both; }
+.j-hand .w-card.no { animation: shake-x 0.16s steps(3) 2; }
+.j-hand .w-card.no img { box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--bad), 0 7px 0 6px var(--ink); }
+@media (max-width: 520px) {
+  .j-price { font-size: 1.1rem; }
+  .j-six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-height: 700px) {
+  .j-scene .w-hand { min-height: 112px; }
+  .j-scene .w-hand .w-card { width: 72px; }
+  .j-round .w-seat { width: 62px; }
+  .j-total b { font-size: 2.4rem; }
+}
+@media (prefers-reduced-motion: reduce) { .j-tile, .j-reward, .j-row .j-new, .j-total b { transition: none; animation: none; } }
 
 /* ---------- The welcome: who will wear the crown? ---------- */
 .b-scene:has(.h-body) .b-word { font-size: clamp(1.8rem, 5.5vmin, 2.7rem); }

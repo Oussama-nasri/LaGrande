@@ -8,6 +8,12 @@ up for fixes, the middle one when something is added or changed, and the first
 one when something players had stops working. While the game is in alpha (0.x),
 the middle number covers that too.
 
+## 0.12.0 (2026-12-20)
+
+### Added
+
+- The introduction has a new last part, The eight games: one short page per game, from the easiest to the trickiest. Each one teaches a single idea with a small puzzle.
+
 ## 0.11.0 (2026-12-20)
 
 ### Added

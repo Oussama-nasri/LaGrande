@@ -4,7 +4,7 @@ Play La Grande in the browser against three bots. The real Rust engine runs in
 the page as WebAssembly, so the browser plays by exactly the same rules as the
 simulator and the future server. It runs offline; no server is needed.
 
-**Alpha, version 0.11.0.** The game shows both on the logo and at the table
+**Alpha, version 0.12.0.** The game shows both on the logo and at the table
 (`ui/release.tsx`). See [Versions and patch notes](#versions-and-patch-notes).
 
 ## Run it
@@ -129,7 +129,7 @@ lots of "juice") but all the art and the theme are La Grande's own.
   enough. The speed is shown, not described: a small round plays again and again
   with the real table's pauses (`SPEED` in the controller). Next comes **the
   introduction** (`ui/warmup.tsx`). A welcome says what kind of game this is
-  (`ui/hello.tsx`, `i18n/hello.ts`), then come four parts. No scene uses an idea
+  (`ui/hello.tsx`, `i18n/hello.ts`), then come five parts. No scene uses an idea
   that comes later:
   1. *The table*: the four players, and the goal (tap who won: the fewest points).
   2. *The cards* (`ui/order.tsx`): their order as a story on a staircase, with the
@@ -137,9 +137,16 @@ lots of "juice") but all the art and the theme are La Grande's own.
      ace. Then two tests: sort all eight, and five duels where a missed pair comes
      back until it is right. `why` picks the hint after a mistake.
   3. *The tricks*: what a trick is, then two to judge.
-  4. *The mini games*: the eight of them with what each punishes and pays, the
-     master's double risk, the stakes (punished, safe, doubled or rewarded, shown on
-     a total), and one poisoned King to dodge.
+  4. *The match*: the eight mini games with what each punishes and pays, the
+     master's double risk, and the stakes (punished, safe, doubled or rewarded, shown on
+     a total).
+  5. *The eight games* (`ui/journey.tsx`, `i18n/journey.ts`): one page each, from the
+     easiest to the trickiest, each with one new idea asked as a small puzzle: go
+     under (Greedy Hands), throw a card away (Diamond Rush), unload while safe
+     (Ladies' Night), the 10 beats the King (Kill the King), play first (Cursed
+     Eight), think ahead (Last Call), everything at once (La Grande, added up to
+     320), and rows instead of tricks (Jack's Ladder). A wrong card says why and
+     comes back; the right one shows what to remember.
 
   Each part opens with its own card and a line that leads on from the part before
   (`ui/chapters.tsx`, `i18n/chapters.ts`); parts already reached can be tapped

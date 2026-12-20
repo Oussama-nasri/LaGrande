@@ -1,23 +1,24 @@
 // The introduction, for somebody who may never have held a card. A welcome
-// (ui/hello.tsx), then four parts, each standing on the one before: who plays and how you win, which card is stronger,
-// who takes the cards, and which cards cost points. Each part opens with its own
+// (ui/hello.tsx), then five parts, each standing on the one before: who plays and how you win, which card is stronger,
+// who takes the cards, how a match works, and the eight games one by one (ui/journey.tsx). Each part opens with its own
 // card (ui/chapters.tsx), tells something, then asks it back. The line of strength
 // stays on the table afterwards.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Card } from "../engine/protocol";
 import type { Controller, Snapshot } from "../game/controller";
-import { strength, strongest, verdictOf } from "../game/aids";
+import { strength, strongest } from "../game/aids";
 import { SUIT_SYMBOL, TRICK_ORDER, cardLabel, rankOf, suitOf } from "../game/cards";
 import { play } from "../audio/sound";
 import { t } from "../i18n";
 import { Words } from "../i18n/Rich";
 import { chapterNumber, chapterWords } from "../i18n/chapters";
 import { cardImage } from "../table/cardArt";
-import { Arrow, Ranks, Tip } from "./aids";
+import { Ranks } from "./aids";
 import { BASICS, Basics, type BasicsScene } from "./basics";
 import { Chapter } from "./chapters";
 import { Hello } from "./hello";
 import { Spark } from "./icons";
+import { GAMES, GamePage, type JourneyEnd } from "./journey";
 import { STORY_PARTS, Sort, Story, why } from "./order";
 
 /** Who beats whom: one pair for each piece of the story. The King and the 10 come last. */
@@ -27,25 +28,25 @@ const SUIT = "H";
 /** Two rounds: the first is won by strength, the second hides an ace of the wrong suit. */
 const ROUNDS: Card[][] = [["9C", "KC", "7C", "10C"], ["8D", "AS", "JD", "7D"]];
 
-/** The last scene: the poison is on the table, and one of your two cards takes it. */
-const DANGER: { trick: Card[]; hand: Card[] } = { trick: ["9H", "KH", "JH"], hand: ["8H", "10H"] };
-
-type Scene = "hello" | "chapter" | BasicsScene | "story" | "sort" | "order" | "round" | "danger";
+type Scene = "hello" | "chapter" | BasicsScene | "story" | "sort" | "order" | "round" | "game";
 const isBasics = (s: Scene): s is BasicsScene => (BASICS as readonly string[]).includes(s);
 
-/** The four parts. No scene uses an idea that comes later. */
+/** The five parts. No scene uses an idea that comes later. */
 const CHAPTERS: Scene[][] = [
   ["table", "goal"],
   ["story", "sort", "order"],
   ["trick", "round"],
-  ["mini", "master", "stakes", "danger"],
+  ["mini", "master", "stakes"],
+  ["game"],
 ];
+/** The part that goes through the games, one page each. */
+const GAMES_PART = CHAPTERS.length - 1;
 
 /** Every page in order: the welcome, which belongs to no part, then part by part.
  * The story and the tricks fill several pages each. */
 const PAGES: { chapter: number; scene: Scene; part: number }[] = [{ chapter: -1, scene: "hello", part: 0 }, ...CHAPTERS.flatMap((scenes, chapter) =>
   (["chapter", ...scenes] as Scene[]).flatMap((scene) =>
-    Array.from({ length: scene === "story" ? STORY_PARTS : scene === "round" ? ROUNDS.length : 1 }, (_, part) => ({ chapter, scene, part }))))];
+    Array.from({ length: scene === "story" ? STORY_PARTS : scene === "round" ? ROUNDS.length : scene === "game" ? GAMES.length : 1 }, (_, part) => ({ chapter, scene, part }))))];
 const STORY = PAGES.findIndex((p) => p.scene === "story");
 const opening = (chapter: number) => PAGES.findIndex((p) => p.chapter === chapter);
 
@@ -56,7 +57,7 @@ const opening = (chapter: number) => PAGES.findIndex((p) => p.chapter === chapte
  */
 export function Warmup({ controller, snap, onClose }: { controller: Controller; snap: Snapshot; onClose?: () => void }) {
   const last = PAGES.length - 1;
-  // Whoever comes back starts at the four parts; the welcome is one page before.
+  // Whoever comes back starts at the five parts; the welcome is one page before.
   const [at, setAt] = useState(onClose ? opening(0) : 0);
   /** The furthest page seen: up to there, the player can move freely. */
   const [seen, setSeen] = useState(onClose ? last : 0);
@@ -82,13 +83,19 @@ export function Warmup({ controller, snap, onClose }: { controller: Controller; 
   const [word, arrow] = t("intro.next").split(" ");
   // Online, seat 0 may be somebody else: later visits use the usual rivals.
   const cast = onClose ? { ...snap, names: [] } : snap;
+  // The very end: the first real hand, or, seen again, done (and the hand if nothing is being played).
+  const end: JourneyEnd = !onClose
+    ? { label: t("warm.real") }
+    : { label: t("intro.done"), other: snap.screen === "game" || snap.screen === "lesson" ? undefined : { label: t("warm.real"), onClick: () => { onClose(); void controller.startGuide(); } } };
   return (
     <div className={`warmup${onClose ? " again" : ""}`} role={onClose ? "dialog" : undefined} aria-label={onClose ? t("intro.title") : undefined}>
       <header className="warmup-head">
         <button className={`chip${at === 0 && onClose ? " none" : ""}`} onClick={back}>{t("intro.back")}</button>
         {chapter >= 0 && <span className="warmup-part">{chapterNumber(chapter)}<span className="chip-word"> · {chapterWords()[chapter][0]}</span></span>}
         <span className="warmup-dots" aria-hidden>
-          {scenes.map((s, i) => <i key={s} className={i < scenes.indexOf(scene) ? "done" : s === scene ? "now" : ""} />)}
+          {chapter === GAMES_PART
+            ? GAMES.map((g, i) => <i key={g.game} className={scene !== "game" ? "" : i < part ? "done" : i === part ? "now" : ""} />)
+            : scenes.map((s, i) => <i key={s} className={i < scenes.indexOf(scene) ? "done" : s === scene ? "now" : ""} />)}
         </span>
         <button className={`chip${at < seen ? "" : " none"}`} onClick={() => { play("click"); go(at + 1); }} aria-label={t("warm.next")}><span className="chip-word">{word} </span>{arrow}</button>
         <button className="chip warmup-out" onClick={onClose ?? skip}>{onClose ? t("intro.close") : t("warm.skip")}</button>
@@ -100,7 +107,7 @@ export function Warmup({ controller, snap, onClose }: { controller: Controller; 
       {scene === "sort" && <Sort onDone={next} onAgain={() => go(STORY)} />}
       {scene === "order" && <Order onDone={next} />}
       {scene === "round" && <Round key={part} n={part} snap={cast} onDone={next} />}
-      {scene === "danger" && <Danger snap={cast} onDone={next} again={onClose && { onClose, onPlay: snap.screen === "game" || snap.screen === "lesson" ? undefined : () => { onClose(); void controller.startGuide(); } }} />}
+      {scene === "game" && <GamePage key={part} n={part} snap={cast} onDone={next} end={at === last ? end : undefined} />}
     </div>
   );
 }
@@ -249,61 +256,6 @@ function Round({ n, snap, onDone }: { n: number; snap: Snapshot; onDone: () => v
       <div className="w-finish">
         {picked && <button className="btn primary big" autoFocus onClick={go}>{t("warm.next")}</button>}
       </div>
-    </section>
-  );
-}
-
-/** The same arrows as on the real table, and one card that bites. */
-function Danger({ snap, onDone, again }: { snap: Snapshot; onDone: () => void; again?: { onClose: () => void; onPlay?: () => void } }) {
-  const later = useLater();
-  const [played, setPlayed] = useState<Card | null>(null);
-  const names = snap.names.length === 4 ? snap.names : [t("you"), t("bot.0"), t("bot.1"), t("bot.2")];
-  const trick = DANGER.trick.map((card) => ({ card }));
-  const safe = played !== null && verdictOf(played, trick, DANGER.hand) === "under";
-  const pick = (card: Card) => {
-    if (played) return;
-    setPlayed(card);
-    const ok = verdictOf(card, trick, DANGER.hand) === "under";
-    play(ok ? "win" : "penalty_big");
-    if (!ok) later(() => setPlayed(null), 3200);
-  };
-  const text = !played ? t("warm.danger") : safe ? t("warm.dangerSafe", names[2]) : t("warm.dangerHit");
-  const all = played ? [...DANGER.trick, played] : DANGER.trick;
-  const best = strongest(all.map((card) => ({ card })))!.card;
-  return (
-    <section className="w-scene">
-      <h1 className={`w-say${played ? (safe ? " good" : " bad") : ""}`} key={text} aria-live="polite"><span><Words text={text} /></span></h1>
-      <div className="w-round danger">
-        {DANGER.trick.map((c, i) => (
-          <div className="w-seat in" key={c}>
-            <span className="w-name">{names[i + 1]}</span>
-            <PlayCard card={c} className={c === best ? "best" : ""}>
-              {c === "KH" && <span className="w-cost">60</span>}
-            </PlayCard>
-          </div>
-        ))}
-        <div className="w-seat in" key="you">
-          <span className="w-name you">{names[0]}</span>
-          {played ? <PlayCard card={played} className={played === best ? "best" : ""} /> : <span className="w-slot">?</span>}
-        </div>
-      </div>
-      <div className="w-hand">
-        {safe && again ? (
-          <div className="w-end">
-            <button className="btn primary big" autoFocus onClick={() => { play("click"); again.onClose(); }}>{t("intro.done")}</button>
-            {again.onPlay && <button className="btn" onClick={again.onPlay}>{t("warm.real")}</button>}
-          </div>
-        ) : safe ? (
-          <button className="btn primary big" autoFocus onClick={() => { play("click"); onDone(); }}>{t("warm.real")}</button>
-        ) : (
-          DANGER.hand.map((c) => (
-            <PlayCard key={c} card={c} className={played === c ? "gone" : ""} onClick={played ? undefined : () => pick(c)}>
-              <span className={`w-arrow ${verdictOf(c, trick, DANGER.hand) === "under" ? "down" : "up"}`}><Arrow up={verdictOf(c, trick, DANGER.hand) !== "under"} size={3} /></span>
-            </PlayCard>
-          ))
-        )}
-      </div>
-      <p className="w-legend"><Tip text={t("warm.legend")} /></p>
     </section>
   );
 }
