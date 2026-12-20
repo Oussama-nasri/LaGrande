@@ -113,16 +113,14 @@ export function reviewDeal(deal: DealSummary, me: Seat): Review {
 }
 
 export interface CoachState {
-  /** Lessons done for real in a game. */
+  /** What the player already did in a game: those lessons are not offered. */
   proven: string[];
   needs: Record<string, number>;
-  /** Hands compared with the AI playing the same cards. */
-  duels: { played: number; held: number };
   /** The match that already had its second chance. */
   rewound: number | null;
 }
 
-const empty = (): CoachState => ({ proven: [], needs: {}, duels: { played: 0, held: 0 }, rewound: null });
+const empty = (): CoachState => ({ proven: [], needs: {}, rewound: null });
 
 export class CoachKeeper {
   state: CoachState = empty();
@@ -144,8 +142,8 @@ export class CoachKeeper {
     this.save();
   }
 
-  /** Marks lessons as done for real; returns the new ones. */
-  prove(ids: string[]): string[] {
+  /** Marks lessons as known from a game. */
+  prove(ids: string[]) {
     const fresh = ids.filter((id) => !this.state.proven.includes(id));
     if (fresh.length) {
       const needs = { ...this.state.needs };
@@ -153,7 +151,6 @@ export class CoachKeeper {
       this.state = { ...this.state, proven: [...this.state.proven, ...fresh], needs };
       this.save();
     }
-    return fresh;
   }
 
   /** A finished lesson answers the need for it. */
@@ -161,12 +158,6 @@ export class CoachKeeper {
     const needs = { ...this.state.needs };
     delete needs[id];
     this.state = { ...this.state, needs };
-    this.save();
-  }
-
-  duel(held: boolean) {
-    const { played, held: n } = this.state.duels;
-    this.state = { ...this.state, duels: { played: played + 1, held: n + (held ? 1 : 0) } };
     this.save();
   }
 }
@@ -182,6 +173,3 @@ export function pickLesson(state: CoachState, done: string[], only: (id: string)
   const best = open.reduce((a, b) => ((state.needs[b] ?? 0) > (state.needs[a] ?? 0) ? b : a));
   return { id: best, needed: (state.needs[best] ?? 0) > 0 };
 }
-
-/** Every lesson done: the next one to do for real. */
-export const nextMission = (state: CoachState): string | null => LESSONS.find((l) => !state.proven.includes(l.id))?.id ?? null;

@@ -4,7 +4,7 @@ Play La Grande in the browser against three bots. The real Rust engine runs in
 the page as WebAssembly, so the browser plays by exactly the same rules as the
 simulator and the future server. It runs offline; no server is needed.
 
-**Alpha, version 0.8.0.** The game shows both on the logo and at the table
+**Alpha, version 0.9.0.** The game shows both on the logo and at the table
 (`ui/release.tsx`). See [Versions and patch notes](#versions-and-patch-notes).
 
 ## Run it
@@ -199,13 +199,12 @@ is worth teaching. Lessons are picked by what happened, not by their order.
 - **The lesson:** what the player's deals called for most (`needs`). A lesson
   opened from the result panel or from a game's introduction is a detour: the
   match is saved first, and `backToPlay` returns to it.
-- **Stars:** one per lesson. Lit by the lesson, blazing once the same thing was
-  done in a real game (`proven`).
+- **Stars:** one per lesson, lit when it is finished. What the player already did
+  in a game (`proven`) is never shown: it only keeps that lesson from being
+  offered.
 - **Turn back time:** once a match, the move log is cut just before that round
   and restored. The record forgets the deal (`StatsKeeper.rollback`) and the
   match counts as played with a hint.
-- **The AI with your cards:** `aiPoints` replays the deal with the AI in every
-  seat, in about a tenth of a second, then puts the match back.
 
 All of it follows the `help` setting: nothing shows when it is `off`, and
 nothing of it runs online. Progress is in `lagrande.coach.v1`.

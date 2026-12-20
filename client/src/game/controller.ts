@@ -27,7 +27,7 @@ import { cloneModel, modelFromView, passingFor, progressOf, type LastTrick, type
 import { SUIT_SYMBOL, cardLabel, exhaustedSets, suitOf, type SuitLetter } from "./cards";
 import { botNames, browserLang, gameDesc, gameName, loadScriptFonts, playerName, setLang, t, t as tr, type Lang } from "../i18n";
 import { cardCost, gentleGame, lineOf, strongest, type Help, type LineView } from "./aids";
-import { CoachKeeper, nextMission, pickLesson, reviewDeal, type CoachState, type Moment } from "./coach";
+import { CoachKeeper, pickLesson, reviewDeal, type CoachState, type Moment } from "./coach";
 import { GUIDE_DEALS, guideTip, type GuideView } from "./guide";
 import { Tutor, type LessonView } from "./tutor";
 import { LESSONS } from "./lessons";
@@ -97,13 +97,9 @@ export interface Speech extends Omit<Remark, "who"> {
 
 /** The owl's word after a deal: one thing at a time. */
 export interface Advice {
-  /** The points the AI took playing the same cards. */
-  ai: number | null;
   moment: Moment | null;
   /** The moment can still be played again. */
   rewind: boolean;
-  /** Lessons just done for real. */
-  stars: string[];
   /** A quick lesson worth taking now. `needed`: the player's games call for it. */
   lesson: { id: string; needed: boolean } | null;
 }
@@ -192,7 +188,6 @@ export interface Snapshot {
   /** While choosing a game with help on: the one that suits the hand. */
   suggested: Contract | null;
   /** The stars done for real, and what the player's games call for. */
-  coach: CoachState;
   /** Where a lesson opened by the owl leads back to. */
   after: "match" | "play" | null;
   /** The guided first game, while it is played. */
@@ -321,7 +316,6 @@ export class Controller {
     line: null,
     intro: null,
     suggested: null,
-    coach: null as unknown as CoachState,
     after: null,
     guide: null,
     lesson: null,
@@ -531,7 +525,6 @@ export class Controller {
       pace: () => SPEED[this.snap.settings.speed].table,
       completed: (id) => {
         this.owl.learned(id);
-        this.set({ coach: this.owl.state });
         if (this.snap.lessonsDone.includes(id)) return;
         const lessonsDone = [...this.snap.lessonsDone, id];
         localStorage.setItem(LESSONS_KEY, JSON.stringify(lessonsDone));
@@ -540,7 +533,6 @@ export class Controller {
       },
     });
     this.snap.stats = this.keeper.stats;
-    this.snap.coach = this.owl.state;
     // Lessons finished before the achievements existed still count.
     this.announce(this.keeper.lessons(this.snap.lessonsDone.length));
   }
@@ -630,12 +622,9 @@ export class Controller {
   /** From a lesson back to the match it interrupted, or to a new one. */
   async backToPlay() {
     play("click");
-    const { after, lesson } = this.snap;
-    const id = lesson?.id;
+    const { after } = this.snap;
     this.leaveTable();
     this.set({ after: null });
-    const mission = id && !this.owl.state.proven.includes(id) ? t("owl.mission", t(`real.${id}` as "real.trick")) : null;
-    if (mission) setTimeout(() => this.snap.screen === "game" && this.notice(mission, 6000), 1800);
     await (after === "match" ? this.resume() : this.newMatch(true));
   }
 
@@ -861,49 +850,9 @@ export class Controller {
     void this.startGuide();
   }
 
-  /** Who plays when the AI shows what it would have done. */
-  private get aiSeat(): string {
-    return this.engine.model ? "target:nn" : "target:heuristic";
-  }
-
   // --- the owl ---
 
-  /**
-   * The points the AI takes with the player's cards: the same deal again, with
-   * the AI in every seat. The engine seats one human, who cannot be a bot, so
-   * the "human" seat moves out of the way whenever its turn comes.
-   */
-  private async aiPoints(saved: SavedGame, deal: DealSummary): Promise<number | null> {
-    const token = this.runToken;
-    const bot = this.aiSeat;
-    const bots = [bot, bot, bot, bot];
-    let human = (this.me + 1) % 4;
-    const log = saved.log.slice(0, saved.log.length - deal.moves.length);
-    try {
-      let state = await this.engine.restore({ ...saved, human, bots, log });
-      for (let moves = 0; moves < 64; moves++) {
-        if (token !== this.runToken) return null;
-        if (state.current_player === human) {
-          human = (human + 1) % 4;
-          state = await this.engine.restore({ ...saved, human, bots, log });
-          if (token !== this.runToken) return null;
-        }
-        const step = await this.engine.botStep();
-        log.push([step.seat!, step.action!]);
-        const end = step.events.find((e) => e.event === "deal_ended");
-        if (end?.event === "deal_ended") return end.points[this.me];
-        state = step.state;
-      }
-      return null;
-    } catch {
-      return null;
-    } finally {
-      // The match goes on where it was, unless the player already left it.
-      if (token === this.runToken) await this.engine.restore(saved);
-    }
-  }
-
-  /** Reads the deal that just ended. With help on, also compares and advises. */
+  /** Reads the deal that just ended. With help on, also advises, when there is something to say. */
   private async advise(view: PlayerView): Promise<Advice | null> {
     this.rewindPoint = null;
     if (this.online || this.snap.guide) return null;
@@ -912,19 +861,15 @@ export class Controller {
     const owl = this.owl.state;
     const review = reviewDeal(deal, this.me);
     for (const [id, n] of Object.entries(review.needs)) this.owl.need(id, n);
-    const stars = this.owl.prove(review.proven);
-    if (this.help === "off") {
-      this.set({ coach: this.owl.state });
-      return null;
-    }
-    const saved = await this.engine.save();
-    const ai = await this.aiPoints(saved, deal);
-    if (ai !== null) this.owl.duel(deal.points[this.me] <= ai);
+    this.owl.prove(review.proven);
+    if (this.help === "off") return null;
     const { moment } = review;
+    const lesson = view.phase === "finished" ? null : this.lessonNow(view);
+    if (!moment && !lesson?.needed) return null;
+    const saved = await this.engine.save();
     const rewind = !!moment && owl.rewound !== saved.seed;
     if (moment && rewind) this.rewindPoint = { saved, deal, moment, owl };
-    this.set({ coach: this.owl.state });
-    return { ai, moment, rewind, stars, lesson: view.phase === "finished" ? null : this.lessonNow(view) };
+    return { moment, rewind, lesson };
   }
 
   /** The lesson that fits this point of the match. */
@@ -955,14 +900,13 @@ export class Controller {
     const back = { ...saved, log: saved.log.slice(0, saved.log.length - deal.moves.length + moment.move) };
     localStorage.setItem(SAVE_KEY, JSON.stringify(back));
     const state = await this.engine.restore(back);
-    this.set({ coach: this.owl.state, stats: { ...this.keeper.stats } });
+    this.set({ stats: { ...this.keeper.stats } });
     await this.begin(state, undefined, undefined, t("rewind.back", moment.round + 1, cardLabel(moment.alt)));
   }
 
-  /** The owl's word on the menu and after a match: a lesson, or something to do for real. */
-  get owlOffer(): { lesson: { id: string; needed: boolean } | null; mission: string | null } {
-    const lesson = pickLesson(this.owl.state, this.snap.lessonsDone);
-    return { lesson, mission: lesson ? null : nextMission(this.owl.state) };
+  /** The owl's word on the menu and after a match: a lesson worth taking, if there is one. */
+  get owlOffer(): Advice["lesson"] {
+    return pickLesson(this.owl.state, this.snap.lessonsDone);
   }
 
   /** The player has read what the King does: start. */
@@ -1329,10 +1273,9 @@ export class Controller {
           if (won) this.table.celebrate(this.me);
           play(won ? "win" : "lose");
           await sleep(900);
-          // The first stars come from the very first hand.
+          // What went well here needs no lesson later.
           const deal = (await this.engine.history()).at(-1);
           if (deal) this.owl.prove(reviewDeal(deal, this.me).proven);
-          this.set({ coach: this.owl.state });
           this.patchGuide({ stage: won ? "won" : "stuck", victim: this.who(victim) });
           return;
         }
@@ -1504,7 +1447,7 @@ export class Controller {
 
   viewLastTrick() {
     if (this.snap.screen === "lesson") this.tutor.tapLastTrick();
-    else if (this.record && this.model?.lastTrick && this.owl.prove(["piles"]).length) this.set({ coach: this.owl.state });
+    else if (this.record && this.model?.lastTrick) this.owl.prove(["piles"]);
     const t = this.snap.screen === "lesson" ? this.tutor.shownTrick : this.model?.lastTrick;
     if (!t) return;
     play("click");

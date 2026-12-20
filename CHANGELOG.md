@@ -8,6 +8,12 @@ up for fixes, the middle one when something is added or changed, and the first
 one when something players had stops working. While the game is in alpha (0.x),
 the middle number covers that too.
 
+## 0.9.0 (2026-12-20)
+
+### Removed
+
+- Clearer screens between games: no more “done in a real game” lines, no more extra goals, and no more comparing your score with the AI's. The owl only speaks when it has advice for you.
+
 ## 0.8.0 (2026-12-20)
 
 ### Changed

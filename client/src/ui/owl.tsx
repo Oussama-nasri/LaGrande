@@ -1,7 +1,7 @@
 // The night owl: says one useful thing after a deal, offers the lesson that
 // fits it, and keeps the stars.
 import type { Advice, Controller, Snapshot } from "../game/controller";
-import { GAME_LESSON, type CoachState } from "../game/coach";
+import { GAME_LESSON } from "../game/coach";
 import { LESSONS } from "../game/lessons";
 import { cardLabel } from "../game/cards";
 import type { Contract } from "../engine/protocol";
@@ -30,7 +30,6 @@ const OWL = [
 export const Owl = ({ size = 3 }: { size?: number }) => <PixelArt art={OWL} size={size} className="owl" />;
 
 const lessonTitle = (id: string) => localLesson(LESSONS.find((l) => l.id === id)!).title;
-const mission = (id: string) => t(`real.${id}` as "real.trick");
 
 /** The owl and its words. */
 function Says({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
@@ -62,16 +61,14 @@ function why(id: string, contract: Contract | null): string {
   return game ? t("need.gameBefore", gameName(game)) : t("owl.next", lessonTitle(id));
 }
 
-/** After a deal: the same cards in the AI's hands, then one piece of advice. */
-export function DealAdvice({ controller, advice, points, contract }: { controller: Controller; advice: Advice; points: number; contract: Contract }) {
-  const { ai, moment, rewind, stars, lesson } = advice;
+/** After a deal: one piece of advice. */
+export function DealAdvice({ controller, advice, contract }: { controller: Controller; advice: Advice; contract: Contract }) {
+  const { moment, rewind, lesson } = advice;
   const drill = lesson?.needed ? lesson.id : null;
+  // A costly card that won its own trick is not something it "took".
+  const caught = moment?.took.filter((card) => card !== moment.card) ?? [];
   return (
     <div className="advice">
-      {ai !== null && <AiLine points={points} ai={ai} />}
-      {stars.slice(0, 2).map((id) => (
-        <p className="star-line" key={id}><Spark size={8} /> {t("owl.star", lessonTitle(id))}</p>
-      ))}
       {moment ? (
         <Says
           actions={(rewind || drill) && (
@@ -86,8 +83,8 @@ export function DealAdvice({ controller, advice, points, contract }: { controlle
           )}
         >
           <Words
-            text={moment.took.length
-              ? t("owl.moment", cardLabel(moment.card), moment.took.map(cardLabel).join(" "), cardLabel(moment.alt))
+            text={caught.length
+              ? t("owl.moment", cardLabel(moment.card), caught.map(cardLabel).join(" "), cardLabel(moment.alt))
               : t("owl.momentRound", cardLabel(moment.card), moment.points, cardLabel(moment.alt))}
           />
         </Says>
@@ -98,50 +95,32 @@ export function DealAdvice({ controller, advice, points, contract }: { controlle
   );
 }
 
-function AiLine({ points, ai }: { points: number; ai: number }) {
-  const tone = points < ai ? "won" : points === ai ? "even" : "lost";
+/** Fifteen stars, one lit by each finished lesson. */
+export function Stars({ done }: { done: string[] }) {
   return (
-    <p className={`ai-line ${tone}`}>
-      {tone === "won" ? t("ai.won", ai, points) : tone === "even" ? t("ai.even", ai) : t("ai.lost", ai, points)}
-    </p>
-  );
-}
-
-/** Fifteen stars: unlit, lit by a lesson, blazing once done in a real game. */
-export function Stars({ coach, done }: { coach: CoachState; done: string[] }) {
-  return (
-    <span className="stars15" role="img" aria-label={t("sky.count", done.length, coach.proven.length)}>
-      {LESSONS.map((l) => {
-        const real = coach.proven.includes(l.id);
-        return <i key={l.id} className={real ? "real" : done.includes(l.id) ? "lit" : ""}><Spark size={real ? 11 : 8} dim={!real} /></i>;
-      })}
+    <span className="stars15" aria-hidden>
+      {LESSONS.map((l) => <i key={l.id} className={done.includes(l.id) ? "lit" : ""}><Spark size={8} dim={!done.includes(l.id)} /></i>)}
     </span>
   );
 }
 
-/** The menu's and the final screen's word from the owl. */
+/** The menu's and the final screen's word from the owl: a lesson worth taking, or nothing. */
 export function OwlOffer({ controller, snap, stars = true }: { controller: Controller; snap: Snapshot; stars?: boolean }) {
-  const { lesson, mission: next } = controller.owlOffer;
-  const { duels } = snap.coach;
+  const lesson = controller.owlOffer;
+  if (!lesson) return null;
   return (
-    <Says actions={lesson && <Drill controller={controller} id={lesson.id} primary />}>
-      <Words text={lesson ? (lesson.needed ? why(lesson.id, null) : t("owl.next", lessonTitle(lesson.id))) : next ? t("owl.mission", mission(next)) : t("owl.all")} />
-      {stars && <Stars coach={snap.coach} done={snap.lessonsDone} />}
-      {duels.played > 0 && stars && <small className="owl-tally">{t("ai.tally", duels.held, duels.played)}</small>}
+    <Says actions={<Drill controller={controller} id={lesson.id} primary />}>
+      <Words text={lesson.needed ? why(lesson.id, null) : t("owl.next", lessonTitle(lesson.id))} />
+      {stars && <Stars done={snap.lessonsDone} />}
       {/* Phones show the stars as a count, on one line. */}
       {stars && <small className="owl-count" dir="ltr" aria-hidden><Spark size={7} /> {snap.lessonsDone.length} / {LESSONS.length}</small>}
     </Says>
   );
 }
 
-/** In the introduction of a game: what to aim for, and the lesson first for whoever wants it. */
-export function IntroGoal({ controller, snap, contract }: { controller: Controller; snap: Snapshot; contract: Contract }) {
+/** In the introduction of a game: its lesson first, for whoever wants it. */
+export function IntroLesson({ controller, snap, contract }: { controller: Controller; snap: Snapshot; contract: Contract }) {
   const id = GAME_LESSON[contract];
-  const offer = !snap.lessonsDone.includes(id);
-  return (
-    <>
-      {!snap.coach.proven.includes(id) && <p className="intro-goal"><Spark size={7} /> <Words text={mission(id)} /></p>}
-      {offer && <button className="link-btn intro-try" onClick={() => void controller.practise(id)}>{t("intro.try")}</button>}
-    </>
-  );
+  if (snap.lessonsDone.includes(id)) return null;
+  return <button className="link-btn intro-try" onClick={() => void controller.practise(id)}>{t("intro.try")}</button>;
 }

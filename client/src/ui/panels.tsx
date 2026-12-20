@@ -147,7 +147,7 @@ export function DealResultPanel({ controller, snap, result, onContinue }: { cont
             <div className="result-notes">
               {goal !== undefined && <p className="near-reset">{t("result.nearReset", mine, goal)}</p>}
               {result.word && <Word word={result.word} mood={Characters.dealMood(result.points, result.word.seat)} />}
-              {result.advice && <DealAdvice controller={controller} advice={result.advice} points={result.points[snap.me]} contract={result.contract} />}
+              {result.advice && <DealAdvice controller={controller} advice={result.advice} contract={result.contract} />}
             </div>
           )}
         </div>

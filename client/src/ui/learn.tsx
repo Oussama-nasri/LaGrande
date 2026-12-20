@@ -33,7 +33,7 @@ export function LearnScreen({ controller, snap, onIntro }: { controller: Control
       </header>
       <p className="learn-lede">
         {t("learn.lede")}
-        <Stars coach={snap.coach} done={snap.lessonsDone} />
+        <Stars done={snap.lessonsDone} />
         <small>{t("sky.note")}</small>
       </p>
       <button className="learn-intro" onClick={onIntro}>
@@ -57,9 +57,7 @@ export function LearnScreen({ controller, snap, onIntro }: { controller: Control
                     <span className="tile-no">{i + 1}</span>
                     <span className="tile-icon"><LessonIcon lesson={l} /></span>
                     <span className="tile-title">{l.title}</span>
-                    {snap.coach.proven.includes(l.id) ? (
-                      <span className="tile-star" title={t(`real.${l.id}` as "real.trick")}><Spark size={12} /></span>
-                    ) : done.has(l.id) && <span className="tile-tick" aria-label={t("learn.done")}>✓</span>}
+                    {done.has(l.id) && <span className="tile-tick" aria-label={t("learn.done")}>✓</span>}
                   </button>
                 ),
               )}
@@ -149,7 +147,7 @@ export function Coach({ controller, lesson, after: back }: { controller: Control
           <button className="btn" onClick={() => controller.lessonRetry()}>{t("coach.watchAgain")}</button>
         )}
         {lesson.status === "success" && lesson.complete && back && (
-          <button className="btn primary" onClick={() => void controller.backToPlay()}>{back === "match" ? t("lesson.back") : t("lesson.real")}</button>
+          <button className="btn primary" onClick={() => void controller.backToPlay()}>{back === "match" ? t("lesson.back") : t("menu.quick")}</button>
         )}
         {lesson.status === "success" && !lastOfAll && !(lesson.complete && back) && (
           <button className="btn primary" onClick={() => controller.lessonNext()}>

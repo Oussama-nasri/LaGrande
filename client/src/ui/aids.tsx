@@ -9,7 +9,7 @@ import { gameDesc, gameName, t } from "../i18n";
 import { Words } from "../i18n/Rich";
 import { cardImage } from "../table/cardArt";
 import { GameSigil, PixelArt } from "./icons";
-import { IntroGoal } from "./owl";
+import { IntroLesson } from "./owl";
 
 const UP = ["...w...", "..www..", ".wwwww.", "wwwwwww", "..www..", "..www..", "..www.."];
 
@@ -105,7 +105,7 @@ export function GameIntro({ controller, snap }: { controller: Controller; snap: 
         )}
         <p className="intro-rule"><Words text={gameDesc(contract)} /></p>
         <p className="intro-master"><b>×2</b> <Words text={t("intro.double", mine ? "" : snap.names[master], mine)} /></p>
-        <IntroGoal controller={controller} snap={snap} contract={contract} />
+        <IntroLesson controller={controller} snap={snap} contract={contract} />
         <button className="btn primary big" autoFocus onClick={() => controller.closeIntro()}>{t("guide.go")}</button>
       </div>
     </div>

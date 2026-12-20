@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.9.0",
+    "date": "2026-12-20",
+    "notes": [
+      {
+        "kind": "removed",
+        "text": {
+          "en": "Clearer screens between games: no more “done in a real game” lines, no more extra goals, and no more comparing your score with the AI's. The owl only speaks when it has advice for you.",
+          "es": "Pantallas más claras entre juegos: ya no hay líneas de «hecho en una partida real», ni objetivos extra, ni comparación de tus puntos con los de la IA. El búho solo habla cuando tiene un consejo para ti.",
+          "pt": "Telas mais claras entre os jogos: acabaram as linhas de “feito em um jogo real”, os objetivos extras e a comparação dos seus pontos com os da IA. A coruja só fala quando tem um conselho para você.",
+          "fr": "Des écrans plus clairs entre les jeux : plus de lignes « réussi en vraie partie », plus d'objectifs en plus, plus de comparaison de tes points avec ceux de l'IA. Le hibou ne parle que s'il a un conseil pour toi.",
+          "de": "Klarere Bildschirme zwischen den Spielen: keine Zeilen „im echten Spiel geschafft“ mehr, keine Extra-Ziele und kein Vergleich deiner Punkte mit denen der KI. Die Eule meldet sich nur, wenn sie einen Rat für dich hat.",
+          "ar": "شاشات أوضح بين الألعاب: لا عبارات «تمّ في لعبة حقيقية» بعد الآن، ولا أهداف إضافية، ولا مقارنة لنقاطك بنقاط الذكاء الاصطناعي. لا تتكلّم البومة إلا إذا كانت لديها نصيحة لك."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.8.0",
     "date": "2026-12-20",
     "notes": [

@@ -6,7 +6,6 @@ import { Words } from "../i18n/Rich";
 import { cardImage } from "../table/cardArt";
 import { StrengthLine, Tip } from "./aids";
 import { Spark } from "./icons";
-import { Stars } from "./owl";
 import { Sticker } from "./stickers";
 
 export function Guide({ controller, snap }: { controller: Controller; snap: Snapshot }) {
@@ -47,9 +46,6 @@ export function Guide({ controller, snap }: { controller: Controller; snap: Snap
             </div>
             <h2>{guide.stage === "won" ? t("guide.won", guide.victim) : t("guide.stuck")}</h2>
             <p><Words text={guide.stage === "won" ? t("guide.wonBody") : t("guide.stuckBody")} /></p>
-            {snap.coach.proven.length > 0 && (
-              <p className="guide-stars"><Stars coach={snap.coach} done={snap.lessonsDone} /> {t("guide.stars", snap.coach.proven.length)}</p>
-            )}
             <div className="guide-actions">
               <button className={`btn big ${guide.stage === "won" ? "primary" : ""}`} onClick={() => controller.playAfterGuide()}>
                 {t("menu.quick")}

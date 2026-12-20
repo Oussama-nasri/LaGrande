@@ -14,12 +14,12 @@
   <sub>Free, on a computer or a phone. Nothing to install, no account.</sub>
 </p>
 <p align="center">
-  <sub><b>Alpha · version 0.8.0.</b> The game is complete and playable, but still changing: expect rough edges. <a href="CHANGELOG.md">What changed in each version</a></sub>
+  <sub><b>Alpha · version 0.9.0.</b> The game is complete and playable, but still changing: expect rough edges. <a href="CHANGELOG.md">What changed in each version</a></sub>
 </p>
 
 <p align="center">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-45d6ff?style=flat-square">
-  <img alt="Version 0.8.0" src="https://img.shields.io/badge/version-0.8.0-7a5cff?style=flat-square">
+  <img alt="Version 0.9.0" src="https://img.shields.io/badge/version-0.9.0-7a5cff?style=flat-square">
   <img alt="Engine: Rust" src="https://img.shields.io/badge/engine-Rust-b7410e?style=flat-square&logo=rust&logoColor=white">
   <img alt="Runs in the browser: WebAssembly" src="https://img.shields.io/badge/browser-WebAssembly-654ff0?style=flat-square&logo=webassembly&logoColor=white">
   <img alt="Table: PixiJS 8" src="https://img.shields.io/badge/table-PixiJS%208-e72264?style=flat-square">
@@ -63,8 +63,7 @@ total wins**.
   and 15 interactive lessons cover the rest.
 - **Help that steps back as you learn.** Card help on the table frames the
   winning card and shows which of your cards slip under. After a deal, an owl
-  names the one round you could have avoided and offers the lesson that fits,
-  and the AI shows what it would have scored with your hand.
+  names the one round you could have avoided and offers the lesson that fits.
 - **Three rivals with faces and tempers**, at three levels of strength, and
   **your own pixel face** to sit at the table with them.
 - **Play with friends.** Open a room, share its code or link, and bots fill the
