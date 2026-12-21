@@ -193,8 +193,11 @@ export interface Snapshot {
   after: "match" | "play" | null;
   /** A guided deal of the introduction, while it is played. */
   guide: GuideView | null;
-  /** Back from a guided deal: the introduction opens at this game's page. */
-  introAt: { game: number; again: boolean } | null;
+  /** The introduction opens at this game's page (back from a guided deal), or at
+   * this page (back from Make it yours, on the first visit). */
+  introAt: { game?: number; page?: number; again: boolean } | null;
+  /** Make it yours has been shown in this introduction: it comes once, after part I. */
+  setupSeen: boolean;
   /** The lesson being played, if any. */
   lesson: LessonView | null;
   /** Ids of the lessons finished at least once. */
@@ -323,6 +326,7 @@ export class Controller {
     after: null,
     guide: null,
     introAt: null,
+    setupSeen: false,
     lesson: null,
     lessonsDone: loadLessonsDone(),
     stats: null as unknown as Stats,
@@ -809,22 +813,32 @@ export class Controller {
 
   // --- the first visit ---
 
-  /** A new player makes the game theirs before anything else (ui/setup.tsx). */
-  openSetup(setupFor: Snapshot["setupFor"]) {
+  /** Where the introduction goes on after Make it yours, on the first visit. */
+  private resumeAt = 0;
+
+  /**
+   * Make it yours (ui/setup.tsx). Whoever knows the game sees it at once, from
+   * the first screen. A newcomer sees it once they have played a little: after
+   * part I of the introduction, which then goes on at `page`.
+   */
+  openSetup(setupFor: Snapshot["setupFor"], page = 0) {
     play("click");
     // Whoever knows the game starts without card help, and can ask for it there.
     this.updateSettings({ help: setupFor === "menu" ? "off" : "full" });
-    this.set({ screen: "setup", setupFor });
+    this.resumeAt = page;
+    this.set({ screen: "setup", setupFor, setupSeen: setupFor === "cards" || this.snap.setupSeen });
   }
 
+  /** Back to where it was opened from: the first screen, or the end of part I. */
   setupBack() {
     play("click");
+    if (this.snap.setupFor === "cards") return this.set({ screen: "warmup", introAt: { page: this.resumeAt - 1, again: false } });
     this.set({ screen: "menu" });
   }
 
   setupDone() {
-    if (this.snap.setupFor === "cards") return this.startWarmup();
     play("click");
+    if (this.snap.setupFor === "cards") return this.set({ screen: "warmup", introAt: { page: this.resumeAt, again: false } });
     this.updateSettings({ met: true });
     this.set({ screen: "menu" });
   }
@@ -837,7 +851,7 @@ export class Controller {
     this.leaveOnline();
     // Whoever asks for the introduction wants the help that goes with it.
     this.updateSettings({ help: "full", seen: [], faded: false });
-    this.set({ screen: "warmup", introAt: null });
+    this.set({ screen: "warmup", introAt: null, setupSeen: false });
   }
 
   /**

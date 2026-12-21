@@ -4,7 +4,7 @@ Play La Grande in the browser against three bots. The real Rust engine runs in
 the page as WebAssembly, so the browser plays by exactly the same rules as the
 simulator and the future server. It runs offline; no server is needed.
 
-**Alpha, version 0.14.0.** The game shows both on the logo and at the table
+**Alpha, version 0.15.0.** The game shows both on the logo and at the table
 (`ui/release.tsx`). See [Versions and patch notes](#versions-and-patch-notes).
 
 ## Run it
@@ -130,13 +130,17 @@ lots of "juice") but all the art and the theme are La Grande's own.
   the sound). The fan then steps aside for one line (the fewest points win) and
   the eight game signs, this one lit: "1 game of 8". The fan leans toward the
   pointer; with reduced motion the card simply lands. The Play button below
-  works with or without the throw, and calls louder after it. It opens **Make it yours**
-  (`ui/setup.tsx`): name, face, game speed, music, look, sound and whether the
-  rivals talk. Every choice has a default, so one tap on the gold button is
+  works with or without the throw, and calls louder after it. It opens **the
+  introduction** (`ui/warmup.tsx`). Nothing is asked before the player has played
+  a little: **Make it yours** (`ui/setup.tsx`) comes once, between part I and
+  part II (Back returns to the end of part I and skips it; Carry on goes on to
+  part II). It holds the name, face, game speed, music, look, sound and whether
+  the rivals talk. Every choice has a default, so one tap on the gold button is
   enough. The speed is shown, not described: a small round plays again and again
-  with the real table's pauses (`SPEED` in the controller). Next comes **the
-  introduction** (`ui/warmup.tsx`). A welcome says what kind of game this is
-  (`ui/hello.tsx`, `i18n/hello.ts`), then come three parts. No scene uses an idea
+  with the real table's pauses (`SPEED` in the controller). Whoever picks "I know
+  the game" gets Make it yours at once, and then the menu. In the introduction,
+  a welcome says what kind of game this is (`ui/hello.tsx`, `i18n/hello.ts`),
+  then come three parts. No scene uses an idea
   that comes later:
   1. *The table and the cards*: the four players, the goal (tap who won: the fewest
      points), then the cards (`ui/order.tsx`): their order as a story on a

@@ -107,7 +107,7 @@ function TrialScore({ controller, snap }: { controller: Controller; snap: Snapsh
 export function Welcome({ controller, snap, ready }: { controller: Controller; snap: Snapshot; ready?: boolean }) {
   return (
     <div className="welcome-play">
-      <button className={`btn primary welcome-btn${ready ? " ready" : ""}`} disabled={!snap.ready} onClick={() => controller.openSetup("cards")}>
+      <button className={`btn primary welcome-btn${ready ? " ready" : ""}`} disabled={!snap.ready} onClick={() => controller.startWarmup()}>
         {snap.ready ? t("menu.play") : t("menu.loading")}
       </button>
       <p className="welcome-note"><Spark size={8} /> {t("welcome.note")} <Spark size={8} /></p>

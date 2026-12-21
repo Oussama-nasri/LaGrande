@@ -1,5 +1,6 @@
-// "Make it yours": one screen between the welcome and the first card, where a
-// new player picks a name, a face and how the game feels. Every choice has a
+// "Make it yours": where a player picks a name, a face and how the game feels.
+// Somebody new meets it after part I of the introduction, once they have played
+// a little; whoever knows the game, straight from the first screen. Every choice has a
 // good default, so one tap on the gold button is enough.
 import { useEffect, useState, type CSSProperties } from "react";
 import type { Help } from "../game/aids";
@@ -141,7 +142,7 @@ export function Setup({ controller, snap, onFace }: { controller: Controller; sn
         </div>
 
         <div className="setup-actions">
-          <button type="submit" className="btn primary big">{snap.setupFor === "menu" ? w.menu : w.play}</button>
+          <button type="submit" className="btn primary big">{snap.setupFor === "menu" ? w.menu : w.on}</button>
           <button type="button" className="link-btn" onClick={() => controller.setupBack()}>{t("online.back")}</button>
         </div>
       </form>

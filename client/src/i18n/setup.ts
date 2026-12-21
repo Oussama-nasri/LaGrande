@@ -13,7 +13,8 @@ interface SetupWords {
   speeds: Record<Speed, string>;
   helps: Record<Help, string>;
   /** On to the first cards, or to the menu for those who know the game. */
-  play: string;
+  /** The way back into the introduction. */
+  on: string;
   menu: string;
 }
 
@@ -24,7 +25,7 @@ const WORDS: Record<Lang, SetupWords> = {
     speed: "Game speed",
     speeds: { slow: "Time to look at every card.", normal: "An easy rhythm.", fast: "Quick hands, short pauses." },
     helps: { full: "Arrows show what each of your cards would do.", light: "A gold frame marks the winning card.", off: "Just you and the cards." },
-    play: "Let's play",
+    on: "Carry on",
     menu: "I'm ready",
   },
   es: {
@@ -33,7 +34,7 @@ const WORDS: Record<Lang, SetupWords> = {
     speed: "Velocidad",
     speeds: { slow: "Tiempo para mirar cada carta.", normal: "Un ritmo tranquilo.", fast: "Manos rápidas, pausas cortas." },
     helps: { full: "Unas flechas muestran qué haría cada carta tuya.", light: "Un marco dorado señala la carta que gana.", off: "Solo las cartas y tú." },
-    play: "¡A jugar!",
+    on: "Seguir",
     menu: "¡Todo listo!",
   },
   pt: {
@@ -42,7 +43,7 @@ const WORDS: Record<Lang, SetupWords> = {
     speed: "Velocidade",
     speeds: { slow: "Tempo para olhar cada carta.", normal: "Um ritmo tranquilo.", fast: "Mãos rápidas, pausas curtas." },
     helps: { full: "Setas mostram o que cada carta sua faria.", light: "Uma moldura dourada marca a carta que vence.", off: "Só você e as cartas." },
-    play: "Vamos jogar",
+    on: "Continuar",
     menu: "Tudo pronto",
   },
   fr: {
@@ -51,7 +52,7 @@ const WORDS: Record<Lang, SetupWords> = {
     speed: "Vitesse du jeu",
     speeds: { slow: "Le temps de regarder chaque carte.", normal: "Un rythme tranquille.", fast: "Des mains rapides, des pauses courtes." },
     helps: { full: "Des flèches montrent l'effet de chacune de tes cartes.", light: "Un cadre doré marque la carte gagnante.", off: "Juste toi et les cartes." },
-    play: "C'est parti !",
+    on: "Continuer",
     menu: "C'est tout bon !",
   },
   de: {
@@ -60,7 +61,7 @@ const WORDS: Record<Lang, SetupWords> = {
     speed: "Spieltempo",
     speeds: { slow: "Zeit, jede Karte anzusehen.", normal: "Ein ruhiger Rhythmus.", fast: "Flinke Hände, kurze Pausen." },
     helps: { full: "Pfeile zeigen, was jede deiner Karten bewirkt.", light: "Ein goldener Rahmen markiert die stärkste Karte.", off: "Nur du und die Karten." },
-    play: "Los geht's",
+    on: "Weiter",
     menu: "Alles klar",
   },
   ar: {
@@ -69,7 +70,7 @@ const WORDS: Record<Lang, SetupWords> = {
     speed: "سرعة اللعب",
     speeds: { slow: "وقت كافٍ للنظر إلى كل ورقة.", normal: "إيقاع هادئ.", fast: "أيدٍ سريعة ووقفات قصيرة." },
     helps: { full: "أسهم تبيّن ما ستفعله كل ورقة في يدك.", light: "إطار ذهبي حول الورقة الرابحة.", off: "أنت والأوراق فقط." },
-    play: "هيا نلعب",
+    on: "تابع",
     menu: "كل شيء جاهز",
   },
 };

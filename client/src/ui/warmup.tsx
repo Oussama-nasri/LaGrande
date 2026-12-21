@@ -56,15 +56,20 @@ const opening = (chapter: number) => PAGES.findIndex((p) => p.chapter === chapte
  */
 export function Warmup({ controller, snap, onClose }: { controller: Controller; snap: Snapshot; onClose?: () => void }) {
   const last = PAGES.length - 1;
-  // Back from a game's full deal: that game's page. Whoever comes back later
-  // starts at the three parts; the welcome is one page before.
-  const from = snap.introAt ? PAGES.findIndex((p) => p.scene === "game" && p.part === snap.introAt!.game) : -1;
+  // Back from a game's full deal: that game's page; back from Make it yours, the
+  // page it was opened before. Whoever comes back later starts at the three
+  // parts; the welcome is one page before.
+  const to = snap.introAt;
+  const from = to?.page !== undefined ? to.page : to?.game !== undefined ? PAGES.findIndex((p) => p.scene === "game" && p.part === to.game) : -1;
   const [at, setAt] = useState(from >= 0 ? from : onClose ? opening(0) : 0);
   /** The furthest page seen: up to there, the player can move freely. */
   const [seen, setSeen] = useState(onClose ? last : Math.max(from, 0));
   const { chapter, scene, part } = PAGES[at];
   const go = (page: number) => {
     const to = Math.min(Math.max(page, 0), last);
+    // On the first visit, Make it yours comes once part I is behind: the player
+    // has played a little before being asked anything.
+    if (!onClose && !snap.setupSeen && chapter < 1 && PAGES[to].chapter >= 1) return controller.openSetup("cards", to);
     setAt(to);
     setSeen((n) => Math.max(n, to));
   };
@@ -74,7 +79,7 @@ export function Warmup({ controller, snap, onClose }: { controller: Controller; 
     else controller.afterWarmup();
   };
   const back = () => {
-    if (at === 0) return controller.openSetup("cards");
+    if (at === 0) return controller.toMenu();
     play("click");
     go(at - 1);
   };

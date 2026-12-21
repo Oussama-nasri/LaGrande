@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.15.0",
+    "date": "2026-12-20",
+    "notes": [
+      {
+        "kind": "changed",
+        "text": {
+          "en": "New players now go straight from the first screen into the introduction. Make it yours (name, face, speed and sound) comes after the first part, once you've played a little.",
+          "es": "Los jugadores nuevos pasan ahora directamente de la primera pantalla a la introducción. A tu manera (nombre, cara, velocidad y sonido) llega después de la primera parte, cuando ya has jugado un poco.",
+          "pt": "Os novos jogadores agora vão direto da primeira tela para a introdução. Do seu jeito (nome, rosto, velocidade e som) vem depois da primeira parte, quando você já jogou um pouco.",
+          "fr": "Les nouveaux joueurs passent maintenant directement du premier écran à l'introduction. À ta façon (nom, visage, vitesse et son) arrive après la première partie, une fois que tu as un peu joué.",
+          "de": "Neue Spieler gehen jetzt vom ersten Bildschirm direkt in die Einführung. Ganz dein Stil (Name, Gesicht, Tempo und Ton) kommt nach dem ersten Teil, wenn du schon ein wenig gespielt hast.",
+          "ar": "ينتقل اللاعبون الجدد الآن من الشاشة الأولى إلى المقدمة مباشرة. أما «على ذوقك» (الاسم والوجه والسرعة والصوت) فتأتي بعد الجزء الأول، حين تكون قد لعبت قليلاً."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.14.0",
     "date": "2026-12-20",
     "notes": [

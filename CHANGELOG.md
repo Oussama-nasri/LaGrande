@@ -8,6 +8,12 @@ up for fixes, the middle one when something is added or changed, and the first
 one when something players had stops working. While the game is in alpha (0.x),
 the middle number covers that too.
 
+## 0.15.0 (2026-12-20)
+
+### Changed
+
+- New players now go straight from the first screen into the introduction. Make it yours (name, face, speed and sound) comes after the first part, once you've played a little.
+
 ## 0.14.0 (2026-12-20)
 
 ### Added

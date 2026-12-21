@@ -122,7 +122,7 @@ export function App({ controller }: { controller: Controller }) {
 
       {snap.screen === "setup" && <Setup controller={controller} snap={snap} onFace={() => open("face")} />}
 
-      {snap.screen === "warmup" && <Warmup key={snap.introAt?.game ?? "first"} controller={controller} snap={snap} onClose={snap.introAt?.again ? () => controller.toMenu() : undefined} />}
+      {snap.screen === "warmup" && <Warmup key={snap.introAt?.game ?? snap.introAt?.page ?? "first"} controller={controller} snap={snap} onClose={snap.introAt?.again ? () => controller.toMenu() : undefined} />}
 
       {snap.screen === "online" && <OnlineScreen controller={controller} snap={snap} onFace={() => open("face")} />}
 
