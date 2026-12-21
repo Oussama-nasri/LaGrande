@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.14.0",
+    "date": "2026-12-20",
+    "notes": [
+      {
+        "kind": "new",
+        "text": {
+          "en": "A new first screen: before reading anything, tap the poisoned K♥ and throw it at Karim. He takes +60, the music starts, and the eight games appear with your first one lit.",
+          "es": "Una nueva primera pantalla: antes de leer nada, toca el K♥ envenenado y lánzaselo a Karim. Él se lleva +60, empieza la música y aparecen los ocho juegos con el primero encendido.",
+          "pt": "Uma nova primeira tela: antes de ler qualquer coisa, toque no K♥ envenenado e jogue-o para o Karim. Ele leva +60, a música começa e os oito jogos aparecem com o primeiro aceso.",
+          "fr": "Un nouvel écran d'accueil : avant de lire quoi que ce soit, touche le K♥ empoisonné et lance-le à Karim. Il prend +60, la musique démarre et les huit jeux apparaissent, le premier allumé.",
+          "de": "Ein neuer erster Bildschirm: Bevor du etwas liest, tippst du den vergifteten K♥ an und wirfst ihn Karim zu. Er bekommt +60, die Musik beginnt und die acht Spiele erscheinen, das erste leuchtet.",
+          "ar": "شاشة أولى جديدة: قبل أن تقرأ أي شيء، اضغط على ملك الكوبة المسموم وارمه إلى كريم. يأخذ ‎+60، تبدأ الموسيقى، وتظهر الألعاب الثمانية وأولها مضاء."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.13.0",
     "date": "2026-12-20",
     "notes": [

@@ -4,7 +4,7 @@ Play La Grande in the browser against three bots. The real Rust engine runs in
 the page as WebAssembly, so the browser plays by exactly the same rules as the
 simulator and the future server. It runs offline; no server is needed.
 
-**Alpha, version 0.13.0.** The game shows both on the logo and at the table
+**Alpha, version 0.14.0.** The game shows both on the logo and at the table
 (`ui/release.tsx`). See [Versions and patch notes](#versions-and-patch-notes).
 
 ## Run it
@@ -123,7 +123,14 @@ lots of "juice") but all the art and the theme are La Grande's own.
 ## First visit and match lengths
 
 - **Newcomers** (no save, no lesson, no deal played, `settings.met` unset) see
-  the title, one sentence and one Play button. It opens **Make it yours**
+  the title and, before anything to read, something to do (`ui/opening.tsx`):
+  three rivals across the table and a fan of five cards where the K♥ glows.
+  One tap throws it at Karim: it spins over, he takes +60 with a shake and a
+  burst, and the menu tune starts on that tap (the browser's first, which wakes
+  the sound). The fan then steps aside for one line (the fewest points win) and
+  the eight game signs, this one lit: "1 game of 8". The fan leans toward the
+  pointer; with reduced motion the card simply lands. The Play button below
+  works with or without the throw, and calls louder after it. It opens **Make it yours**
   (`ui/setup.tsx`): name, face, game speed, music, look, sound and whether the
   rivals talk. Every choice has a default, so one tap on the gold button is
   enough. The speed is shown, not described: a small round plays again and again
@@ -407,7 +414,7 @@ client/
     ├── audio/sound.ts         Howler.js sound effects
     ├── audio/music.ts         the background music, made in the browser
     ├── i18n/                  the six languages; talk.ts holds the rivals' lines, chat.ts the chat's words, face.ts the face maker's words, setup.ts the first screen's, basics.ts the basics and the word list, order.ts the story of the card order, hello.ts its welcome, chapters.ts its four parts, terms.ts the words to highlight
-    └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), react.tsx (reactions online), chat.tsx (messages online), setup.tsx (make it yours, on the first visit), warmup.tsx (the introduction: its order, duels and first tricks), hello.tsx (the welcome), chapters.tsx (the opening of each part), basics.tsx (the table, the goal, the words), order.tsx (the order of the cards), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
+    └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), react.tsx (reactions online), chat.tsx (messages online), opening.tsx (the first tap: pass the poison), setup.tsx (make it yours, on the first visit), warmup.tsx (the introduction: its order, duels and first tricks), hello.tsx (the welcome), chapters.tsx (the opening of each part), basics.tsx (the table, the goal, the words), order.tsx (the order of the cards), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
 ```
 
 **One protocol.** The engine speaks JSON: `{"cmd":"act","action":{…}}` in,

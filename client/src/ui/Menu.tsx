@@ -3,12 +3,12 @@ import { play } from "../audio/sound";
 import { Spark } from "./icons";
 import { LanguagePicker } from "./modals";
 import { Welcome } from "./guide";
-import { cardImage } from "../table/cardArt";
 import { t } from "../i18n";
 import { OwlOffer } from "./owl";
 import { Rich } from "../i18n/Rich";
 import { Seats } from "./rivals";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { PoisonThrow } from "./opening";
 import { VERSION, readNews, unreadNews } from "../game/releases";
 import { newsWords } from "../i18n/news";
 import { Release } from "./release";
@@ -35,6 +35,8 @@ function Wobble({ text, className }: { text: string; className?: string }) {
 export function Menu({ controller, snap, onRules, onIntro, onSettings, onFace, onNews }: { controller: Controller; snap: Snapshot; onRules: () => void; onIntro: () => void; onSettings: () => void; onFace: () => void; onNews: () => void }) {
   const s = snap.settings;
   const fresh = controller.newcomer;
+  /** Somebody new has passed the poison: the way on lights up. */
+  const [thrown, setThrown] = useState(false);
   // To somebody new, everything is new: they hear about the next version.
   useEffect(() => {
     if (fresh) readNews();
@@ -61,11 +63,8 @@ export function Menu({ controller, snap, onRules, onIntro, onSettings, onFace, o
         </h1>
         {fresh ? (
           <>
-            <div className="welcome-cards" aria-hidden>
-              {["QS", "AC", "KH", "JD", "10S"].map((c) => <img key={c} src={cardImage(c)} className={c === "KH" ? "poison" : ""} alt="" draggable={false} />)}
-            </div>
-            <p className="tagline welcome-hook"><Rich text={t("welcome.hook")} /></p>
-            <Welcome controller={controller} snap={snap} />
+            <PoisonThrow snap={snap} onThrown={() => setThrown(true)} />
+            <Welcome controller={controller} snap={snap} ready={thrown} />
             <LanguagePicker controller={controller} value={s.lang} />
           </>
         ) : (

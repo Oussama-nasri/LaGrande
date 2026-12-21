@@ -102,11 +102,12 @@ function TrialScore({ controller, snap }: { controller: Controller; snap: Snapsh
   );
 }
 
-/** The first screen for somebody new: one promise, one button. */
-export function Welcome({ controller, snap }: { controller: Controller; snap: Snapshot }) {
+/** The first screen for somebody new: one promise, one button. `ready`: the poison
+ * has been passed, and the button calls louder. */
+export function Welcome({ controller, snap, ready }: { controller: Controller; snap: Snapshot; ready?: boolean }) {
   return (
     <div className="welcome-play">
-      <button className="btn primary welcome-btn" disabled={!snap.ready} onClick={() => controller.openSetup("cards")}>
+      <button className={`btn primary welcome-btn${ready ? " ready" : ""}`} disabled={!snap.ready} onClick={() => controller.openSetup("cards")}>
         {snap.ready ? t("menu.play") : t("menu.loading")}
       </button>
       <p className="welcome-note"><Spark size={8} /> {t("welcome.note")} <Spark size={8} /></p>

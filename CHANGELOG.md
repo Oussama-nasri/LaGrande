@@ -8,6 +8,12 @@ up for fixes, the middle one when something is added or changed, and the first
 one when something players had stops working. While the game is in alpha (0.x),
 the middle number covers that too.
 
+## 0.14.0 (2026-12-20)
+
+### Added
+
+- A new first screen: before reading anything, tap the poisoned K♥ and throw it at Karim. He takes +60, the music starts, and the eight games appear with your first one lit.
+
 ## 0.13.0 (2026-12-20)
 
 ### Added

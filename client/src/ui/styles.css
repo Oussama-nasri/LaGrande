@@ -1353,31 +1353,77 @@ b { color: var(--gold); font-weight: 700; }
 .menu.fresh .title { margin-bottom: 0.15em; }
 .menu.fresh .title-big { font-size: clamp(5rem, min(17vw, 24vh), 12rem); }
 .menu.fresh .title-small { font-size: clamp(2.4rem, min(6vw, 9vh), 4.6rem); }
-.welcome-cards { direction: ltr; display: flex; justify-content: center; margin: 1.9rem 0 1.5rem; }
-.welcome-cards img {
-  width: clamp(40px, min(11vh, 16.5vw), 84px);
-  image-rendering: pixelated;
-  margin: 0 -7px;
-  border-radius: 6px;
-  box-shadow: 0 0 0 3px var(--ink), 0 5px 0 3px var(--ink);
-  animation: deal-in 0.5s var(--pop) both;
-  filter: brightness(0.62) saturate(0.7);
-}
-.welcome-cards img:nth-child(1) { rotate: -13deg; translate: 0 12px; }
-.welcome-cards img:nth-child(2) { rotate: -6deg; translate: 0 3px; animation-delay: 0.07s; }
-.welcome-cards img:nth-child(3) { animation-delay: 0.14s; }
-.welcome-cards img:nth-child(4) { rotate: 6deg; translate: 0 3px; animation-delay: 0.21s; }
-.welcome-cards img:nth-child(5) { rotate: 13deg; translate: 0 12px; animation-delay: 0.28s; }
-.welcome-cards .poison {
-  z-index: 1;
-  translate: 0 -14px;
-  filter: none;
-  box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px var(--crimson), 0 7px 0 7px var(--ink);
-  animation: deal-in 0.5s var(--pop) 0.14s both, poison 2.6s ease-in-out 1s infinite;
-}
-@keyframes poison { 50% { transform: translateY(-7px) rotate(2deg); } }
-.welcome-hook { font-family: var(--display); font-size: clamp(1.7rem, 4.4vw, 2.5rem); line-height: 1.05; max-width: 24em; text-wrap: balance; }
 .welcome-hook b { color: #ff8d9b; font-weight: 400; }
+
+/* ---------- The first tap: pass the poison ---------- */
+.op { display: grid; justify-items: center; }
+/* Across the table: the three rivals, small, watching the fan. */
+.op-rivals { display: flex; gap: clamp(3rem, 12vw, 4.5rem); margin: 0.6rem 0 -0.2rem; }
+.op-rivals.shake { animation: op-shake 0.32s steps(6); }
+.op-rival { position: relative; display: grid; justify-items: center; gap: 0.2rem; animation: pop-in 0.45s var(--pop) both; }
+.op-rival:nth-child(2) { animation-delay: 0.12s; }
+.op-rival:nth-child(3) { animation-delay: 0.24s; }
+.op-rival .face { border-radius: 5px; box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px var(--edge), 0 4px 0 5px var(--ink); }
+.op-name { font-size: 0.95rem; font-weight: 700; color: var(--muted); text-shadow: 0 2px 0 var(--ink); }
+.op-hit .op-rival.target .face, .op-told .op-rival.target .face { box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--crimson), 0 5px 0 6px var(--ink); }
+.op-stuck { position: absolute; top: -6px; right: -18px; width: 24px; border-radius: 3px; image-rendering: pixelated; rotate: 16deg; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--crimson); animation: op-stick 0.3s var(--pop) both; }
+.op-cost { position: absolute; top: 0.3rem; right: calc(100% + 0.5rem); font-family: var(--display); font-weight: 400; font-size: 2rem; line-height: 1; color: var(--bad); text-shadow: 0 3px 0 var(--ink), 0 0 12px rgba(255, 93, 115, 0.6); animation: op-cost 1.4s var(--pop) both; }
+.op-burst { position: absolute; left: 50%; top: 40%; pointer-events: none; }
+.op-burst i { position: absolute; width: 6px; height: 6px; margin: -3px; background: var(--bad); box-shadow: 0 0 0 2px var(--ink); rotate: var(--a); animation: op-burst 0.55s ease-out both; }
+.op-burst i:nth-child(odd) { background: var(--gold); }
+
+/* The fan, in depth: it leans to the pointer and breathes. */
+.op-fan { --rx: 0deg; --ry: 0deg; margin: 1.1rem 0 1.2rem; perspective: 700px; }
+.op-sway { display: flex; justify-content: center; transform: rotateX(var(--rx)) rotateY(var(--ry)); transform-style: preserve-3d; transition: transform 0.25s ease-out; }
+.op-card { display: block; padding: 0; border: 0; background: none; margin: 0 -7px; translate: 0 var(--lift); rotate: var(--turn); animation: deal-in 0.5s var(--pop) calc(var(--i) * 0.07s) both, op-breathe 5s ease-in-out calc(var(--i) * -0.6s) infinite; transition: scale 0.15s var(--pop), translate 0.15s var(--pop); }
+.op-card img { display: block; width: clamp(44px, min(11vh, 16.5vw), 84px); border-radius: 6px; image-rendering: pixelated; box-shadow: 0 0 0 3px var(--ink), 0 5px 0 3px var(--ink); filter: brightness(0.62) saturate(0.7); }
+span.op-card:hover { scale: 1.06; translate: 0 calc(var(--lift) - 6px); }
+.op-poison { position: relative; z-index: 1; translate: 0 -14px; cursor: pointer; animation: deal-in 0.5s var(--pop) 0.14s both, op-float 2.6s ease-in-out 1s infinite; }
+.op-poison img { filter: none; box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px var(--crimson), 0 7px 0 7px var(--ink), 0 0 26px 8px rgba(201, 36, 63, 0.55); }
+/* A ring that keeps calling: this one can be touched. */
+.op-poison::after { content: ""; position: absolute; inset: -7px; border-radius: 10px; box-shadow: 0 0 0 3px var(--bad); animation: op-ring 1.6s ease-out 1.2s infinite; pointer-events: none; }
+.op-poison:hover:not(:disabled) { scale: 1.1; }
+.op-poison:focus-visible { outline: 3px solid var(--cyan); outline-offset: 10px; border-radius: 8px; }
+.op-poison:disabled { cursor: default; }
+.op-poison:disabled::after { content: none; }
+.op-hit .op-poison, .op-told .op-poison { visibility: hidden; }
+.op-hit .op-card:not(.op-poison) { opacity: 0.4; transition: opacity 0.6s; }
+
+/* The eight games: this one lit, the others waiting. */
+.op-games { display: grid; justify-items: center; gap: 0.35rem; max-width: 100%; margin-top: 0.5rem; }
+.op-sigils { display: flex; flex-wrap: wrap; justify-content: center; max-width: 100%; gap: 0.45rem; }
+.op-sigil { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--edge); animation: pop-in 0.35s var(--pop) calc(var(--i) * 0.06s) both; }
+.op-sigil .sigil { width: 28px; height: auto; filter: grayscale(1) brightness(0.55); }
+.op-sigil.lit { box-shadow: 0 0 0 2px var(--ink), 0 0 0 5px var(--gold), 0 0 18px 4px rgba(255, 194, 61, 0.45); animation: pop-in 0.35s var(--pop) calc(var(--i) * 0.06s) both, op-lit 1.8s ease-in-out 0.8s infinite; }
+.op-sigil.lit .sigil { filter: none; }
+.op-more { margin: 0; color: var(--muted); font-weight: 600; text-wrap: balance; text-align: center; }
+/* After the throw, the way on calls louder. */
+.welcome-btn.ready { animation: pop-in 0.5s var(--pop) both, op-call 1.4s ease-in-out 0.6s infinite; }
+
+@media (max-width: 520px) {
+  .op-cost { font-size: 1.6rem; right: calc(100% + 0.3rem); }
+  .op-rivals { margin-top: 0.1rem; }
+  .menu.fresh { padding-bottom: 1.4rem; }
+  .op-fan { margin: 0.6rem 0 0.7rem; }
+  .op-sigils { gap: 0.3rem; }
+  .op-sigil { width: 34px; height: 34px; }
+  .op-sigil .sigil { width: 24px; }
+}
+@keyframes op-float { 50% { transform: translateY(-7px) rotate(2deg); } }
+@keyframes op-breathe { 50% { transform: translateY(-3px); } }
+@keyframes op-ring { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
+@keyframes op-shake { 20% { transform: translate(-5px, 2px); } 40% { transform: translate(4px, -2px); } 60% { transform: translate(-3px, 1px); } 80% { transform: translate(2px, 0); } }
+@keyframes op-stick { from { opacity: 0; scale: 2; } }
+@keyframes op-cost { 0% { opacity: 0; transform: translateY(14px) scale(0.6); } 25% { opacity: 1; transform: translateY(-6px) scale(1.25); } 45% { transform: translateY(0) scale(1); } }
+@keyframes op-burst { from { transform: translateX(0) scale(1.4); opacity: 1; } to { transform: translateX(46px) scale(0.6); opacity: 0; } }
+@keyframes op-lit { 50% { box-shadow: 0 0 0 2px var(--ink), 0 0 0 5px var(--gold), 0 0 26px 8px rgba(255, 194, 61, 0.7); } }
+@keyframes op-call { 50% { transform: translateY(-4px) scale(1.04); filter: brightness(1.12); } }
+@media (prefers-reduced-motion: reduce) {
+  .op-card, .op-poison, .op-sigil.lit, .welcome-btn.ready { animation: none; }
+  .op-poison::after { content: none; }
+  .op-sway { transition: none; }
+}
+.welcome-hook { font-family: var(--display); font-size: clamp(1.7rem, 4.4vw, 2.5rem); line-height: 1.05; max-width: 24em; text-wrap: balance; animation: pop-in 0.4s var(--pop) both; }
 .welcome-play { display: grid; justify-items: center; margin: 1.5rem 0 1.4rem; }
 .welcome-btn { font-size: clamp(2.6rem, 7vh, 3.6rem); padding: 0.3rem 3.2rem 0.5rem; animation: pop-in 0.5s var(--pop) 0.45s both; }
 .welcome-note { margin: 1.1rem 0 0.5rem; color: var(--muted); font-weight: 600; }
@@ -1438,13 +1484,23 @@ b { color: var(--gold); font-weight: 700; }
   .menu-panel .menu-actions { margin: 0 0 1rem; }
   .rivals-field { margin-bottom: 0.9rem; }
 }
+/* Laptop windows: a smaller title leaves room for the rivals. */
+@media (max-height: 860px) {
+  .menu.fresh { padding-top: 1.5rem; }
+  .menu.fresh .title-big { font-size: clamp(4.4rem, min(17vw, 17vh), 12rem); }
+  .menu.fresh .title-small { font-size: clamp(2rem, min(6vw, 7vh), 4.6rem); }
+  .op-rivals { margin-top: 0.3rem; }
+  .op-fan { margin: 0.8rem 0 0.8rem; }
+  .welcome-play { margin: 0.8rem 0 0.7rem; }
+  .welcome-note { margin: 0.8rem 0 0.3rem; }
+}
 /* Short windows: everything still fits without scrolling. */
 @media (max-height: 700px) {
   .menu.fresh { padding-top: 1.2rem; padding-bottom: 1rem; }
   .menu.fresh .hero-kicker { display: none; }
   .menu.fresh .title-big { font-size: clamp(3.6rem, min(15vw, 17vh), 8rem); }
   .menu.fresh .title-small { font-size: clamp(1.6rem, 6.5vh, 3rem); }
-  .welcome-cards { margin: 1.3rem 0 0.9rem; }
+  .op-fan { margin: 0.8rem 0 0.8rem; }
   .welcome-hook { font-size: clamp(1.4rem, 5vh, 2.1rem); }
   .welcome-play { margin: 0.9rem 0 0.6rem; }
   .welcome-btn { font-size: 2.3rem; }
@@ -1452,8 +1508,9 @@ b { color: var(--gold); font-weight: 700; }
 }
 @media (max-height: 560px) {
   .menu.fresh { padding-top: 0.6rem; padding-bottom: 0.6rem; }
-  .welcome-cards { margin: 1rem 0 0.7rem; }
-  .welcome-cards img { width: 42px; }
+  .op-fan { margin: 0.6rem 0 0.6rem; }
+  .op-card img { width: 42px; }
+  .op-rival .face { width: 32px; height: 32px; }
   .welcome-play { margin: 0.6rem 0 0.3rem; }
 }
 
@@ -2353,14 +2410,14 @@ body:has(> .rival-word) .scrim { padding-bottom: 92px; }
 .j-cards { display: flex; align-items: center; gap: 0.9rem; }
 .j-cards img { display: block; width: 34px; border-radius: 3px; image-rendering: pixelated; }
 .j-bad { display: flex; gap: 6px; }
-.j-bad img { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--bad), 0 0 10px 4px rgba(255, 92, 112, 0.35); animation: poison 1.8s steps(4) infinite alternate; }
+.j-bad img { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--bad), 0 0 10px 4px rgba(255, 92, 112, 0.35); animation: j-poison 1.8s steps(4) infinite alternate; }
 .j-bad.many { gap: 0; padding-left: 14px; }
 .j-bad.many img { margin-left: -14px; }
 .j-safe { display: flex; gap: 0; padding-left: 12px; }
 .j-safe img { margin-left: -12px; filter: saturate(0.35) brightness(0.7); box-shadow: 0 0 0 2px var(--ink); }
 .j-poison-say { flex: 1 1 16rem; max-width: 30ch; text-align: start; font-family: var(--display); font-size: 1.2rem; line-height: 1.15; }
 .j-poison-say b { font-size: inherit; }
-@keyframes poison { from { translate: 0 0; } to { translate: 0 -3px; } }
+@keyframes j-poison { from { translate: 0 0; } to { translate: 0 -3px; } }
 @media (prefers-reduced-motion: reduce) { .j-bad img { animation: none; } }
 /* On a phone the row stays short: smaller cards, the sign beside them, the words below. */
 @media (max-width: 520px) {
