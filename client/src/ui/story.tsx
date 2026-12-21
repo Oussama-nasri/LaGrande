@@ -153,7 +153,7 @@ export function Story({ onStart, onDone }: { onStart: () => void; onDone: () => 
   };
 
   return (
-    <div className={`story${rolling ? " rolling" : ""}`} ref={root} role="dialog" aria-modal="true" aria-label="La Grande">
+    <div className={`st-film${rolling ? " rolling" : ""}`} ref={root} role="dialog" aria-modal="true" aria-label="La Grande">
       <div className="st-sky" aria-hidden="true" />
       <div className="st-flash" aria-hidden="true" />
       <div className="st-stage" aria-hidden="true">

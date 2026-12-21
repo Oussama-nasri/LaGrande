@@ -1,5 +1,44 @@
 [
   {
+    "version": "0.17.0",
+    "date": "2026-12-20",
+    "notes": [
+      {
+        "kind": "new",
+        "text": {
+          "en": "A costly card in the middle of the table now burns red, like the King of Hearts in the opening story: brightest for the 60-point cards, dimmer for the Queens.",
+          "es": "Una carta cara en el centro de la mesa ahora arde en rojo, como el Rey de corazones en la historia del inicio: más fuerte en las cartas de 60 puntos, más suave en las Damas.",
+          "pt": "Uma carta cara no meio da mesa agora queima em vermelho, como o Rei de copas na história de abertura: mais forte nas cartas de 60 pontos, mais fraca nas Damas.",
+          "fr": "Une carte chère au milieu de la table brûle maintenant en rouge, comme le Roi de cœur dans l'histoire d'ouverture : plus fort pour les cartes à 60 points, plus doux pour les Dames.",
+          "de": "Eine teure Karte in der Tischmitte brennt jetzt rot, wie der Herz-König in der Geschichte am Anfang: am stärksten bei den 60-Punkte-Karten, schwächer bei den Damen.",
+          "ar": "الورقة المكلفة في وسط الطاولة تحترق الآن بالأحمر، مثل ملك الكوبة في حكاية البداية: أقوى للأوراق ذات الـ60 نقطة، وأخفّ للبنات."
+        }
+      },
+      {
+        "kind": "changed",
+        "text": {
+          "en": "In the introduction, the son, mother and father on the card stairs now carry their comet, moon and sun, and the poison cards of each game burn like the King of Hearts.",
+          "es": "En la introducción, el hijo, la madre y el padre de la escalera de cartas llevan ahora su cometa, su luna y su sol, y las cartas venenosas de cada juego arden como el Rey de corazones.",
+          "pt": "Na introdução, o filho, a mãe e o pai na escada de cartas agora trazem seu cometa, sua lua e seu sol, e as cartas venenosas de cada jogo queimam como o Rei de copas.",
+          "fr": "Dans l'introduction, le fils, la mère et le père de l'escalier des cartes portent maintenant leur comète, leur lune et leur soleil, et les cartes poison de chaque jeu brûlent comme le Roi de cœur.",
+          "de": "In der Einführung tragen Sohn, Mutter und Vater auf der Kartentreppe jetzt ihren Kometen, ihren Mond und ihre Sonne, und die Giftkarten jedes Spiels brennen wie der Herz-König.",
+          "ar": "في المقدمة، يحمل الابن والأم والأب على درج الأوراق الآن مذنّبهم وقمرهم وشمسهم، وتحترق الأوراق المسمومة في كل لعبة مثل ملك الكوبة."
+        }
+      },
+      {
+        "kind": "fixed",
+        "text": {
+          "en": "The introduction's page on the card order is visible again (since 0.16.0 it showed only an empty night sky).",
+          "es": "La página de la introducción sobre el orden de las cartas vuelve a verse (desde la 0.16.0 solo mostraba un cielo nocturno vacío).",
+          "pt": "A página da introdução sobre a ordem das cartas aparece de novo (desde a 0.16.0 mostrava só um céu noturno vazio).",
+          "fr": "La page de l'introduction sur l'ordre des cartes s'affiche de nouveau (depuis la 0.16.0, elle ne montrait qu'un ciel de nuit vide).",
+          "de": "Die Seite der Einführung zur Reihenfolge der Karten ist wieder zu sehen (seit 0.16.0 zeigte sie nur einen leeren Nachthimmel).",
+          "ar": "عادت صفحة المقدمة عن ترتيب الأوراق إلى الظهور (منذ 0.16.0 كانت تُظهر سماء ليل فارغة فقط)."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.16.0",
     "date": "2026-12-20",
     "notes": [

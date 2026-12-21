@@ -4,7 +4,7 @@ Play La Grande in the browser against three bots. The real Rust engine runs in
 the page as WebAssembly, so the browser plays by exactly the same rules as the
 simulator and the future server. It runs offline; no server is needed.
 
-**Alpha, version 0.16.0.** The game shows both on the logo and at the table
+**Alpha, version 0.17.0.** The game shows both on the logo and at the table
 (`ui/release.tsx`). See [Versions and patch notes](#versions-and-patch-notes).
 
 ## Run it
@@ -156,7 +156,8 @@ lots of "juice") but all the art and the theme are La Grande's own.
   that comes later:
   1. *The table and the cards*: the four players, the goal (tap who won: the fewest
      points), then the cards (`ui/order.tsx`): their order as a story on a
-     staircase, with the numbers, a family (son, mother, father), the 10 that jumps
+     staircase, with the numbers, a family (son, mother, father, each with the
+     light the opening story gives them: comet, moon, sun), the 10 that jumps
      over them, and the ace. Then two tests: sort all eight, and five duels where a
      missed pair comes back until it is right. `why` picks the hint after a mistake.
   2. *The words*: a trick and two to judge, following suit (pick the one card you
@@ -216,6 +217,12 @@ setting `help` has three levels:
 | `full` | Everything in `light`, plus arrows on playable cards (green: cannot take the round; amber: strongest so far; red: takes it), a short introduction the first time each game is met, a suggested game, and why a round became yours (twice a deal at most) |
 | `light` | The line of strength beside the hand, a gold frame on the winning card, and the cost on cards that cost points |
 | `off` | The plain table |
+
+At every level, a costly card lying in the middle of the table burns, as the
+King of Hearts does in the opening story: stepped red bands of light behind it
+(`burnLight` in `table/Table.ts`), full for 60 points (the K♥, the 8♣), dimmer
+for 20 and more (the queens). Diamonds stay plain. It shows only what everybody
+can see on the table, never what anybody has taken.
 
 Newcomers start on `full`. It steps back to `light` once, after 4 finished
 matches (`HELP_MATCHES`). "I know the game" (unless they choose otherwise there), and anybody who played before this

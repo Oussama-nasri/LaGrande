@@ -8,6 +8,20 @@ up for fixes, the middle one when something is added or changed, and the first
 one when something players had stops working. While the game is in alpha (0.x),
 the middle number covers that too.
 
+## 0.17.0 (2026-12-20)
+
+### Added
+
+- A costly card in the middle of the table now burns red, like the King of Hearts in the opening story: brightest for the 60-point cards, dimmer for the Queens.
+
+### Changed
+
+- In the introduction, the son, mother and father on the card stairs now carry their comet, moon and sun, and the poison cards of each game burn like the King of Hearts.
+
+### Fixed
+
+- The introduction's page on the card order is visible again (since 0.16.0 it showed only an empty night sky).
+
 ## 0.16.0 (2026-12-20)
 
 ### Added

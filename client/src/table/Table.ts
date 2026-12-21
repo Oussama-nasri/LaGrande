@@ -118,6 +118,8 @@ interface Target {
   verdict?: Verdict | null;
   cost?: number;
   winning?: boolean;
+  /** A costly card in the middle of the table burns: 1 smoulders (20 points and up), 2 burns (60). */
+  burn?: number;
 }
 
 /**
@@ -200,6 +202,31 @@ function hash(s: string): number {
   return ((h >>> 0) % 1000) / 1000;
 }
 
+const stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+let burnTexture: Texture | null = null;
+/**
+ * The red light around a card that costs a lot, as in the opening story where
+ * the King of Hearts burns: flat bands of light, like the table's other lamps,
+ * drawn once at the card art's own pixel size.
+ */
+function burnLight(): Texture {
+  if (burnTexture) return burnTexture;
+  const pad = 12, w = 100 + pad * 2, h = 140 + pad * 2;
+  const p = Pix.make(w, h);
+  for (const [inset, a] of [[0, 0.14], [3, 0.2], [6, 0.3], [9, 0.45]]) {
+    const r = 9 - inset * 0.5, bw = w - inset * 2, bh = h - inset * 2;
+    p.ctx.fillStyle = `rgba(232,54,79,${a})`;
+    for (let y = 0; y < bh; y++) {
+      const d = y < r ? r - y : y >= bh - r ? y - (bh - r) + 1 : 0;
+      const cut = d ? Math.round(r - Math.sqrt(Math.max(0, r * r - d * d))) : 0;
+      p.ctx.fillRect(inset + cut, inset + y, bw - cut * 2, 1);
+    }
+  }
+  burnTexture = pixelTextureFrom(p.canvas, (w / 100) * CARD_W);
+  return burnTexture;
+}
+
 class CardSprite extends Container {
   /** Holds the art; the juice moves this, render tweens move the card itself. */
   readonly body = new Container();
@@ -214,6 +241,9 @@ class CardSprite extends Container {
   hover = 0;
   punch = 0;
   sway = 0;
+  /** How hard the card burns (see Target.burn), and its light, made when first needed. */
+  private burn = 0;
+  private burnGlow: Sprite | null = null;
   tiltX = 0;
   tiltY = 0;
 
@@ -284,8 +314,25 @@ class CardSprite extends Container {
     }
   }
 
+  burning(level: number) {
+    if (level === this.burn) return;
+    this.burn = level;
+    if (level && !this.burnGlow) {
+      this.burnGlow = new Sprite(burnLight());
+      this.burnGlow.anchor.set(0.5);
+      this.body.addChildAt(this.burnGlow, 0);
+    }
+    if (this.burnGlow) this.burnGlow.scale.set(level === 2 ? 1.04 : 0.97);
+  }
+
   /** Called every frame: idle sway, hover lift and tilt, landing punch. */
   tick(t: number) {
+    if (this.burnGlow) {
+      // A flicker in three hard steps, never a smooth pulse; steady with reduced motion.
+      const glow = this.burnGlow, step = stillMotion.matches ? 0 : Math.floor(t * 5 + this.phase) % 3;
+      glow.visible = this.burn > 0 && this._flip < 0.5;
+      glow.alpha = (this.burn === 2 ? 1 : 0.6) * [1, 0.72, 0.88][step];
+    }
     const s = this.sway;
     this.body.rotation = Math.sin(t * 1.5 + this.phase) * 0.03 * s;
     this.body.y = Math.sin(t * 1.1 + this.phase) * 5 * s - this.hover * 46;
@@ -1230,6 +1277,8 @@ export class Table {
         // Another suit cannot win: it goes grey.
         dim: !!best && suitOf(card) !== suitOf(best),
         cost: model.help ? cardCost(model.contract, card) : 0,
+        // What it costs is no secret: everybody sees the card. Diamonds (5) stay plain.
+        burn: cardCost(model.contract, card) >= 60 ? 2 : cardCost(model.contract, card) >= 20 ? 1 : 0,
       });
     });
     model.ladder.forEach((card) => {
@@ -1469,6 +1518,7 @@ export class Table {
       const inHand = model.hand.includes(key);
       sprite.face.tint = t.dim ? (inHand ? 0x615a88 : 0xa29cc0) : 0xffffff;
       sprite.help(t.verdict ?? null, t.cost ?? 0, !!t.winning, inHand && !!t.dim);
+      sprite.burning(t.burn ?? 0);
       sprite.face.cursor = t.playable ? "pointer" : "default";
     }
 

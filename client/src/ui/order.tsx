@@ -26,6 +26,9 @@ export function why(winner: string, loser: string): string {
   return FAMILY.includes(loser) ? w.family : w.above;
 }
 
+/** Each court card's own light, as the opening story shows them (ui/story.tsx). */
+const LIGHT: Record<string, string> = { J: "comet", Q: "moon", K: "sun", A: "planet" };
+
 /** Eight stairs, weakest to strongest, with the first `count` cards standing on them. */
 function Stairs({ count, className = "", children }: { count: number; className?: string; children?: ReactNode }) {
   const w = orderWords();
@@ -36,7 +39,11 @@ function Stairs({ count, className = "", children }: { count: number; className?
         const filled = k < count;
         return (
           <div key={r} className={`o-col${filled ? ` in r${r} ${k < 3 ? "numbers" : k < 6 ? "family" : "top"}` : ""}`} style={{ "--k": k } as CSSProperties}>
-            {filled ? <img src={cardImage(r + SUIT)} alt={cardLabel(r + SUIT)} draggable={false} /> : <i className="o-slot" aria-hidden />}
+            {filled ? (
+              <span className={`o-card ${LIGHT[r] ?? ""}`}>
+                <img src={cardImage(r + SUIT)} alt={cardLabel(r + SUIT)} draggable={false} />
+              </span>
+            ) : <i className="o-slot" aria-hidden />}
             <span className="o-step" dir="auto">{filled ? names[r] : ""}</span>
           </div>
         );

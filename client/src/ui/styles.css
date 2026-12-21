@@ -2302,6 +2302,18 @@ body:has(> .rival-word) .scrim { padding-bottom: 92px; }
 .o-col { display: grid; gap: 4px; min-width: 0; }
 .o-col img, .o-slot { display: block; width: var(--cw); aspect-ratio: 5 / 7; border-radius: 5px; }
 .o-col img { image-rendering: pixelated; box-shadow: 0 0 0 2px var(--ink), 0 3px 0 2px var(--ink); animation: deal-in 0.35s var(--pop) backwards; }
+/* The family and the ace bring their lights from the opening story: the son's
+   comet, the mother's moon, the father's sun, the ace's planet. Smaller here,
+   and they come up once the card has landed. */
+.o-card { position: relative; display: block; isolation: isolate; }
+.o-card.sun::before, .o-card.moon::before, .o-card.comet::before, .o-card.planet::before, .o-card.planet::after {
+  content: ""; position: absolute; z-index: -1; pointer-events: none; border-radius: 50%;
+}
+.o-col .o-card.sun::before { inset: -34%; animation: o-light 0.6s 0.35s backwards, st-spin 24s steps(48) infinite; }
+.o-col .o-card.moon::before, .o-col .o-card.comet::before, .o-col .o-card.planet::before { inset: -26%; animation: o-light 0.6s 0.35s backwards, st-glow 3s ease-in-out 1s infinite; }
+.o-col .o-card.planet::after { inset: 32% -30%; animation: o-light 0.6s 0.35s backwards; }
+@keyframes o-light { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .o-card::before, .o-card::after { animation: none !important; } }
 .o-slot { border: 2px dashed var(--edge); }
 .o-step {
   margin-inline: calc(var(--gap) * -0.5);
@@ -2410,14 +2422,18 @@ body:has(> .rival-word) .scrim { padding-bottom: 92px; }
 .j-cards { display: flex; align-items: center; gap: 0.9rem; }
 .j-cards img { display: block; width: 34px; border-radius: 3px; image-rendering: pixelated; }
 .j-bad { display: flex; gap: 6px; }
-.j-bad img { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--bad), 0 0 10px 4px rgba(255, 92, 112, 0.35); animation: j-poison 1.8s steps(4) infinite alternate; }
+.j-bad img { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--bad), 0 0 10px 4px rgba(255, 92, 112, 0.35); animation: j-burn 0.9s steps(3) infinite; }
 .j-bad.many { gap: 0; padding-left: 14px; }
 .j-bad.many img { margin-left: -14px; }
 .j-safe { display: flex; gap: 0; padding-left: 12px; }
 .j-safe img { margin-left: -12px; filter: saturate(0.35) brightness(0.7); box-shadow: 0 0 0 2px var(--ink); }
 .j-poison-say { flex: 1 1 16rem; max-width: 30ch; text-align: start; font-family: var(--display); font-size: 1.2rem; line-height: 1.15; }
 .j-poison-say b { font-size: inherit; }
-@keyframes j-poison { from { translate: 0 0; } to { translate: 0 -3px; } }
+/* The poison burns, as the King of Hearts does in the opening story. */
+@keyframes j-burn {
+  0%, 100% { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--bad), 0 0 10px 4px rgba(255, 60, 90, 0.4); }
+  50% { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px #ff5470, 0 0 16px 7px rgba(255, 84, 112, 0.6); }
+}
 @media (prefers-reduced-motion: reduce) { .j-bad img { animation: none; } }
 /* On a phone the row stays short: smaller cards, the sign beside them, the words below. */
 @media (max-width: 520px) {
@@ -2692,7 +2708,7 @@ button.release::after { content: ""; position: absolute; inset: -10px; }
    cinema bars, scanlines, a slow sky; each court card brings its own light, as
    its art draws it (the King's sun, the Queen's moon, the Jack's comet, the
    Ace's planet). Red is what costs, green what wins, gold the title. */
-.story {
+.st-film {
   position: fixed; inset: 0; z-index: 1000; overflow: hidden;
   background:
     radial-gradient(ellipse at 28% 22%, rgba(90, 69, 196, 0.28), transparent 55%),
@@ -2700,7 +2716,7 @@ button.release::after { content: ""; position: absolute; inset: -10px; }
     radial-gradient(ellipse at 50% 42%, #1b1544 0%, var(--night) 62%, #05040f 100%);
   color: var(--paper); user-select: none;
 }
-.story::after {
+.st-film::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
   background:
     repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.2) 0 1px, transparent 1px 3px),
@@ -2737,11 +2753,11 @@ button.release::after { content: ""; position: absolute; inset: -10px; }
 .st-back.good { box-shadow: 0 0 18px 3px rgba(93, 255, 176, 0.6); }
 /* The deck before the first tap. */
 .st-deck { box-shadow: 0 0 26px 4px rgba(255, 194, 61, 0.35); }
-.story:not(.rolling) .st-deck img { animation: st-breathe 2.6s ease-in-out infinite; }
+.st-film:not(.rolling) .st-deck img { animation: st-breathe 2.6s ease-in-out infinite; }
 
 /* Each court card's own light, behind it. */
 .st-card.hero::before, .st-card.hero::after { content: ""; position: absolute; z-index: -1; pointer-events: none; border-radius: 50%; }
-.st-card.sun::before {
+.st-card.sun::before, .o-card.sun::before {
   inset: -45%;
   background:
     radial-gradient(circle, rgba(255, 194, 61, 0.55) 0 22%, rgba(255, 140, 40, 0.18) 42%, transparent 64%),
@@ -2750,23 +2766,23 @@ button.release::after { content: ""; position: absolute; inset: -10px; }
   mask: radial-gradient(circle, #000 35%, transparent 70%);
   animation: st-spin 24s steps(48) infinite;
 }
-.st-card.moon::before {
+.st-card.moon::before, .o-card.moon::before {
   inset: -40%;
   background: radial-gradient(circle, rgba(225, 232, 255, 0.5) 0 24%, rgba(140, 160, 255, 0.16) 46%, transparent 66%);
   animation: st-glow 3.2s ease-in-out infinite;
 }
-.st-card.comet::before {
+.st-card.comet::before, .o-card.comet::before {
   inset: -40%;
   background:
     radial-gradient(circle at 62% 38%, rgba(79, 224, 255, 0.5) 0 20%, transparent 52%),
     linear-gradient(135deg, transparent 38%, rgba(79, 224, 255, 0.28) 48%, transparent 58%);
   animation: st-glow 2.2s ease-in-out infinite;
 }
-.st-card.planet::before {
+.st-card.planet::before, .o-card.planet::before {
   inset: -38%;
   background: radial-gradient(circle, rgba(155, 140, 255, 0.45) 0 24%, rgba(90, 69, 196, 0.16) 46%, transparent 66%);
 }
-.st-card.planet::after { inset: 30% -38%; border: 3px solid rgba(255, 194, 61, 0.4); transform: rotate(-14deg); box-shadow: 0 0 14px rgba(255, 194, 61, 0.3); animation: st-glow 2.8s ease-in-out infinite; }
+.st-card.planet::after, .o-card.planet::after { inset: 30% -38%; border: 3px solid rgba(255, 194, 61, 0.4); transform: rotate(-14deg); box-shadow: 0 0 14px rgba(255, 194, 61, 0.3); animation: st-glow 2.8s ease-in-out infinite; }
 
 .st-pop { position: absolute; left: 50%; top: var(--cy); font-family: var(--display); line-height: 0.9; white-space: nowrap; opacity: 0; }
 .st-cost {
@@ -2827,6 +2843,6 @@ button.release::after { content: ""; position: absolute; inset: -10px; }
 @keyframes st-call { 50% { scale: 1.06; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .st-sky, .st-card img, .st-card.burn, .st-card.hero::before, .st-card.hero::after, .st-begin, .story:not(.rolling) .st-deck img { animation: none !important; }
+  .st-sky, .st-card img, .st-card.burn, .st-card.hero::before, .st-card.hero::after, .st-begin, .st-film:not(.rolling) .st-deck img { animation: none !important; }
   .st-word { animation-duration: 0.01s; animation-delay: 0s; }
 }
