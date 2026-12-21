@@ -4,7 +4,7 @@ Play La Grande in the browser against three bots. The real Rust engine runs in
 the page as WebAssembly, so the browser plays by exactly the same rules as the
 simulator and the future server. It runs offline; no server is needed.
 
-**Alpha, version 0.15.0.** The game shows both on the logo and at the table
+**Alpha, version 0.16.0.** The game shows both on the logo and at the table
 (`ui/release.tsx`). See [Versions and patch notes](#versions-and-patch-notes).
 
 ## Run it
@@ -122,6 +122,18 @@ lots of "juice") but all the art and the theme are La Grande's own.
 
 ## First visit and match lengths
 
+- **Before anything, once, a story** (`ui/story.tsx`, words in `i18n/story.ts`):
+  under a minute of cards in the night sky, with no people in it. A face-down
+  deck waits for a first tap (which also wakes the sound), then bursts into
+  thirty-two stars; the Kings' suns, the Queens' moons, the Jacks' comets and the
+  Aces' planets come forward, as the card art draws them; the deck lines up and
+  one card burns: the King of Hearts, +60; every hand tries to get rid of him;
+  the fewest points win; tonight he is in your hand; the title. It has a score
+  of its own, "Thirty-Two Stars" (`STORY` in `audio/music.ts`), and every shot
+  lasts whole bars of it, so the cards land on the music. Skip (or Escape) at
+  any moment; with reduced motion nothing flies. `settings.told` keeps it to
+  once; an invite link skips it, and the rules can play it again from the menu.
+  In development, `storyTimeline.pause(seconds)` shows any moment of it.
 - **Newcomers** (no save, no lesson, no deal played, `settings.met` unset) see
   the title and, before anything to read, something to do (`ui/opening.tsx`):
   three rivals across the table and a fan of five cards where the K♥ glows.
@@ -417,8 +429,8 @@ client/
     │   └── weather.ts         what drifts in the air: petals, embers, coins, fog lights
     ├── audio/sound.ts         Howler.js sound effects
     ├── audio/music.ts         the background music, made in the browser
-    ├── i18n/                  the six languages; talk.ts holds the rivals' lines, chat.ts the chat's words, face.ts the face maker's words, setup.ts the first screen's, basics.ts the basics and the word list, order.ts the story of the card order, hello.ts its welcome, chapters.ts its four parts, terms.ts the words to highlight
-    └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), react.tsx (reactions online), chat.tsx (messages online), opening.tsx (the first tap: pass the poison), setup.tsx (make it yours, on the first visit), warmup.tsx (the introduction: its order, duels and first tricks), hello.tsx (the welcome), chapters.tsx (the opening of each part), basics.tsx (the table, the goal, the words), order.tsx (the order of the cards), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
+    ├── i18n/                  the six languages; talk.ts holds the rivals' lines, chat.ts the chat's words, face.ts the face maker's words, setup.ts the first screen's, basics.ts the basics and the word list, order.ts the story of the card order, hello.ts its welcome, story.ts the opening story, chapters.ts its four parts, terms.ts the words to highlight
+    └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), react.tsx (reactions online), chat.tsx (messages online), story.tsx (the opening story, once), opening.tsx (the first tap: pass the poison), setup.tsx (make it yours, on the first visit), warmup.tsx (the introduction: its order, duels and first tricks), hello.tsx (the welcome), chapters.tsx (the opening of each part), basics.tsx (the table, the goal, the words), order.tsx (the order of the cards), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
 ```
 
 **One protocol.** The engine speaks JSON: `{"cmd":"act","action":{…}}` in,

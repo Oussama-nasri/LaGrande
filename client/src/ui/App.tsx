@@ -14,6 +14,7 @@ import { Guide } from "./guide";
 import { GameIntro, StrengthLine } from "./aids";
 import { Setup } from "./setup";
 import { Warmup } from "./warmup";
+import { Story } from "./story";
 import { SpeechBubble } from "./rivals";
 import { ReactionPicker } from "./react";
 import { ChatButton, ChatPanel } from "./chat";
@@ -29,11 +30,25 @@ export function App({ controller }: { controller: Controller }) {
   const [modal, setModal] = useState<Modal>(null);
   /** The top bar's folded menu, on screens too narrow for every button. */
   const [more, setMore] = useState(false);
+  /**
+   * The opening story (ui/story.tsx): waiting for its first tap, or rolling.
+   * Somebody new sees it once, before the first screen; an invite link goes
+   * straight to the friends' room. Later, the rules can play it again.
+   */
+  const [story, setStory] = useState<"waiting" | "rolling" | null>(() =>
+    controller.newcomer && !snap.settings.told && !new URLSearchParams(location.search).has("room") ? "waiting" : null,
+  );
+  const storyDone = useCallback(() => {
+    setStory(null);
+    controller.updateSettings({ told: true });
+  }, [controller]);
 
   // The table has its own quieter tune; every other screen has the night theme.
+  // The story has its own score, from its first tap; before it, silence.
   useEffect(() => {
+    if (story) return music.tune(story === "rolling" ? "story" : null);
     music.tune(snap.screen === "game" || snap.screen === "lesson" || snap.screen === "warmup" ? "table" : "menu");
-  }, [snap.screen]);
+  }, [snap.screen, story]);
 
   // A tap on the player's own plate opens the face maker.
   useEffect(() => {
@@ -114,7 +129,9 @@ export function App({ controller }: { controller: Controller }) {
 
   return (
     <>
-      {snap.screen === "menu" && <Menu controller={controller} snap={snap} onRules={() => open("rules")} onIntro={() => open("intro")} onSettings={() => open("settings")} onFace={() => open("face")} onNews={() => open("news")} />}
+      {story && <Story onStart={() => setStory("rolling")} onDone={storyDone} />}
+
+      {snap.screen === "menu" && !story && <Menu controller={controller} snap={snap} onRules={() => open("rules")} onIntro={() => open("intro")} onSettings={() => open("settings")} onFace={() => open("face")} onNews={() => open("news")} />}
 
       {snap.screen === "learn" && <LearnScreen controller={controller} snap={snap} onIntro={() => open("intro")} />}
 
@@ -270,7 +287,7 @@ export function App({ controller }: { controller: Controller }) {
       )}
 
       {modal === "scores" && <ScoreSheet controller={controller} snap={snap} onClose={() => setModal(null)} />}
-      {modal === "rules" && <RulesModal snap={snap} onClose={() => setModal(null)} onIntro={() => open("intro")} />}
+      {modal === "rules" && <RulesModal snap={snap} onClose={() => setModal(null)} onIntro={() => open("intro")} onStory={snap.screen === "menu" ? () => { setModal(null); setStory("waiting"); } : undefined} />}
       {modal === "intro" && <Warmup controller={controller} snap={snap} onClose={() => setModal(null)} />}
       {modal === "settings" && <SettingsModal controller={controller} snap={snap} onClose={() => setModal(null)} onFace={() => open("face")} onNews={() => open("news")} />}
       {modal === "news" && <NewsModal onClose={() => setModal(null)} />}

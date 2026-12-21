@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { storyWords } from "../i18n/story";
 import type { DealSummary } from "../engine/protocol";
 import type { Controller, Snapshot, Speed } from "../game/controller";
 import type { LastTrick } from "../game/model";
@@ -91,7 +92,7 @@ export function ScoreSheet({ controller, snap, onClose }: { controller: Controll
   );
 }
 
-export function RulesModal({ snap, onClose, onIntro }: { snap: Snapshot; onClose: () => void; onIntro: () => void }) {
+export function RulesModal({ snap, onClose, onIntro, onStory }: { snap: Snapshot; onClose: () => void; onIntro: () => void; onStory?: () => void }) {
   const words = basicsWords();
   const p = (key: Parameters<typeof t>[0]) => <p><Rich text={t(key as "rules.goal")} terms /></p>;
   return (
@@ -99,6 +100,8 @@ export function RulesModal({ snap, onClose, onIntro }: { snap: Snapshot; onClose
       <div className="rules">
         <section className="word-list">
           <button className="btn blue see-intro" onClick={onIntro}>{t("intro.again")}</button>
+          {/* The opening story, from the menu only: it covers the whole screen. */}
+          {onStory && <button className="btn see-intro see-story" onClick={onStory}>{storyWords().again}</button>}
           <h3>{words.list}</h3>
           <dl>
             {words.words.map(([word, meaning]) => <div key={word}><dt><Words text={word} /></dt><dd><Words text={meaning} /></dd></div>)}

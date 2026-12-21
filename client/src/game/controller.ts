@@ -61,6 +61,8 @@ export interface Settings {
   lang: Lang;
   /** Past the welcome: they played the guided game, or said they know the game. */
   met: boolean;
+  /** The opening story (ui/story.tsx) has been seen or skipped: it plays once. */
+  told: boolean;
   /** Card help on the table: arrows, the winning card, the line of strength. */
   help: Help;
   /** Games already introduced, so each is explained once. */
@@ -251,7 +253,7 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 function loadSettings(): Settings {
   // The language follows the browser until the player picks one.
-  const defaults: Settings = { difficulty: "medium", speed: "normal", volume: 0.8, music: 0.5, muted: false, name: "", face: "", pixel: 1, softened: true, talk: true, lang: browserLang(), met: false, help: "full", seen: [], faded: false };
+  const defaults: Settings = { difficulty: "medium", speed: "normal", volume: 0.8, music: 0.5, muted: false, name: "", face: "", pixel: 1, softened: true, talk: true, lang: browserLang(), met: false, told: false, help: "full", seen: [], faded: false };
   let s = defaults;
   let softened = false;
   try {

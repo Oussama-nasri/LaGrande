@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.16.0",
+    "date": "2026-12-20",
+    "notes": [
+      {
+        "kind": "new",
+        "text": {
+          "en": "The first time you open the game, a short story plays: thirty-two cards in the night sky, the King of Hearts who burns, and why everyone wants to get rid of him. It has its own music, and you can skip it. Watch it again from “How to play”.",
+          "es": "La primera vez que abres el juego, se ve una breve historia: treinta y dos cartas en el cielo nocturno, el Rey de corazones que arde y por qué todos quieren deshacerse de él. Tiene su propia música y puedes saltarla. Vuelve a verla desde «Cómo se juega».",
+          "pt": "Na primeira vez que você abre o jogo, passa uma pequena história: trinta e duas cartas no céu noturno, o Rei de copas que queima e por que todos querem se livrar dele. Ela tem sua própria música e dá para pular. Veja de novo em “Como jogar”.",
+          "fr": "La première fois que tu ouvres le jeu, une courte histoire se joue : trente-deux cartes dans le ciel de nuit, le Roi de cœur qui brûle, et pourquoi tout le monde veut s'en débarrasser. Elle a sa propre musique et tu peux la passer. Revois-la depuis « Comment jouer ».",
+          "de": "Wenn du das Spiel zum ersten Mal öffnest, läuft eine kurze Geschichte: zweiunddreißig Karten am Nachthimmel, der Herz-König, der brennt, und warum ihn alle loswerden wollen. Sie hat ihre eigene Musik und lässt sich überspringen. Unter „So wird gespielt“ kannst du sie noch einmal ansehen.",
+          "ar": "عند فتح اللعبة أول مرة، تُعرض حكاية قصيرة: اثنتان وثلاثون ورقة في سماء الليل، وملك الكوبة الذي يحترق، ولماذا يريد الجميع التخلّص منه. لها موسيقاها الخاصة ويمكنك تخطّيها. شاهدها مجددًا من «طريقة اللعب»."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.15.0",
     "date": "2026-12-20",
     "notes": [

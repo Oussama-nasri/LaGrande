@@ -8,6 +8,12 @@ up for fixes, the middle one when something is added or changed, and the first
 one when something players had stops working. While the game is in alpha (0.x),
 the middle number covers that too.
 
+## 0.16.0 (2026-12-20)
+
+### Added
+
+- The first time you open the game, a short story plays: thirty-two cards in the night sky, the King of Hearts who burns, and why everyone wants to get rid of him. It has its own music, and you can skip it. Watch it again from “How to play”.
+
 ## 0.15.0 (2026-12-20)
 
 ### Changed

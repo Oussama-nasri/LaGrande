@@ -9,7 +9,7 @@
 import { Howler } from "howler";
 import type { Contract } from "../engine/protocol";
 
-export type TuneName = "menu" | "table" | Contract;
+export type TuneName = "menu" | "table" | "story" | Contract;
 
 /** A note: its MIDI number, when (in eighths from the bar's start), how long (eighths). */
 type Note = [midi: number, at: number, len: number];
@@ -291,8 +291,168 @@ const UPWARD: Tune = (() => {
   };
 })();
 
+// ---------- the story: "Thirty-Two Stars", 88 beats a minute ----------
+// The score of the opening story (ui/story.tsx), cut to its shots: each shot
+// lasts whole bars, so the cards land on the music. Bar by bar: the stars come
+// out (0-1), the court (2-5), all of them shine and one burns (6-7), the King of
+// Hearts (8), sixty points (9-10), every hand tries to get rid of him (11-12),
+// the fewest points win (13-14), he is in your hand (15-16), the title (17-18).
+// It is heard once: the story ends before it would come round again.
+
+export const STORY_BPM = 88;
+
+const TWINKLE = [ms("A5 E6 C6 G6 D6 E6"), ms("C6 A5 E6 G6 A6")];
+const TWINKLE_AT = [[0, 1.5, 3, 4, 5.5, 7], [0.5, 2, 3.5, 5, 6.5]];
+const STORY_ARPS: Record<string, number[]> = {
+  Am: ms("A3 C4 E4 A4"), F: ms("F3 A3 C4 F4"), C: ms("G3 C4 E4 G4"), G: ms("G3 B3 D4 G4"), E: ms("G#3 B3 E4 G#4"), Dm: ms("A3 D4 F4 A4"),
+};
+const STORY_MELODY: Record<number, Note[]> = {
+  2: line("E5:4 A5:2 G5:2"),
+  3: line("F5:4 E5:2 C5:2"),
+  4: line("G5:2 E5:2 C6:3 B5"),
+  5: line("D6:4 B5:2 G5:2"),
+  6: line("A5:2 C6:2 E6:4"),
+  11: line("A5 C6 B5 A5 E5:2 A5:2"),
+  12: line("C6 A5 F5 A5 D6:2 B5:2"),
+  13: line("E5:2 G5:2 C6:4"),
+  14: line("D6:2 B5:2 G5:4"),
+  15: line("C6:4 A5:4"),
+  16: line("B5:6 G#5:2"),
+};
+
+const STORY: Tune = {
+  bpm: STORY_BPM,
+  bars: 19,
+  level: 1.1,
+  bar(p, bar, t) {
+    const e = p.eighth(this);
+    const arp = (chord: string, volume: number, from = 0, to = 8) => {
+      for (let i = from; i < to; i++) p.pulse(t + i * e, STORY_ARPS[chord][ARP[i]], 0.8 * e, volume, 0.125);
+    };
+    const tune = (volume = 0.06) => {
+      for (const [midi, at, len] of STORY_MELODY[bar] ?? []) p.pulse(t + at * e, midi, len * e * 0.92, volume, 0.25, true);
+    };
+    const roots = (a: string, b = a) => {
+      p.bass(t, m(a), 3.6 * e, 0.15);
+      p.bass(t + 4 * e, m(b), 3.6 * e, 0.13);
+    };
+    /** A heart that beats: lub-dub, twice a bar. */
+    const heart = (volume: number) => {
+      for (const at of [0, 4]) {
+        p.thump(t + at * e, volume);
+        p.thump(t + (at + 0.55) * e, volume * 0.6);
+      }
+    };
+    switch (bar) {
+      case 0:
+      case 1:
+        // The stars come out, one bell each, over a low A.
+        p.bass(t, m("A2"), 7.6 * e, 0.11);
+        TWINKLE[bar].forEach((midi, i) => p.bell(t + TWINKLE_AT[bar][i] * e, midi, 0.045));
+        break;
+      case 2: case 3: case 4: case 5: {
+        // The court: the night theme's chords, the melody over them.
+        const chord = ["Am", "F", "C", "G"][bar - 2];
+        roots({ Am: "A2", F: "F2", C: "C3", G: "G2" }[chord]!);
+        arp(chord, bar < 4 ? 0.03 : 0.04);
+        if (bar >= 4) for (let i = 1; i < 8; i += 2) p.tick(t + i * e, 0.016);
+        tune();
+        break;
+      }
+      case 6:
+        // All of them shine: the fullest bar so far.
+        roots("A2", "A3");
+        arp("Am", 0.05);
+        p.thump(t, 0.12);
+        p.thump(t + 4 * e, 0.1);
+        for (let i = 1; i < 8; i += 2) p.tick(t + i * e, 0.022);
+        tune(0.07);
+        p.bell(t + 6 * e, m("A6"), 0.04);
+        break;
+      case 7:
+        // One of them burns: everything stops but a heart and a held E.
+        p.bass(t, m("E2"), 7.6 * e, 0.16);
+        p.pulse(t, m("G#4"), 7.4 * e, 0.025, 0.5);
+        p.pulse(t, m("B4"), 7.4 * e, 0.02, 0.5);
+        heart(0.16);
+        break;
+      case 8:
+        // The King of Hearts: a gong, a low A and one dark chord.
+        p.gong(t, 0.24);
+        p.bass(t, m("A1"), 7.6 * e, 0.2);
+        for (const n of ["A3", "C4", "E4"]) p.pulse(t, m(n), 1.5 * e, 0.045, 0.5);
+        p.bell(t + 6 * e, m("A4"), 0.03);
+        break;
+      case 9:
+        // Sixty points: a blow on the fifth eighth, where the +60 lands.
+        p.bass(t, m("D2"), 7.6 * e, 0.15);
+        arp("Dm", 0.025, 0, 4);
+        p.thump(t + 4 * e, 0.2);
+        for (const n of ["D4", "F4", "A4"]) p.pulse(t + 4 * e, m(n), 1.2 * e, 0.045, 0.5);
+        p.tick(t + 4 * e, 0.04);
+        break;
+      case 10:
+        p.bass(t, m("E2"), 7.6 * e, 0.15);
+        arp("E", 0.03);
+        p.thump(t, 0.12);
+        heart(0.08);
+        break;
+      case 11:
+      case 12: {
+        // Every hand tries to get rid of him: the chase.
+        const chords = bar === 11 ? ["Am", "Am"] : ["F", "G"];
+        const lows = bar === 11 ? ["A2", "A2"] : ["F2", "G2"];
+        for (let i = 0; i < 8; i++) {
+          const low = m(lows[i < 4 ? 0 : 1]);
+          p.bass(t + i * e, i % 2 ? low + 12 : low, 0.8 * e, 0.12);
+          p.tick(t + i * e, i % 2 ? 0.03 : 0.018);
+          if (i % 2 === 0) p.thump(t + i * e, 0.11);
+        }
+        arp(chords[0], 0.045, 0, 4);
+        arp(chords[1], 0.045, 4, 8);
+        tune(0.065);
+        break;
+      }
+      case 13:
+      case 14:
+        // The fewest points win: the music opens into C, then G.
+        roots(bar === 13 ? "C3" : "G2");
+        arp(bar === 13 ? "C" : "G", 0.04);
+        p.thump(t, 0.1);
+        for (let i = 1; i < 8; i += 2) p.tick(t + i * e, 0.016);
+        tune(0.07);
+        p.bell(t + 6 * e, m(bar === 13 ? "C6" : "B5"), 0.04);
+        break;
+      case 15:
+      case 16:
+        // He is in your hand: F, then the E that waits for an answer.
+        p.bass(t, m(bar === 15 ? "F2" : "E2"), 7.6 * e, 0.14);
+        arp(bar === 15 ? "F" : "E", 0.028);
+        if (bar === 16) heart(0.07);
+        tune(0.06);
+        break;
+      case 17:
+        // The title: a gong and A major, the night's answer.
+        p.gong(t, 0.2);
+        p.thump(t, 0.16);
+        p.bass(t, m("A2"), 7.6 * e, 0.16);
+        for (const n of ["A4", "C#5", "E5"]) p.pulse(t, m(n), 6 * e, 0.035, 0.25, true);
+        p.bell(t + 2 * e, m("E6"), 0.05);
+        p.bell(t + 4 * e, m("C#6"), 0.05);
+        p.bell(t + 6 * e, m("A5"), 0.05);
+        break;
+      default:
+        p.bass(t, m("A2"), 7.6 * e, 0.1);
+        p.pulse(t, m("A5"), 7 * e, 0.02, 0.25, true);
+        p.bell(t, m("A6"), 0.04);
+        p.bell(t + 3 * e, m("E6"), 0.035);
+    }
+  },
+};
+
 export const TUNES: Record<TuneName, Tune> = {
   menu: MENU,
+  story: STORY,
   table: TABLE,
   diamond_rush: DIAMOND,
   kill_the_king: KING,
