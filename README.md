@@ -56,11 +56,17 @@ total wins**.
 
 **What you get as a player**
 
-- **No card knowledge needed.** An introduction in four short parts teaches one
-  idea at a time: the table, the cards, the tricks, the mini games. A little
-  story makes the order of the cards stick (the 10 jumps over the whole royal
-  family), and small tests check it. Then comes a real hand of Kill the King,
-  and 14 interactive lessons cover the rest.
+- **A story before the rules.** The first time you open the game, a film of
+  under a minute plays, with only the cards in it: thirty-two stars, a King of
+  Hearts who burns, and why every hand wants to get rid of him. Then, before
+  you read a word, you throw that King at a rival and watch him take the 60
+  points.
+- **No card knowledge needed.** The introduction teaches one idea at a time, in
+  three parts: the table and the cards, the words every player uses, and the
+  match. A little story makes the order of the cards stick (the 10 jumps over
+  the whole royal family), and small tests check it. Each of the eight games
+  gets one page and a full round against the bots, and 14 interactive lessons
+  cover the rest.
 - **Help that steps back as you learn.** Card help on the table frames the
   winning card and shows which of your cards slip under. After a deal, an owl
   names the one round you could have avoided and offers the lesson that fits.
@@ -214,6 +220,15 @@ Every rule, with all the edge cases: **[docs/RULES.md](docs/RULES.md)**.
   in `cardArt.ts`. The court cards are double-headed portraits, each with a
   celestial body: the King's sun, the Queen's moon, the Jack's comet. The Aces
   are ringed planets.
+- **A place for each game.** Choosing a game opens its own sky out of the
+  astrolabe, and the place changes as the tricks fall: amber crystals light up
+  in Diamond Rush's cave, torches burn higher in Kill the King's throne hall,
+  sand runs out under Last Call's hourglass, and in La Grande an eclipse closes
+  to totality as seven planets line up.
+- **The table speaks without words.** A beam from the astrolabe points at
+  whoever plays next, the card taking the trick lights up gold, and the winner's
+  name flashes as the cards fly to them. A costly card lying in the middle burns
+  red, brightest for the K♥ and the 8♣.
 - **Juice everywhere.** Cards sway, tilt and land with a punch. Penalty cards
   shake the table, and a grand sweep sets off a celebration. A CRT shader and
   scanlines sit over everything, and you choose how strong they are.
@@ -224,7 +239,8 @@ Every rule, with all the edge cases: **[docs/RULES.md](docs/RULES.md)**.
   them, or to send a line ("Take that!"), which each friend reads in their own
   language.
 - **Three rivals with faces and tempers.** They blink, gloat, sulk, talk back
-  and remember who won last time:
+  (in a small bubble in the bottom corner) and remember who won
+  last time:
   - **Nadia, the Hunter.** Cool and precise. She goes after whoever leads.
   - **Karim, the Grudge.** Loud, and keeps a list. Give him points and he gives
     them back.
@@ -253,7 +269,8 @@ Every rule, with all the edge cases: **[docs/RULES.md](docs/RULES.md)**.
   reactions and `T` chat with friends, `Enter` continue, `Esc` close). Sounds
   are synthesized by a script, so they're as original as
   the art, and the quiet chiptune music is played by the browser itself, with
-  a calmer tune at the table and its own volume.
+  a calmer tune at the table, a score of its own for the opening story, and its
+  own volume.
 
 ## The AI
 
@@ -330,7 +347,7 @@ flowchart TB
 | [`client/src/i18n`](client/src/i18n) | The six languages: one typed catalog per language, so a missing line fails the build |
 | [`docs/`](docs) | [Rules](docs/RULES.md), [architecture](docs/ARCHITECTURE.md), [benchmarks](docs/BENCHMARKS.md), [deploying to AWS](docs/DEPLOY.md) |
 
-**About 9,400 lines of Rust and 12,700 of TypeScript, plus 4,000 lines of
+**About 9,600 lines of Rust and 16,600 of TypeScript, plus 5,900 lines of
 translations.** Cards are numbers from
 0 to 31, so a hand is a single 32-bit mask, and following suit or finding a
 trick's winner is one bit operation. That speed matters when the AI trains on

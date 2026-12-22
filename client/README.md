@@ -436,7 +436,7 @@ client/
     │   └── weather.ts         what drifts in the air: petals, embers, coins, fog lights
     ├── audio/sound.ts         Howler.js sound effects
     ├── audio/music.ts         the background music, made in the browser
-    ├── i18n/                  the six languages; talk.ts holds the rivals' lines, chat.ts the chat's words, face.ts the face maker's words, setup.ts the first screen's, basics.ts the basics and the word list, order.ts the story of the card order, hello.ts its welcome, story.ts the opening story, chapters.ts its four parts, terms.ts the words to highlight
+    ├── i18n/                  the six languages; talk.ts holds the rivals' lines, chat.ts the chat's words, face.ts the face maker's words, setup.ts the first screen's, basics.ts the basics and the word list, order.ts the story of the card order, hello.ts its welcome, story.ts the opening story, chapters.ts the introduction's three parts, terms.ts the words to highlight
     └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), react.tsx (reactions online), chat.tsx (messages online), story.tsx (the opening story, once), opening.tsx (the first tap: pass the poison), setup.tsx (make it yours, on the first visit), warmup.tsx (the introduction: its order, duels and first tricks), hello.tsx (the welcome), chapters.tsx (the opening of each part), basics.tsx (the table, the goal, the words), order.tsx (the order of the cards), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
 ```
 
