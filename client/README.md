@@ -4,7 +4,7 @@ Play La Grande in the browser against three bots. The real Rust engine runs in
 the page as WebAssembly, so the browser plays by exactly the same rules as the
 simulator and the future server. It runs offline; no server is needed.
 
-**Alpha, version 0.17.0.** The game shows both on the logo and at the table
+**Alpha, version 0.18.0.** The game shows both on the logo and at the table
 (`ui/release.tsx`). See [Versions and patch notes](#versions-and-patch-notes).
 
 ## Run it
@@ -84,8 +84,11 @@ lots of "juice") but all the art and the theme are La Grande's own.
   fringing spikes on big moments. Scanlines and a vignette are a CSS veil over
   the table only: the interface sits above it, so words stay crisp.
 - **Cards** (`table/cardArt.ts`, `table/pixel.ts`) are pixel art at
-  100 × 140: cheap-paper faces, a four-colour deck (indigo spades, crimson
-  hearts, amber diamonds, teal clubs) and big bitmap rank letters. The King,
+  100 × 140: cheap-paper faces, a four-colour deck (near-black spades,
+  crimson hearts, amber diamonds, green clubs) and big bitmap rank letters. Spades
+  and clubs must never look alike: the spade is one solid pointed leaf, the club
+  three separate balls on a thin stem (`PIP` in `pixel.ts`), and the corner suit
+  is as large as the pips, because a fanned hand shows little else. The King,
   Queen and Jack are traditional double-headed portraits in a window onto the
   night sky, each with its own celestial body (the King's sun, the Queen's
   crescent moon, the Jack's comet plume). The aces are ringed planets.

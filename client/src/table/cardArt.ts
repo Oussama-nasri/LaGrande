@@ -6,7 +6,7 @@
 // edges.
 import type { Texture } from "pixi.js";
 import { rankOf, suitOf, type SuitLetter } from "../game/cards";
-import { P, PIP, Pix, RANK, SPARK_3, SPARK_5, SUIT_BIG, SUIT_SMALL, flipV, pixelTextureFrom, rng } from "./pixel";
+import { P, PIP, Pix, RANK, SPARK_3, SPARK_5, SUIT_SMALL, flipV, pixelTextureFrom, rng } from "./pixel";
 
 /** Size of a card on the table, in design units. */
 export const CARD_W = 200;
@@ -16,9 +16,9 @@ const W = 100;
 const H = 140;
 
 /** Suit ink on paper (four colours, so suits read at a glance). */
-export const SUIT_INK: Record<SuitLetter, string> = { S: P.indigo, H: P.crimson, D: P.amber, C: P.teal };
+export const SUIT_INK: Record<SuitLetter, string> = { S: P.spade, H: P.crimson, D: P.amber, C: P.club };
 /** Suit colour on the night sky: brighter versions. */
-export const SUIT_GLOW: Record<SuitLetter, string> = { S: "#9b8cff", H: "#ff5470", D: "#ffa43a", C: "#3fe3bf" };
+export const SUIT_GLOW: Record<SuitLetter, string> = { S: "#9b8cff", H: "#ff5470", D: "#ffa43a", C: "#56d95c" };
 
 const RANKS = ["A", "K", "Q", "J", "10", "9", "8", "7"];
 const SUITS: SuitLetter[] = ["S", "H", "D", "C"];
@@ -52,7 +52,7 @@ function blank(seed: number, fill: string, shade: string, speck: string | null):
 
 const TAG_W = 20, TAG_H = 30;
 
-/** The corner index: a big rank, its suit below. */
+/** The corner index: a big rank, its suit below, as big (a fan shows little else). */
 function tag(rank: string, suit: SuitLetter): HTMLCanvasElement {
   const t = Pix.make(TAG_W, TAG_H);
   const ink = SUIT_INK[suit];
@@ -63,9 +63,9 @@ function tag(rank: string, suit: SuitLetter): HTMLCanvasElement {
     t.bitmap(RANK[g], gx, 0, ink, 2);
     gx += RANK[g][0].length * 2 + 1;
   }
-  const pip = SUIT_BIG[suit];
+  const pip = PIP[suit];
   const left = rank === "10" ? 0 : 1;
-  t.bitmap(pip, left + Math.round((width - pip[0].length) / 2), 17, ink);
+  t.bitmap(pip, Math.max(0, left + Math.round((width - pip[0].length) / 2)), 17, ink);
   return t.canvas;
 }
 
@@ -82,7 +82,7 @@ const PIPS: Record<string, [number, number][]> = {
 function pips(p: Pix, rank: string, suit: SuitLetter) {
   for (const [col, cy] of PIPS[rank]) {
     const b = cy > 70 ? flipV(PIP[suit]) : PIP[suit];
-    p.bitmap(b, COLS[col] - 5, cy - Math.floor(b.length / 2), SUIT_INK[suit]);
+    p.bitmap(b, COLS[col] - (b[0].length - 1) / 2, cy - Math.floor(b.length / 2), SUIT_INK[suit]);
   }
 }
 
@@ -153,7 +153,8 @@ function robe(f: Pix, suit: SuitLetter) {
   // A placket down the middle, and the suit embroidered on the chest.
   f.rect(28, 46, 3, 12, deep);
   for (let y = 48; y < 58; y += 3) f.px(29, y, P.gold);
-  f.bitmap(SUIT_SMALL[suit], 13, 49, P.paper);
+  const badge = SUIT_SMALL[suit];
+  f.bitmap(badge, 15 - (badge[0].length - 1) / 2, 49, P.paper);
 }
 
 function head(f: Pix) {
@@ -419,8 +420,8 @@ export function backImage(): string {
 
 /** A suit glyph as a small pixel canvas (for the ladder rows). */
 export function suitCanvas(suit: SuitLetter): HTMLCanvasElement {
-  const b = SUIT_BIG[suit];
-  const p = Pix.make(9, b.length + 2);
+  const b = PIP[suit];
+  const p = Pix.make(b[0].length + 2, b.length + 2);
   p.outlined(b, 1, 1, SUIT_GLOW[suit], P.ink);
   return p.canvas;
 }

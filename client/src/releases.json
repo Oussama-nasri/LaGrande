@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.18.0",
+    "date": "2026-12-23",
+    "notes": [
+      {
+        "kind": "changed",
+        "text": {
+          "en": "Spades and clubs are now easy to tell apart: spades are near-black with one sharp point, clubs are green with three round leaves. The suit in the corner of every card is bigger too.",
+          "es": "Ahora las picas y los tréboles se distinguen fácilmente: las picas son casi negras y acaban en punta, los tréboles son verdes con tres hojas redondas. El palo en la esquina de cada carta también es más grande.",
+          "pt": "Agora é fácil distinguir espadas e paus: as espadas são quase pretas e têm uma ponta, os paus são verdes com três folhas redondas. O naipe no canto de cada carta também está maior.",
+          "fr": "Les piques et les trèfles se distinguent maintenant facilement : les piques sont presque noirs avec une pointe, les trèfles sont verts avec trois feuilles rondes. La couleur dans le coin de chaque carte est aussi plus grande.",
+          "de": "Pik und Kreuz lassen sich jetzt leicht unterscheiden: Pik ist fast schwarz und läuft spitz zu, Kreuz ist grün mit drei runden Blättern. Auch das Farbzeichen in der Ecke jeder Karte ist größer.",
+          "ar": "صار التمييز بين البستوني والسباتي سهلًا: البستوني شبه أسود وله رأس حاد، والسباتي أخضر بثلاث أوراق مستديرة. وصار الرمز في زاوية كل ورقة أكبر أيضًا."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.17.0",
     "date": "2026-12-20",
     "notes": [

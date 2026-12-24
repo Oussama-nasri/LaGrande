@@ -16,7 +16,8 @@ export const P = {
   goldPale: "#ffe9a8",
   crimson: "#e8364f",
   amber: "#f07d14",
-  indigo: "#2c2470",
+  spade: "#1d1748",
+  club: "#0b7a2c",
   teal: "#11806f",
   cyan: "#4fe0ff",
   moon: "#fff1c2",
@@ -203,15 +204,11 @@ export function pixelate(w: number, h: number, k: number, draw: (ctx: CanvasRend
 }
 
 // ---------- glyphs ----------
+// Spades and clubs must never look alike, whatever the size: the spade is one
+// solid leaf with a sharp point, the club is three separate balls with paper
+// showing between them, on a thin stem.
 
-export const SUIT_BIG: Record<string, Bitmap> = {
-  H: [".XX.XX.", "XXXXXXX", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."],
-  D: ["...X...", "..XXX..", ".XXXXX.", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."],
-  S: ["...X...", "..XXX..", ".XXXXX.", "XXXXXXX", "XXXXXXX", ".XX.XX.", "...X...", "..XXX.."],
-  C: ["..XXX..", "..XXX..", "XX.X.XX", "XXXXXXX", "XX.X.XX", "...X...", "..XXX.."],
-};
-
-/** The pips of the number cards: bigger, rounder suits. */
+/** The suits of the pips, the corners and the ladder rows. */
 export const PIP: Record<string, Bitmap> = {
   H: [
     ".XXX...XXX.",
@@ -240,31 +237,31 @@ export const PIP: Record<string, Bitmap> = {
   ],
   S: [
     ".....X.....",
+    ".....X.....",
     "....XXX....",
     "...XXXXX...",
     "..XXXXXXX..",
     ".XXXXXXXXX.",
     "XXXXXXXXXXX",
     "XXXXXXXXXXX",
-    "XXXXXXXXXXX",
-    ".XXX.X.XXX.",
-    ".....X.....",
+    "XXXX.X.XXXX",
+    ".XX..X..XX.",
     "....XXX....",
     "...XXXXX...",
   ],
   C: [
-    "....XXX....",
-    "...XXXXX...",
-    "...XXXXX...",
-    "...XXXXX...",
-    ".XXX.X.XXX.",
-    "XXXXXXXXXXX",
-    "XXXXXXXXXXX",
-    "XXXXXXXXXXX",
-    ".XXX.X.XXX.",
-    ".....X.....",
-    "....XXX....",
-    "...XXXXX...",
+    ".....XXX.....",
+    "....XXXXX....",
+    "....XXXXX....",
+    "....XXXXX....",
+    ".XXX.XXX.XXX.",
+    "XXXXX.X.XXXXX",
+    "XXXXXXXXXXXXX",
+    "XXXXX.X.XXXXX",
+    ".XXX..X..XXX.",
+    "......X......",
+    "......X......",
+    ".....XXX.....",
   ],
 };
 
@@ -272,7 +269,7 @@ export const SUIT_SMALL: Record<string, Bitmap> = {
   H: ["XX.XX", "XXXXX", "XXXXX", ".XXX.", "..X.."],
   D: ["..X..", ".XXX.", "XXXXX", ".XXX.", "..X.."],
   S: ["..X..", ".XXX.", "XXXXX", "..X..", ".XXX."],
-  C: [".XXX.", ".XXX.", "XXXXX", "..X..", ".XXX."],
+  C: ["..XXX..", "..XXX..", "XX.X.XX", "XXXXXXX", "XX.X.XX", "...X..."],
 };
 
 export const RANK: Record<string, Bitmap> = {

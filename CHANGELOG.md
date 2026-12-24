@@ -8,6 +8,12 @@ up for fixes, the middle one when something is added or changed, and the first
 one when something players had stops working. While the game is in alpha (0.x),
 the middle number covers that too.
 
+## 0.18.0 (2026-12-23)
+
+### Changed
+
+- Spades and clubs are now easy to tell apart: spades are near-black with one sharp point, clubs are green with three round leaves. The suit in the corner of every card is bigger too.
+
 ## 0.17.0 (2026-12-20)
 
 ### Added

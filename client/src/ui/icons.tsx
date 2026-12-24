@@ -10,7 +10,7 @@ export const COLORS: Record<string, string> = {
   o: "#d9821f", // deep gold
   a: "#f07d14", // amber (diamonds)
   r: "#e8364f", // crimson (hearts)
-  t: "#3fe3bf", // teal glow (clubs)
+  t: "#3fe3bf", // teal glow
   c: "#4fe0ff", // cyan
   w: "#f3ead6", // paper
   m: "#fff1c2", // moon
@@ -18,7 +18,7 @@ export const COLORS: Record<string, string> = {
   k: "#15102e", // ink
   S: "#ffd98a", // shine on amber
   R: "#a81c3c", // crimson in shadow
-  T: "#168a74", // the clubs' green, as printed on the cards
+  T: "#0b7a2c", // the clubs' green, as printed on the cards
   V: "#5a44c0", // violet in shadow
   L: "#ff9bd0", // pink (the queens)
   P: "#ffb27a", // skin
@@ -81,7 +81,7 @@ const ART: Record<Contract, Art> = {
     "v..wwwwwwwwwww..v",
     "vv.wwwwTTTwwww.vv",
     "Vv.wwwwTTTwwww.vV",
-    ".vvwwTTTTTTTwwvv.",
+    ".vvwwTTwTwTTwwvv.",
     ".VvwwTTTTTTTwwvV.",
     "..VwwwwwTwwwwwV..",
     "...wwwwTTTwwww...",

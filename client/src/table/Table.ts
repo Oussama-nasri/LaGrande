@@ -1173,7 +1173,8 @@ export class Table {
     this.ladderGuide.addChild(guide);
     SUITS.forEach((suit, i) => {
       const y = G.ladderCenter.y + (i - 1.5) * G.ladderDY;
-      const glyph = new Sprite(pixelTextureFrom(suitCanvas(suit), 36));
+      const art = suitCanvas(suit);
+      const glyph = new Sprite(pixelTextureFrom(art, art.width * 3));
       glyph.anchor.set(0.5);
       glyph.position.set(G.ladderCenter.x - 3.5 * G.ladderDX - 62, y);
       this.ladderGuide.addChild(glyph);
