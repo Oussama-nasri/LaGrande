@@ -25,14 +25,16 @@ export async function launch({ port = 9333 } = {}) {
     "--headless=new",
     `--remote-debugging-port=${port}`,
     `--user-data-dir=${profile}`,
-    "--enable-unsafe-swiftshader",
-    "--use-angle=swiftshader",
+    // Software rendering looks the same everywhere; CHROME_GPU=1 is much faster.
+    ...(process.env.CHROME_GPU ? ["--enable-gpu"] : ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]),
     "--hide-scrollbars",
     "--mute-audio",
     "--autoplay-policy=no-user-gesture-required",
     "--window-size=1280,800",
     "about:blank",
   ], { stdio: "ignore" });
+  // A script that fails must not leave its browser running.
+  process.on("exit", () => proc.kill());
 
   let targets;
   for (let i = 0; i < 50; i++) {
@@ -109,7 +111,7 @@ export async function launch({ port = 9333 } = {}) {
     },
     async shot({ format = "jpeg", quality = 90, clip, transparent = false } = {}) {
       if (transparent) await send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
-      const r = await send("Page.captureScreenshot", { format, quality: format === "jpeg" ? quality : undefined, clip, captureBeyondViewport: false });
+      const r = await send("Page.captureScreenshot", { format, quality: format === "png" ? undefined : quality, clip, captureBeyondViewport: false });
       if (transparent) await send("Emulation.setDefaultBackgroundColorOverride", {});
       return Buffer.from(r.data, "base64");
     },

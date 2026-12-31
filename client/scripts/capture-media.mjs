@@ -7,13 +7,15 @@
 // browser data is never touched. The screenshots are real game states: the
 // script plays through the game's controller (window.lagrande, dev only) as a
 // player would, then photographs the moments worth showing.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { launch } from "./cdp.mjs";
+import { animatedWebp } from "./webp.mjs";
 
 const URL_BASE = process.env.LAGRANDE_URL ?? "http://localhost:5173";
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "../../docs/media");
+const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const only = process.argv.slice(2);
 const want = (name) => only.length === 0 || only.includes(name);
 
@@ -25,7 +27,25 @@ try {
   process.exit(1);
 }
 
-const b = await launch();
+const b = await launch({ port: Number(process.env.MEDIA_PORT ?? 9333) });
+// Runs before the page's own code: the live site's address for suggestions (so
+// the menu looks as players see it; nothing is sent), and a clock that can run
+// slower, so a slow software renderer still films smooth motion.
+await b.send("Page.addScriptToEvaluateOnNewDocument", { source: `(() => {
+  const fetched = window.fetch.bind(window);
+  window.fetch = (url, options) => String(url).endsWith("config.json")
+    ? Promise.resolve(new Response('{"feedbackUrl":"https://feedback.invalid/"}'))
+    : fetched(url, options);
+  const real = performance.now.bind(performance), start = Date.now() - real();
+  const later = window.setTimeout.bind(window), frame = window.requestAnimationFrame.bind(window);
+  let slow = 1, from = real(), at = from;
+  const now = () => at + (real() - from) / slow;
+  window.slowClock = (k) => { at = now(); from = real(); slow = k; };
+  performance.now = now;
+  Date.now = () => start + now();
+  window.setTimeout = (fn, ms = 0, ...rest) => later(fn, ms * slow, ...rest);
+  window.requestAnimationFrame = (fn) => frame(() => fn(now()));
+})()` });
 const save = (name, buf) => {
   writeFileSync(join(OUT, name), buf);
   console.log(`  ${name}  ${(buf.length / 1024).toFixed(0)} kB`);
@@ -78,10 +98,12 @@ const idle = "(() => { const s = window.lagrande.getSnapshot(); return s.state &
 
 async function open(setup = "") {
   await b.goto(`${URL_BASE}/`);
-  if (setup) {
-    await b.eval(setup);
-    await b.goto(`${URL_BASE}/`);
-  }
+  // A player who has seen the opening story and the first screen. The rivals keep
+  // quiet, so no speech bubble covers what a picture is about.
+  await b.eval(`${setup || "0"};
+    localStorage.setItem("lagrande.settings.v1", JSON.stringify({ met: true, told: true, softened: true, talk: false }));
+    localStorage.setItem("lagrande.news.v1", ${JSON.stringify(VERSION)})`);
+  await b.goto(`${URL_BASE}/`);
   await b.until("window.lagrande && window.lagrande.getSnapshot().ready");
   await b.eval("window.lagrande.updateSettings({ speed: 'fast', name: '', lang: 'en' })");
 }
@@ -90,9 +112,8 @@ async function open(setup = "") {
 async function newMatch(seed) {
   await b.eval(`(async () => {
     const c = window.lagrande;
-    const bot = c.botsFor("medium");
     c.keeper.startMatch("medium");
-    const state = await c.engine.newMatch(${seed}, 0, ["human", bot, bot, bot], 0);
+    const state = await c.engine.newMatch(${seed}, 0, c.botsFor("medium"), 0);
     c.begin(state);
   })()`);
   await b.until(idle);
@@ -139,6 +160,45 @@ const shot = async (file, settle = 900) => {
   await b.sleep(settle);
   save(file, await b.shot({ format: "jpeg", quality: 86 }));
 };
+
+if (want("demo")) {
+  console.log("demo");
+  // A few tricks of Kill the King, filmed at the game's normal speed.
+  const SLOW = 3, WIDTH = 720, HEIGHT = 450, SECONDS = 9, STEP = 80;
+  await b.viewport(1280, 800, 1);
+  await open("localStorage.clear()");
+  await newMatch(Number(process.env.DEMO_SEED ?? 11));
+  await playUntil("v.phase === 'playing' && v.tricks_won.reduce((a, b) => a + b, 0) >= " + (process.env.DEMO_FROM ?? 2), { choose: ["kill_the_king"] });
+  await b.eval("window.lagrande.updateSettings({ speed: 'normal' })");
+  await b.eval(`slowClock(${SLOW})`);
+  await b.send("Animation.enable");
+  await b.send("Animation.setPlaybackRate", { playbackRate: 1 / SLOW });
+  const frames = [];
+  let start = 0, last = 0, wait = 0;
+  for (;;) {
+    const s = await b.eval(`(() => { const s = lagrande.getSnapshot(), v = s.state.view; return { at: performance.now(), mine: !s.busy && s.state.current_player === 0 && !s.dealResult, result: !!s.dealResult, cards: v.legal.filter((a) => a.type === "play_card").map((a) => a.value) }; })()`);
+    if (frames.length) frames.at(-1).ms = s.at - last;
+    last = s.at;
+    start ||= s.at;
+    const next = Date.now() + STEP * SLOW;
+    const file = await b.shot({ format: "webp", quality: 42, clip: { x: 0, y: 0, width: 1280, height: 800, scale: WIDTH / 1280 } });
+    frames.push({ file, ms: 100 });
+    if (process.env.MEDIA_DEBUG) console.log("   frame", frames.length, Math.round(s.at - start), s.mine);
+    if (s.mine && s.cards.length) {
+      // Long enough to see whose turn it is.
+      wait ||= s.at;
+      if (s.at - wait > 700) {
+        await act(`human({ type: "play_card", value: ${JSON.stringify(lowest(s.cards))} })`);
+        wait = 0;
+      }
+    }
+    if (s.result || s.at - start > SECONDS * 1000) break;
+    await b.sleep(Math.max(0, next - Date.now()));
+  }
+  frames.at(-1).ms = 1000;
+  console.log(`  ${frames.length} frames, ${((last - start) / 1000).toFixed(1)} s`);
+  save("demo.webp", animatedWebp(frames, WIDTH, HEIGHT));
+}
 
 if (want("game")) {
   console.log("game, desktop");
