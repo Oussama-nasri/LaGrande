@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.19.0",
+    "date": "2026-12-30",
+    "notes": [
+      {
+        "kind": "new",
+        "text": {
+          "en": "A suggestion box: tell the game's maker about an idea, or something broken or unclear. It is at the bottom of the menu, and in the settings during a match. No name or account needed.",
+          "es": "Un buzón de sugerencias: cuéntale a quien hace el juego una idea, o algo que falla o no se entiende. Está al final del menú y, durante una partida, en los ajustes. Sin nombre ni cuenta.",
+          "pt": "Uma caixa de sugestões: conte a quem faz o jogo uma ideia, ou algo quebrado ou confuso. Fica no fim do menu e, durante uma partida, nos ajustes. Sem nome nem conta.",
+          "fr": "Une boîte à idées : raconte une idée, ou quelque chose de cassé ou de flou, à la personne qui crée le jeu. Elle est en bas du menu et, pendant une partie, dans les réglages. Sans nom ni compte.",
+          "de": "Eine Ideenbox: Erzähl der Person, die das Spiel macht, von einer Idee oder von etwas, das kaputt oder unklar ist. Du findest sie unten im Menü und während einer Partie in den Einstellungen. Ohne Namen und ohne Konto.",
+          "ar": "صندوق للاقتراحات: أخبر صاحب اللعبة بفكرة، أو بشيء معطّل أو غير واضح. ستجده أسفل القائمة، وفي الإعدادات أثناء المباراة. دون اسم أو حساب."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.18.0",
     "date": "2026-12-23",
     "notes": [

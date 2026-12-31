@@ -216,6 +216,23 @@ export function GameSigil({ id, size = 4, className = "sigil" }: { id: Contract;
 const SPARK: Art = ["..g..", "..g..", "ggwgg", "..g..", "..g.."];
 const SPARK_DIM: Art = ["..o..", "..o..", "ooooo", "..o..", "..o.."];
 
+const LETTER: Art = [
+  "kkkkkkkkkkkkkkk",
+  "kkwwwwwwwwwwwkk",
+  "kwkwwwwwwwwwkwk",
+  "kwwkwwwwwwwkwwk",
+  "kwwwkwwwwwkwwwk",
+  "kwwwwkgggkwwwwk",
+  "kwwwwggwggwwwwk",
+  "kwwwwwgggwwwwwk",
+  "kwwwwwwwwwwwwwk",
+  "kwwwwwwwwwwwwwk",
+  "kkkkkkkkkkkkkkk",
+];
+
+/** A sealed letter: the suggestion box. */
+export const Letter = ({ size, className }: { size: number; className: string }) => <PixelArt art={LETTER} size={size} className={className} />;
+
 /** A tiny four-pointed pixel star used as an ornament. */
 export const Spark = ({ size = 10, dim = false }: { size?: number; dim?: boolean }) => (
   <PixelArt art={dim ? SPARK_DIM : SPARK} size={Math.max(1, Math.round(size / 5))} className="spark" />

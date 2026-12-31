@@ -28,6 +28,8 @@ export interface GameStackProps extends StackProps {
   stage: "dev" | "prod";
   /** The repository root, where the built Lambda and client are. */
   root: string;
+  /** Where players' suggestions go (LaGrande-harness). Without it the game has no suggestion box. */
+  feedbackUrl?: string;
   /** Where alarms are emailed. No email, no alarms. */
   alertEmail?: string;
 }
@@ -143,7 +145,7 @@ export class GameStack extends Stack {
       destinationBucket: bucket,
       sources: [
         s3deploy.Source.asset(dist, { exclude: ["assets", "assets/**"] }),
-        s3deploy.Source.jsonData("config.json", { serverUrl: live.url }),
+        s3deploy.Source.jsonData("config.json", { serverUrl: live.url, ...(props.feedbackUrl ? { feedbackUrl: props.feedbackUrl } : {}) }),
       ],
       cacheControl: [s3deploy.CacheControl.fromString("public, max-age=0, must-revalidate")],
       prune: false,

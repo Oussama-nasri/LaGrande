@@ -33,7 +33,13 @@ const lambdaBuilt = existsSync(path.join(root, "target/lambda/lagrande-lambda/bo
 const clientBuilt = existsSync(path.join(root, "client/dist/index.html"));
 if (lambdaBuilt && clientBuilt) {
   for (const stage of ["dev", "prod"] as const) {
-    new GameStack(app, `LaGrande-${stage}`, { env, stage, root, alertEmail: stage === "prod" ? alertEmail : undefined });
+    const prod = stage === "prod";
+    new GameStack(app, `LaGrande-${stage}`, {
+      env, stage, root,
+      alertEmail: prod ? alertEmail : undefined,
+      // The harness takes messages from the live site only.
+      feedbackUrl: prod ? app.node.tryGetContext("feedbackUrl") : undefined,
+    });
   }
 } else {
   console.warn(

@@ -5,6 +5,7 @@
     "githubOwnerId": "92154033",
     "githubRepoId": "1481547033",
     "githubBranch": "master",
-    "monthlyBudgetUsd": 10
+    "monthlyBudgetUsd": 10,
+    "feedbackUrl": "https://l7qyh79jf0.execute-api.us-east-2.amazonaws.com/feedback"
   }
 }

@@ -8,6 +8,12 @@ up for fixes, the middle one when something is added or changed, and the first
 one when something players had stops working. While the game is in alpha (0.x),
 the middle number covers that too.
 
+## 0.19.0 (2026-12-30)
+
+### Added
+
+- A suggestion box: tell the game's maker about an idea, or something broken or unclear. It is at the bottom of the menu, and in the settings during a match. No name or account needed.
+
 ## 0.18.0 (2026-12-23)
 
 ### Changed

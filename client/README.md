@@ -4,7 +4,7 @@ Play La Grande in the browser against three bots. The real Rust engine runs in
 the page as WebAssembly, so the browser plays by exactly the same rules as the
 simulator and the future server. It runs offline; no server is needed.
 
-**Alpha, version 0.18.0.** The game shows both on the logo and at the table
+**Alpha, version 0.19.0.** The game shows both on the logo and at the table
 (`ui/release.tsx`). See [Versions and patch notes](#versions-and-patch-notes).
 
 ## Run it
@@ -233,6 +233,27 @@ existed, get `off`. With help on, the hand runs from weak to strong, like the
 line. Introductions and suggestions are offline only. La Grande and Jack's
 Ladder are never suggested: `gentleGame` picks a simpler one.
 
+## The suggestion box
+
+A link in the menu, and one in the settings during a match, open a box where
+players write to the game's maker (`ui/feedback.tsx`, `game/feedback.ts`, words
+in `i18n/feedback.ts`). It posts three fields to the
+[harness](https://github.com/Oussama-nasri/LaGrande-harness): a random number for
+the message, one for the player (`lagrande.player.v1` in the browser, made on the
+first message) and the text, up to 2,000 characters. Those are the only fields
+its door accepts, so change both sides together. The harness removes contact
+details, sorts the message and reports to the maker's phone.
+
+- The address comes from `config.json` (`feedbackUrl` in `infra/cdk.json`,
+  production only). Without one, the game shows no box.
+- Sending the same text again after a failure keeps its number, so it never
+  counts twice; edited text gets a new one. What was written survives closing
+  the window.
+- Five messages a day per player, as in the harness, which silently drops more.
+- To try it without sending anything, run
+  `python -m harness rehearse --origins http://localhost:5173` in the harness, and
+  start the game with `$env:VITE_FEEDBACK_URL = "http://localhost:8799/feedback"`.
+
 ## The owl
 
 `game/coach.ts` reads each finished offline deal (`reviewDeal`) and decides what
@@ -439,7 +460,7 @@ client/
     │   └── weather.ts         what drifts in the air: petals, embers, coins, fog lights
     ├── audio/sound.ts         Howler.js sound effects
     ├── audio/music.ts         the background music, made in the browser
-    ├── i18n/                  the six languages; talk.ts holds the rivals' lines, chat.ts the chat's words, face.ts the face maker's words, setup.ts the first screen's, basics.ts the basics and the word list, order.ts the story of the card order, hello.ts its welcome, story.ts the opening story, chapters.ts the introduction's three parts, terms.ts the words to highlight
+    ├── i18n/                  the six languages; talk.ts holds the rivals' lines, chat.ts the chat's words, face.ts the face maker's words, setup.ts the first screen's, basics.ts the basics and the word list, order.ts the story of the card order, hello.ts its welcome, story.ts the opening story, feedback.ts the suggestion box, chapters.ts the introduction's three parts, terms.ts the words to highlight
     └── ui/                    React: faces.tsx (the rivals' portraits), avatar.ts and avatarArt.ts (the player's face), facemaker.tsx, sharecard.ts and share.tsx (the picture to share), react.tsx (reactions online), chat.tsx (messages online), story.tsx (the opening story, once), opening.tsx (the first tap: pass the poison), setup.tsx (make it yours, on the first visit), warmup.tsx (the introduction: its order, duels and first tricks), hello.tsx (the welcome), chapters.tsx (the opening of each part), basics.tsx (the table, the goal, the words), order.tsx (the order of the cards), menu, game picker (icons.tsx: pixel game sigils), results, score sheet, rules, settings
 ```
 

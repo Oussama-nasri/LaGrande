@@ -13,6 +13,8 @@ import { play } from "../audio/sound";
 import { basicsWords } from "../i18n/basics";
 import { faceWords } from "../i18n/face";
 import { newsWords } from "../i18n/news";
+import { feedbackWords } from "../i18n/feedback";
+import { canSend } from "../game/feedback";
 import { VERSION } from "../game/releases";
 import { decode } from "./avatar";
 import { OwnFace } from "./facemaker";
@@ -196,7 +198,7 @@ export function LastTrickModal({ snap, trick, onClose }: { snap: Snapshot; trick
   );
 }
 
-export function SettingsModal({ controller, snap, onClose, onFace, onNews }: { controller: Controller; snap: Snapshot; onClose: () => void; onFace: () => void; onNews: () => void }) {
+export function SettingsModal({ controller, snap, onClose, onFace, onNews, onFeedback }: { controller: Controller; snap: Snapshot; onClose: () => void; onFace: () => void; onNews: () => void; onFeedback: () => void }) {
   const s = snap.settings;
   const words = faceWords();
   return (
@@ -259,7 +261,9 @@ export function SettingsModal({ controller, snap, onClose, onFace, onNews }: { c
         </label>
         <LanguagePicker controller={controller} value={s.lang} />
         <p className="muted small">{t("settings.note")}</p>
-        <p className="settings-version">{newsWords().version(VERSION)} <button type="button" className="link-btn" onClick={onNews}>{newsWords().title}</button></p>
+        <p className="settings-version">{newsWords().version(VERSION)} <button type="button" className="link-btn" onClick={onNews}>{newsWords().title}</button>
+          {canSend() && <button type="button" className="link-btn" onClick={onFeedback}>{feedbackWords().title}</button>}
+        </p>
       </div>
     </Modal>
   );

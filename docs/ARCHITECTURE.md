@@ -217,6 +217,11 @@ serverless so it costs almost nothing when idle and scales on its own:
 - **One client build for every stage:** the deployment writes `config.json`
   (the stage's WebSocket address) next to the game, and the client reads it at
   startup.
+- **The suggestion box does not touch the game server:** the browser posts it
+  straight to the [harness](https://github.com/Oussama-nasri/LaGrande-harness),
+  which runs in its own AWS account and accepts messages from the live site only.
+  Its address is `feedbackUrl` in `infra/cdk.json`, published in production's
+  `config.json`.
 - **The bots' network is compiled into the Lambda** (`include_bytes!`), so
   there is no model file to package or download.
 

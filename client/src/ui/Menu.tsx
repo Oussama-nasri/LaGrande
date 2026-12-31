@@ -1,6 +1,6 @@
 import type { Controller, Difficulty, Snapshot } from "../game/controller";
 import { play } from "../audio/sound";
-import { Spark } from "./icons";
+import { Letter, Spark } from "./icons";
 import { LanguagePicker } from "./modals";
 import { Welcome } from "./guide";
 import { t } from "../i18n";
@@ -10,6 +10,8 @@ import { Seats } from "./rivals";
 import { useEffect, useState } from "react";
 import { PoisonThrow } from "./opening";
 import { VERSION, readNews, unreadNews } from "../game/releases";
+import { canSend } from "../game/feedback";
+import { feedbackWords } from "../i18n/feedback";
 import { newsWords } from "../i18n/news";
 import { Release } from "./release";
 
@@ -32,7 +34,7 @@ function Wobble({ text, className }: { text: string; className?: string }) {
   );
 }
 
-export function Menu({ controller, snap, onRules, onIntro, onSettings, onFace, onNews }: { controller: Controller; snap: Snapshot; onRules: () => void; onIntro: () => void; onSettings: () => void; onFace: () => void; onNews: () => void }) {
+export function Menu({ controller, snap, onRules, onIntro, onSettings, onFace, onNews, onFeedback }: { controller: Controller; snap: Snapshot; onRules: () => void; onIntro: () => void; onSettings: () => void; onFace: () => void; onNews: () => void; onFeedback: () => void }) {
   const s = snap.settings;
   const fresh = controller.newcomer;
   /** Somebody new has passed the poison: the way on lights up. */
@@ -138,6 +140,7 @@ export function Menu({ controller, snap, onRules, onIntro, onSettings, onFace, o
             </button>
             <button className="btn" onClick={onSettings}>{t("bar.settings")}</button>
           </div>
+          {snap.ready && canSend() && <button type="button" className="link-btn feedback-link" onClick={onFeedback}><Letter size={1.4} className="letter" /> {feedbackWords().title}</button>}
         </section>
       )}
     </div>

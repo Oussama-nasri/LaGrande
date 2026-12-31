@@ -4,6 +4,7 @@ import { gameName, gameShort, t } from "../i18n";
 import { Rich, Words } from "../i18n/Rich";
 import { Menu } from "./Menu";
 import { GameSigil, Spark } from "./icons";
+import { FeedbackModal } from "./feedback";
 import { NewsModal, Release } from "./release";
 import { ContractPicker, DealResultPanel, MasterGames, MatchEndPanel } from "./panels";
 import { LastTrickModal, RulesModal, ScoreSheet, SettingsModal } from "./modals";
@@ -23,7 +24,7 @@ import { Face } from "./faces";
 import { play } from "../audio/sound";
 import { music } from "../audio/music";
 
-type Modal = "scores" | "rules" | "settings" | "face" | "intro" | "news" | null;
+type Modal = "scores" | "rules" | "settings" | "face" | "intro" | "news" | "feedback" | null;
 
 export function App({ controller }: { controller: Controller }) {
   const snap = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
@@ -61,6 +62,8 @@ export function App({ controller }: { controller: Controller }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return;
+      // In the suggestion box only Escape works, and what was written stays.
+      if (e.target instanceof HTMLTextAreaElement && e.key !== "Escape") return;
       if (e.key === "Escape") {
         setModal(null);
         controller.closeTrick();
@@ -131,7 +134,7 @@ export function App({ controller }: { controller: Controller }) {
     <>
       {story && <Story onStart={() => setStory("rolling")} onDone={storyDone} />}
 
-      {snap.screen === "menu" && !story && <Menu controller={controller} snap={snap} onRules={() => open("rules")} onIntro={() => open("intro")} onSettings={() => open("settings")} onFace={() => open("face")} onNews={() => open("news")} />}
+      {snap.screen === "menu" && !story && <Menu controller={controller} snap={snap} onFeedback={() => open("feedback")} onRules={() => open("rules")} onIntro={() => open("intro")} onSettings={() => open("settings")} onFace={() => open("face")} onNews={() => open("news")} />}
 
       {snap.screen === "learn" && <LearnScreen controller={controller} snap={snap} onIntro={() => open("intro")} />}
 
@@ -289,7 +292,8 @@ export function App({ controller }: { controller: Controller }) {
       {modal === "scores" && <ScoreSheet controller={controller} snap={snap} onClose={() => setModal(null)} />}
       {modal === "rules" && <RulesModal snap={snap} onClose={() => setModal(null)} onIntro={() => open("intro")} onStory={snap.screen === "menu" ? () => { setModal(null); setStory("waiting"); } : undefined} />}
       {modal === "intro" && <Warmup controller={controller} snap={snap} onClose={() => setModal(null)} />}
-      {modal === "settings" && <SettingsModal controller={controller} snap={snap} onClose={() => setModal(null)} onFace={() => open("face")} onNews={() => open("news")} />}
+      {modal === "settings" && <SettingsModal controller={controller} snap={snap} onClose={() => setModal(null)} onFace={() => open("face")} onNews={() => open("news")} onFeedback={() => open("feedback")} />}
+      {modal === "feedback" && <FeedbackModal onClose={() => setModal(null)} />}
       {modal === "news" && <NewsModal onClose={() => setModal(null)} />}
       {modal === "face" && <FaceMaker controller={controller} snap={snap} onClose={() => setModal(null)} />}
     </>

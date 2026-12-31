@@ -1012,6 +1012,30 @@ b { color: var(--gold); font-weight: 700; }
 .btn.quiet { background: transparent; box-shadow: none; color: var(--muted); font-size: 1.1rem; }
 .link-btn { background: none; border: none; color: var(--cyan); font-family: var(--ui); font-weight: 700; font-size: 0.9rem; cursor: pointer; padding: 0.2rem; }
 .link-btn:hover { color: var(--paper); }
+.feedback-link { display: flex; align-items: center; gap: 0.5rem; margin: 0.8rem auto 0; font-size: 1rem; }
+.feedback-link:hover .letter { transform: translateY(-2px) rotate(-6deg); }
+.feedback textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  background: var(--ink);
+  border: none;
+  border-radius: 7px;
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.5), 0 0 0 2px var(--edge);
+  color: var(--paper);
+  font: 400 1rem/1.4 var(--ui);
+  padding: 0.6rem;
+}
+.feedback textarea:focus { outline: none; box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.5), 0 0 0 2px var(--gold); }
+.feedback textarea::placeholder { color: var(--muted); opacity: 1; }
+.feedback-left { margin: 0.3rem 0 0; text-align: end; font-size: 0.85rem; color: var(--muted); }
+.feedback-failed { color: #ff9aaa; font-weight: 700; }
+.feedback-done { display: grid; justify-items: center; gap: 0.8rem; padding: 1.2rem 0 0.6rem; text-align: center; }
+.feedback-done p { margin: 0; font-size: 1.1rem; }
+/* The letter flies in from below in steps, like everything drawn in pixels here. */
+.letter.sent { animation: letter-sent 0.7s steps(9) backwards; }
+@keyframes letter-sent { from { transform: translate(-90px, 60px) rotate(-24deg); opacity: 0; } 60% { transform: translate(6px, -10px) rotate(6deg); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .letter.sent { animation: none; } }
 
 .stats-callout { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; padding: 1rem 1.3rem; }
 .stats-callout h2 { margin: 0 0 0.2rem; font-family: var(--display); font-weight: 400; font-size: 1.9rem; line-height: 1; color: var(--gold); }

@@ -6,18 +6,20 @@ import type { ClientMsg, ServerMsg } from "./protocol";
 export type Link = "connecting" | "open" | "reconnecting" | "unreachable";
 
 let deployedUrl: string | null = null;
+let deployedFeedbackUrl: string | null = null;
 
 /**
  * Reads `config.json`, which the AWS deployment writes next to the game with
- * the WebSocket address of its stage. One build then serves every stage. No
- * file (local development) is fine.
+ * the WebSocket address of its stage and, in production, where suggestions go.
+ * One build then serves every stage. No file (local development) is fine.
  */
 export async function loadServerConfig(): Promise<void> {
   try {
     const res = await fetch(`${import.meta.env.BASE_URL}config.json`, { cache: "no-store" });
     if (!res.ok) return;
-    const config = (await res.json()) as { serverUrl?: unknown };
+    const config = (await res.json()) as { serverUrl?: unknown; feedbackUrl?: unknown };
     if (typeof config.serverUrl === "string" && /^wss?:\/\//.test(config.serverUrl)) deployedUrl = config.serverUrl;
+    if (typeof config.feedbackUrl === "string" && config.feedbackUrl.startsWith("https://")) deployedFeedbackUrl = config.feedbackUrl;
   } catch {
     // Vite answers a missing file with the page itself: not JSON, so no config.
   }
@@ -35,6 +37,9 @@ export function serverUrl(): string {
   const secure = location.protocol === "https:";
   return `${secure ? "wss" : "ws"}://${location.hostname || "localhost"}:8787`;
 }
+
+/** Where suggestions go, or null: then the game has no suggestion box. VITE_FEEDBACK_URL is for trying it on your own computer. */
+export const feedbackUrl = (): string | null => (import.meta.env.VITE_FEEDBACK_URL as string | undefined) || deployedFeedbackUrl;
 
 const PING_MS = 60_000;
 const PONG_WAIT_MS = 10_000;

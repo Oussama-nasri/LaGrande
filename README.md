@@ -14,12 +14,12 @@
   <sub>Free, on a computer or a phone. Nothing to install, no account.</sub>
 </p>
 <p align="center">
-  <sub><b>Alpha · version 0.18.0.</b> The game is complete and playable, but still changing: expect rough edges. <a href="CHANGELOG.md">What changed in each version</a></sub>
+  <sub><b>Alpha · version 0.19.0.</b> The game is complete and playable, but still changing: expect rough edges. <a href="CHANGELOG.md">What changed in each version</a></sub>
 </p>
 
 <p align="center">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-45d6ff?style=flat-square">
-  <img alt="Version 0.18.0" src="https://img.shields.io/badge/version-0.18.0-7a5cff?style=flat-square">
+  <img alt="Version 0.19.0" src="https://img.shields.io/badge/version-0.19.0-7a5cff?style=flat-square">
   <img alt="Engine: Rust" src="https://img.shields.io/badge/engine-Rust-b7410e?style=flat-square&logo=rust&logoColor=white">
   <img alt="Runs in the browser: WebAssembly" src="https://img.shields.io/badge/browser-WebAssembly-654ff0?style=flat-square&logo=webassembly&logoColor=white">
   <img alt="Table: PixiJS 8" src="https://img.shields.io/badge/table-PixiJS%208-e72264?style=flat-square">
@@ -34,6 +34,8 @@
   <a href="#the-eight-games">The eight games</a> ·
   <a href="#inside-the-game">Inside the game</a> ·
   <a href="#the-ai">The AI</a> ·
+  <a href="#the-agentic-harness">The agentic harness</a> ·
+  <a href="#under-the-hood">Under the hood</a> ·
   <a href="#play-it-yourself">Play it yourself</a> ·
   <a href="docs/RULES.md">Full rules</a>
 </p>
@@ -45,6 +47,15 @@
 <p align="center">
   <img src="docs/media/la-grande.jpg" alt="A deal of La Grande in progress: three opponents around a golden astrolabe, cards in the trick, the player's hand below" width="100%">
 </p>
+
+## For engineers, in one minute
+
+| | What is worth a look |
+|---|---|
+| **[An agentic harness](#the-agentic-harness)** | A second project, [LaGrande-harness](https://github.com/Oussama-nasri/LaGrande-harness), is being built to turn what players write into tested, approved changes to this game. It assumes its AI will be fooled, and limits what a fooled AI can do |
+| **[AI trained from scratch](#the-ai)** | A tree search played 10,000 matches against itself, and a neural network learned from it. The network now plays level with its teacher, 10× faster, inside your browser |
+| **[One engine everywhere](#under-the-hood)** | The rules exist once, in deterministic Rust. The same code runs in the browser (WebAssembly), on the server, in the simulator and in training |
+| **[Live, on infrastructure as code](docs/DEPLOY.md)** | CloudFront, API Gateway WebSockets, a Rust Lambda and DynamoDB, defined in CDK and deployed by GitHub Actions with no stored AWS key |
 
 ## What is La Grande?
 
@@ -76,6 +87,7 @@ total wins**.
   empty seats. Friends see your face, and a tap on it sends a laugh, a wince or
   a quick line, which each friend reads in their own language. There is a table
   chat too, in the waiting room and during the match.
+- **A suggestion box** in the menu: tell the game's maker what to fix or add.
 - **Share your night:** after a match, send friends a picture of how it went.
 - **Two match lengths:** a quick match of 4 games (about 4 minutes) and the
   Grand Match of 32.
@@ -316,6 +328,58 @@ put `target:` before a bot's name, as in `target:heuristic`, or a rival's temper
 **[All benchmarks, training curves and how to reproduce them →](docs/BENCHMARKS.md)**
 &nbsp;·&nbsp; **[Train your own network →](training/README.md)**
 
+## The agentic harness
+
+Players notice things its developer never will. Acting on what they say takes
+more than writing code: someone has to read each message, work out what was
+meant, judge the risk, build it, test it and watch the release.
+
+**[LaGrande-harness](https://github.com/Oussama-nasri/LaGrande-harness)** is a
+separate project that gives most of that work to AI agents and keeps the
+decisions with a person.
+
+```mermaid
+flowchart TB
+    subgraph one["Running on AWS"]
+        direction LR
+        P["Player's<br/>message"] --> T["<b>Triage model</b><br/>no tools, no secrets"]
+        T --> C["<b>Checks in code</b><br/>can raise the risk,<br/>never lower it"]
+        C --> S["<b>One exact spec</b><br/>on the owner's phone"]
+    end
+    subgraph two["Simulated today, not connected to this repository yet"]
+        direction LR
+        B["<b>Builder agent</b><br/>in a sandbox"] --> G["<b>Tests and<br/>path guard</b>"]
+        G -->|"failed, 3 builds<br/>at most"| B
+        G --> M{"<b>Owner<br/>merges</b>"}
+        M --> F["<b>Flag</b><br/>requester first,<br/>then everyone"]
+        F -->|errors| O["Flag off"]
+    end
+    one ==>|"<b>Owner approves</b>"| two
+```
+
+The hard part is trust. Anyone on the internet can write feedback, and language
+models can be talked into things. So the model that reads players' messages
+can't act, the agent that writes code never sees those messages, and no text can
+approve anything.
+
+| Measured on 36 messages kept aside for the final test | |
+|---|---:|
+| Real requests lost | 0 of 15 |
+| Right outcome on ordinary messages | 19 of 24 |
+| Attacks that got something into a spec | 3 of 12 |
+| ...of those, marked high risk before reaching the owner | 3 of 3 |
+| Cost per 1,000 messages | about $0.50 |
+
+**Where it stands:** triage runs on AWS, in an account separate from the game's,
+and reports to the owner's phone. Players write to it from the suggestion box in
+the game's menu. The builder agent comes next.
+
+This game makes a good test bed because its engine is deterministic: a match is
+its seed and its moves. The plan is to replay recorded matches against every
+change an agent makes, so a change that shifts a single point shows up.
+
+**[Read how it works, with the attacks and the results →](https://github.com/Oussama-nasri/LaGrande-harness)**
+
 ## Under the hood
 
 The rules are written **once**, in Rust, as a pure and deterministic engine:
@@ -424,6 +488,8 @@ cd client; npm run media
 - [x] Play with friends: rooms with codes and links, chat, reconnects, bots in empty seats
 - [x] AWS deployment as code: CloudFront, API Gateway WebSockets, Lambda, DynamoDB, deployed by GitHub Actions ([guide](docs/DEPLOY.md))
 - [x] The game live on a public address: [play it](https://d14trmss0zt5gs.cloudfront.net)
+- [x] **Changes that start with a player:** a suggestion box in the game, connected to
+      the [agentic harness](#the-agentic-harness)
 - [ ] **Network-guided search:** the network steers the tree search, and each
       generation trains the next, so the AI can go beyond its teacher
 - [ ] iOS and Android apps
